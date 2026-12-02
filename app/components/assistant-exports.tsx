@@ -47,7 +47,7 @@ export default function AssistantExports({ content }: { content: string }) {
       ))}
       <div className={styles.exportBar} aria-label="回复导出">
         <button disabled={!!busy} onClick={() => download("docx")}>
-          导出 Word (.docx)
+          导出本条回复为 Word
         </button>
         {hasTables(content) && (
           <button disabled={!!busy} onClick={() => download("xlsx")}>

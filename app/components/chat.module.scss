@@ -139,10 +139,13 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
+  max-height: min(24dvh, 11rem);
+  overflow-y: auto;
 }
 
 .document-chip {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   border: var(--border-in-light);
@@ -152,6 +155,7 @@
   background: var(--second);
   max-width: 90%;
   span {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -163,6 +167,13 @@
     cursor: pointer;
     padding: 4px 8px;
     font-size: 18px;
+  }
+  .document-action {
+    font-size: 13px;
+    color: var(--primary);
+    border: var(--border-in-light);
+    border-radius: 6px;
+    background: var(--white);
   }
 }
 

@@ -1,0 +1,31 @@
+.form,
+.field {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.form p {
+  margin: 0;
+}
+.filename {
+  overflow-wrap: anywhere;
+}
+.field {
+  gap: 5px;
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 74px;
+    padding: 9px 12px;
+    resize: vertical;
+    border: var(--border-in-light);
+    border-radius: 8px;
+    color: inherit;
+    background: var(--white);
+    font: inherit;
+  }
+}
+.form button.confirm {
+  background: var(--primary);
+  color: var(--on-primary);
+}

@@ -149,6 +149,34 @@ test("normal text PDFs stay text, even with no image slots available", async () 
   expect(task.destroy).toHaveBeenCalledTimes(1);
 });
 
+test("whole-document revision blocks missing trailing pages, page subsets and ambiguous page labels", async () => {
+  const text = "一段可编辑的普通正文。".repeat(16);
+  pdf({ texts: [text, ""] });
+  expect((await read()).revisionUnavailable).toContain("第 2 页");
+  pdf({ texts: [text, text] });
+  const partial = await readDocumentAttachment(file(), {
+    supportsVision: false,
+    maxImages: 0,
+    maxCharacters: 50000,
+    pdfRange: { start: 1, end: 1 },
+  });
+  expect(partial.revisionUnavailable).toContain("部分页码");
+  pdf({ texts: [text + "\n[第 2 页]\n", text] });
+  expect((await read()).revisionUnavailable).toContain("分页标记");
+});
+
+test("short digital PDFs keep unwrapped original text for editing alongside the existing visual chat prompt", async () => {
+  const first = "课程通知：原通知会议时间为上午九点。各组须提前到场并签到。";
+  const second = "实验安排：请携带实验记录本。签字栏：课程负责人。";
+  pdf({ texts: [first, second] });
+  const result = await read();
+  expect(result.images).toHaveLength(2);
+  expect(result.revisionText).toContain("[第 2 页]\n" + second);
+  expect(result.revisionText).toContain(first);
+  expect(result.revisionText).not.toContain("以下为提取");
+  expect(result.revisionUnavailable).toBeUndefined();
+});
+
 test("renders only the first five scanned pages in order and explains the scope", async () => {
   const task = pdf({ pages: 7 });
   const result = await read();

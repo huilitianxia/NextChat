@@ -1,0 +1,67 @@
+// Read paragraph and run boundaries directly. The chat extractor is intentionally
+// lossy (e.g. Mammoth omits headers), so its summary alone cannot certify a full draft.
+export async function editableWordSource(file: File): Promise<string> {
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const unsupported = () =>
+    new Error(
+      "这份 Word 含有当前文本重排无法完整保留的结构。可继续问答，或将需要修改的正文另存为纯文本文档。",
+    );
+  if (
+    Object.keys(zip.files).some((path) =>
+      /^word\/(?:header\d*\.xml|footer\d*\.xml|(?:footnotes|endnotes|comments)\.xml|media\/|embeddings\/)/i.test(
+        path,
+      ),
+    )
+  )
+    throw unsupported();
+  const source = await zip.file("word/document.xml")?.async("string");
+  if (!source) throw new Error("未能读取 Word 正文。");
+  const xml = new DOMParser().parseFromString(source, "application/xml");
+  const ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  const body = xml.getElementsByTagNameNS(ns, "body")[0];
+  if (!body || xml.getElementsByTagName("parsererror").length)
+    throw new Error("未能核对 Word 正文结构。");
+
+  function inline(node: Element): string {
+    if (node.namespaceURI !== ns) throw unsupported();
+    switch (node.localName) {
+      case "pPr":
+        if (
+          ["numPr", "sectPr", "pageBreakBefore"].some(
+            (tag) => node.getElementsByTagNameNS(ns, tag).length,
+          )
+        )
+          throw unsupported();
+        return "";
+      case "rPr":
+      case "proofErr":
+      case "bookmarkStart":
+      case "bookmarkEnd":
+        return "";
+      case "r":
+        return Array.from(node.children, inline).join("");
+      case "t":
+        return node.textContent ?? "";
+      case "tab":
+        return "\t";
+      case "br":
+        if (["page", "column"].includes(node.getAttributeNS(ns, "type") ?? ""))
+          throw unsupported();
+        return "\n";
+      case "cr":
+        return "\n";
+      default:
+        throw unsupported();
+    }
+  }
+  const text = Array.from(body.children)
+    .filter((node) => node.namespaceURI !== ns || node.localName !== "sectPr")
+    .map((p) => {
+      if (p.namespaceURI !== ns || p.localName !== "p") throw unsupported();
+      return Array.from(p.children, inline).join("");
+    })
+    .join("\n");
+  if (!text.trim()) throw new Error("Word 中没有可编辑的正文段落。");
+  return text;
+}

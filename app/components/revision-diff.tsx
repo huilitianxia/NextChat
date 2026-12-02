@@ -1,15 +1,125 @@
 "use client";
 import { useMemo, useState } from "react";
-import { compareRevision, revisionPair } from "../utils/diff-helper";
+import {
+  compareRevision,
+  revisionPair,
+  type DiffPart,
+} from "../utils/diff-helper";
+import type { DocumentChange } from "../utils/document-revision";
 import styles from "./finale.module.scss";
 import { similarityMetrics } from "../utils/similarity-meter";
-export default function RevisionDiff({
-  prompt,
-  answer,
+type MessageDiffProps = { prompt: string; answer: string };
+
+function DiffLayout({
+  split,
+  setSplit,
 }: {
-  prompt: string;
-  answer: string;
+  split: boolean;
+  setSplit: (value: boolean) => void;
 }) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-pressed={!split}
+        onClick={() => setSplit(false)}
+      >
+        合并
+      </button>
+      <button type="button" aria-pressed={split} onClick={() => setSplit(true)}>
+        左右对照
+      </button>
+      <small>红色删除 · 绿色新增</small>
+    </>
+  );
+}
+
+function DiffView({ parts, split }: { parts: DiffPart[]; split: boolean }) {
+  const render = (value: DiffPart, i: number) =>
+    value.added ? (
+      <ins key={i}>{value.value}</ins>
+    ) : value.removed ? (
+      <del key={i}>{value.value}</del>
+    ) : (
+      <span key={i}>{value.value}</span>
+    );
+  return (
+    <div
+      className={`${styles.diff} ${split ? styles.split : ""}`}
+      aria-label="修订差异"
+    >
+      {split ? (
+        <>
+          <div>
+            <strong>原文</strong>
+            <br />
+            {parts.filter((p) => !p.added).map(render)}
+          </div>
+          <div>
+            <strong>修订稿</strong>
+            <br />
+            {parts.filter((p) => !p.removed).map(render)}
+          </div>
+        </>
+      ) : (
+        parts.map(render)
+      )}
+    </div>
+  );
+}
+
+function DocumentDiff({ changes }: { changes: DocumentChange[] }) {
+  const [split, setSplit] = useState(false);
+  // Compare only the verified replacement regions. Long untouched chapters do
+  // not need a global diff or similarity score to preview an edit.
+  const rows = useMemo(
+    () =>
+      changes.map((change) => {
+        let parts: DiffPart[];
+        try {
+          parts = compareRevision(change.before, change.after);
+        } catch {
+          // Both literal excerpts are known even if a detailed diff exceeds its budget.
+          parts = [
+            { value: change.before, removed: true },
+            { value: change.after, added: true },
+          ];
+        }
+        return [
+          { value: change.contextBefore },
+          ...parts,
+          { value: change.contextAfter },
+        ];
+      }),
+    [changes],
+  );
+  return (
+    <section data-export-hide aria-label="文档修改预览">
+      <div className={styles.toolbar}>
+        <strong>修改预览 · {changes.length} 处</strong>
+        <DiffLayout split={split} setSplit={setSplit} />
+      </div>
+      {changes.map((change, i) => (
+        <div key={change.start}>
+          <small>
+            修改 {i + 1}
+            {change.page ? ` · 第 ${change.page} 页` : ""}
+          </small>
+          <DiffView parts={rows[i]} split={split} />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export default function RevisionDiff(
+  props: MessageDiffProps | { changes: DocumentChange[] },
+) {
+  if ("changes" in props) return <DocumentDiff changes={props.changes} />;
+  return <MessageDiff {...props} />;
+}
+
+function MessageDiff({ prompt, answer }: MessageDiffProps) {
   const [open, setOpen] = useState(false),
     [split, setSplit] = useState(false),
     [n, setN] = useState(3);
@@ -27,34 +137,13 @@ export default function RevisionDiff({
     }
   }, [open, prompt, answer, n]);
   if (!prompt.trim() || !answer.trim()) return null;
-  const part = (
-    value: ReturnType<typeof compareRevision>[number],
-    i: number,
-  ) =>
-    value.added ? (
-      <ins key={i}>{value.value}</ins>
-    ) : value.removed ? (
-      <del key={i}>{value.value}</del>
-    ) : (
-      <span key={i}>{value.value}</span>
-    );
   return (
     <section data-export-hide>
       <div className={styles.toolbar}>
         <button aria-expanded={open} onClick={() => setOpen(!open)}>
           对照原文差异
         </button>
-        {open && (
-          <>
-            <button aria-pressed={!split} onClick={() => setSplit(false)}>
-              合并
-            </button>
-            <button aria-pressed={split} onClick={() => setSplit(true)}>
-              左右对照
-            </button>
-            <small>红色删除 · 绿色新增</small>
-          </>
-        )}
+        {open && <DiffLayout split={split} setSplit={setSplit} />}
       </div>
       {open && result?.metrics && (
         <div className={styles.output} aria-label="本地重合度自检">
@@ -92,27 +181,7 @@ export default function RevisionDiff({
             {result.error}
           </p>
         ) : (
-          <div
-            className={`${styles.diff} ${split ? styles.split : ""}`}
-            aria-label="修订差异"
-          >
-            {split ? (
-              <>
-                <div>
-                  <strong>原文</strong>
-                  <br />
-                  {result.parts.filter((p) => !p.added).map(part)}
-                </div>
-                <div>
-                  <strong>修订稿</strong>
-                  <br />
-                  {result.parts.filter((p) => !p.removed).map(part)}
-                </div>
-              </>
-            ) : (
-              result.parts.map(part)
-            )}
-          </div>
+          <DiffView parts={result.parts} split={split} />
         ))}
     </section>
   );

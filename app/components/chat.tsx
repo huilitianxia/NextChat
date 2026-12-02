@@ -171,6 +171,10 @@ const ImageAnnotator = lazyModal(
   "图片精修画布",
 );
 const PhotoCapture = lazyModal(() => import("./photo-capture"), "拍照识题");
+const DocumentRevision = lazyModal(
+  () => import("./document-revision"),
+  "修改并导出",
+);
 const ImageComparison = dynamic(() => import("./image-comparison"), {
   ssr: false,
 });
@@ -950,6 +954,8 @@ function _Chat() {
   const [attachImages, setAttachImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [documents, setDocuments] = useState<TextAttachment[]>([]);
+  const [revisionId, setRevisionId] = useState<string>();
+  const revisionDocument = documents.find((doc) => doc.id === revisionId);
   const [dragging, setDragging] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
   const [attachmentToast, setAttachmentToast] = useState("");
@@ -1554,6 +1560,8 @@ function _Chat() {
           return {
             text,
             images: [],
+            revisionUnavailable:
+              "此附件只载入了原文前部。请重新添加完整文档后再修改并导出。",
             notice: `已载入${portion}前 ${attachmentPrefixPercent(
               kept,
               error.characterCount,
@@ -1655,6 +1663,16 @@ function _Chat() {
               id,
               name: file.name,
               text,
+              revision: {
+                isPdf: kind === "pdf",
+                text: imported.revisionText,
+                ...(kind === "docx" ? { wordSource: file } : {}),
+                unavailable:
+                  imported.revisionUnavailable ??
+                  (["pdf", "docx", "text"].includes(kind)
+                    ? undefined
+                    : "此格式支持问答。请将需要修改的正文另存为 DOCX、文本或文字版 PDF 后再添加。"),
+              },
               ...(/\.(csv|xlsx)$/i.test(file.name) ? { labFile: file } : {}),
               imageUrls: images.length ? images : undefined,
               notice,
@@ -2748,6 +2766,25 @@ function _Chat() {
                   {documents.map((document) => (
                     <div key={document.id} className={styles["document-chip"]}>
                       <span title={document.name}>{document.name}</span>
+                      <button
+                        type="button"
+                        className={styles["document-action"]}
+                        onClick={() => {
+                          setUserInput((draft) =>
+                            draft.trim() ? draft : `关于《${document.name}》，`,
+                          );
+                          inputRef.current?.focus();
+                        }}
+                      >
+                        问这份文档
+                      </button>
+                      <button
+                        type="button"
+                        className={styles["document-action"]}
+                        onClick={() => setRevisionId(document.id)}
+                      >
+                        修改并导出
+                      </button>
                       {document.labFile && (
                         <button
                           type="button"
@@ -2976,6 +3013,15 @@ function _Chat() {
 
       {showShortcutKeyModal && (
         <ShortcutKeyModal onClose={() => setShowShortcutKeyModal(false)} />
+      )}
+      {revisionDocument && (
+        <DocumentRevision
+          key={revisionDocument.id}
+          attachment={revisionDocument}
+          sessionId={session.id}
+          initialInstruction={userInput}
+          onClose={() => setRevisionId(undefined)}
+        />
       )}
       {scanFile && (
         <CampusDialog

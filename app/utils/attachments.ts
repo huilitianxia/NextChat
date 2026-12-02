@@ -17,12 +17,20 @@ export type TextAttachment = {
   imageUrls?: string[];
   notice?: string;
   labFile?: File;
+  revision?: {
+    isPdf: boolean;
+    text?: string;
+    wordSource?: File;
+    unavailable?: string;
+  };
 };
 export type DocumentAttachment = {
   text: string;
   images: string[];
   imagePageNumbers?: number[];
   notice?: string;
+  revisionUnavailable?: string;
+  revisionText?: string;
 };
 
 export type PdfPageRange = { start: number; end: number };
@@ -376,6 +384,10 @@ async function readPdfAttachment(
     const textBuffer = new AttachmentTextBuffer(options.maxCharacters);
     const sparseThreshold = PDF_SPARSE_TEXT_THRESHOLD * pageCount;
     let readableCharacters = 0;
+    let revisionUnavailable =
+      range.start !== 1 || range.end !== pdf.numPages
+        ? "当前只导入了部分页码。请添加完整文档后再修改并导出。"
+        : undefined;
     for (let i = range.start; i <= range.end; i++) {
       options.signal?.throwIfAborted();
       const page = await pdf.getPage(i);
@@ -386,6 +398,11 @@ async function readPdfAttachment(
             "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "",
           )
           .join("");
+        if (!text.trim()) {
+          revisionUnavailable ??= `第 ${i} 页缺少可提取的文字。请检查原件或先识别扫描页，再导出完整稿。`;
+        } else if (/^\[第 [1-9]\d* 页\][ \t]*\r?$/m.test(text)) {
+          revisionUnavailable ??= `第 ${i} 页的原文含有与分页标记相同的文字，无法安全定位修改。`;
+        }
         if (text.trim()) {
           validateAttachmentText(text);
           if (textBuffer.characterCount) textBuffer.append("\n\n");
@@ -430,6 +447,7 @@ async function readPdfAttachment(
       return {
         text,
         images: [],
+        ...(revisionUnavailable ? { revisionUnavailable } : {}),
         ...(options.pdfRange
           ? {
               notice: `PDF 共 ${pdf.numPages} 页，已导入${pdfPageLabel(
@@ -487,6 +505,16 @@ async function readPdfAttachment(
       images,
       imagePageNumbers,
       notice,
+      // Q&A adds visual context to sparse PDFs, including short digital
+      // notices. Keep the unadorned text separately for whole-document edits.
+      ...(revisionUnavailable ||
+      readableCharacters < PDF_SCAN_CHARACTERS_PER_PAGE * pageCount
+        ? {
+            revisionUnavailable:
+              revisionUnavailable ??
+              "此附件以页面图片供问答。请先识别并校对文字，再添加为可编辑文档。",
+          }
+        : { revisionText: text }),
     };
   } catch (error) {
     if (error instanceof Error && error.name === "PasswordException") {
