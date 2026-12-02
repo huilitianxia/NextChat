@@ -14,6 +14,88 @@ const RELATIONSHIP_NAMESPACES = [
 const READ_ERROR =
   "无法读取此 PPTX，请确认文件未损坏或加密，或另存为 PDF 后重试。";
 
+function targetsFor(xml: Document, part: string, type: string) {
+  const targets = new Map<string, string>();
+  for (const rel of xml.getElementsByTagNameNS("*", "Relationship")) {
+    const id = rel.getAttribute("Id");
+    const target = rel.getAttribute("Target");
+    if (
+      !id ||
+      !target ||
+      !rel.getAttribute("Type")?.endsWith("/" + type) ||
+      rel.getAttribute("TargetMode") === "External"
+    )
+      continue;
+    const path = new URL(target, "https://pptx.invalid/" + part);
+    if (path.origin === "https://pptx.invalid" && !path.search && !path.hash)
+      targets.set(id, decodeURIComponent(path.pathname.slice(1)));
+  }
+  return targets;
+}
+
+function paragraphText(paragraph: Element) {
+  return Array.from(
+    paragraph.getElementsByTagNameNS(paragraph.namespaceURI, "*"),
+    (node) =>
+      node.localName === "t"
+        ? node.textContent
+        : node.localName === "br"
+        ? "\n"
+        : "",
+  ).join("");
+}
+
+function slideLines(xml: Document, verifyTextOnly: boolean) {
+  const lines: string[] = [];
+  let table: Element | undefined;
+  for (const node of xml.getElementsByTagName("*")) {
+    if (!DRAWING_NAMESPACES.includes(node.namespaceURI ?? "")) continue;
+    if (node.localName === "tbl") {
+      table = node;
+      lines.push("表格（按行排列）");
+      for (const row of node.getElementsByTagNameNS(node.namespaceURI, "tr")) {
+        const cells = Array.from(
+          row.getElementsByTagNameNS(node.namespaceURI, "tc"),
+          (cell) =>
+            Array.from(
+              cell.getElementsByTagNameNS(node.namespaceURI, "p"),
+              paragraphText,
+            )
+              .join(" ")
+              .trim(),
+        );
+        lines.push(cells.join("\t"));
+      }
+    } else if (node.localName === "p" && !table?.contains(node)) {
+      const value = paragraphText(node);
+      if (verifyTextOnly && (!value.trim() || value.trim() !== value))
+        throw new Error(READ_ERROR);
+      if (value.trim()) lines.push(value.trim());
+    }
+  }
+  return lines;
+}
+
+function speakerNotes(xml: Document) {
+  const lines: string[] = [];
+  for (const shape of xml.getElementsByTagNameNS("*", "sp")) {
+    const placeholder = shape.getElementsByTagNameNS("*", "ph")[0];
+    if (
+      placeholder &&
+      ["sldImg", "sldNum", "hdr", "ftr", "dt"].includes(
+        placeholder.getAttribute("type") ?? "",
+      )
+    )
+      continue;
+    for (const p of shape.getElementsByTagNameNS("*", "p")) {
+      if (!DRAWING_NAMESPACES.includes(p.namespaceURI ?? "")) continue;
+      const value = paragraphText(p).trim();
+      if (value) lines.push(value);
+    }
+  }
+  return lines;
+}
+
 export async function extractPresentationText(
   data: ArrayBuffer,
   text: AttachmentTextBuffer,
@@ -45,27 +127,7 @@ export async function extractPresentationText(
     };
     const presentation = await readXml("ppt/presentation.xml");
     const rels = await readXml("ppt/_rels/presentation.xml.rels");
-    const targets = new Map<string, string>();
-    for (const rel of rels.getElementsByTagNameNS("*", "Relationship")) {
-      const id = rel.getAttribute("Id");
-      const target = rel.getAttribute("Target");
-      if (
-        !id ||
-        !target ||
-        rel.getAttribute("TargetMode") === "External" ||
-        !rel.getAttribute("Type")?.endsWith("/slide")
-      )
-        continue;
-      // Resolve the relationship within the package only. No resource is fetched.
-      const path = new URL(target, "https://pptx.invalid/ppt/presentation.xml");
-      if (
-        path.origin === "https://pptx.invalid" &&
-        !path.search &&
-        !path.hash
-      ) {
-        targets.set(id, decodeURIComponent(path.pathname.slice(1)));
-      }
-    }
+    const targets = targetsFor(rels, "ppt/presentation.xml", "slide");
     const slides = presentation.getElementsByTagNameNS("*", "sldId");
     const first = range?.start ?? 1;
     const last = range?.end ?? slides.length;
@@ -110,27 +172,27 @@ export async function extractPresentationText(
         )
       )
         throw new Error(READ_ERROR);
-      const paragraphs = Array.from(xml.getElementsByTagNameNS("*", "p"))
-        .filter((paragraph) =>
-          DRAWING_NAMESPACES.includes(paragraph.namespaceURI ?? ""),
-        )
-        .map((paragraph) =>
-          Array.from(
-            paragraph.getElementsByTagNameNS(paragraph.namespaceURI, "t"),
-            (node) => node.textContent ?? "",
-          ).join(""),
-        )
-        .map((line) => {
-          if (verifyTextOnly && (!line.trim() || line.trim() !== line))
-            throw new Error(READ_ERROR);
-          return line.trim();
-        })
-        .filter(Boolean);
-      if (verifyTextOnly && !paragraphs.length) throw new Error(READ_ERROR);
-      if (paragraphs.length) {
-        if (text.characterCount) text.append("\n\n");
-        text.append(`[第 ${index + 1} 张幻灯片]\n${paragraphs.join("\n")}`);
+      const paragraphs = slideLines(xml, verifyTextOnly);
+      const relations = target.replace(/([^/]+)$/, "_rels/$1.rels");
+      if (zip.file(relations)) {
+        const notes = targetsFor(
+          await readXml(relations),
+          target,
+          "notesSlide",
+        );
+        for (const note of notes.values()) {
+          if (verifyTextOnly) throw new Error(READ_ERROR);
+          const lines = speakerNotes(await readXml(note));
+          if (lines.length) paragraphs.push("演讲者备注：", ...lines);
+        }
       }
+      if (verifyTextOnly && !paragraphs.length) throw new Error(READ_ERROR);
+      if (text.characterCount) text.append("\n\n");
+      text.append(
+        `[第 ${index + 1} 张幻灯片]\n${
+          paragraphs.join("\n") || "此页无可提取的文字。"
+        }`,
+      );
     }
     return { pages: slides.length, pageStarts };
   } catch {

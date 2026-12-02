@@ -1,4 +1,4 @@
-import type { AttachmentTextBuffer } from "./attachment-policy";
+import { fontFamily } from "./document-typeface";
 
 export type CodeBlock = { language: string; code: string; meta: string };
 export function codeBlocks(markdown: string): CodeBlock[] {
@@ -71,53 +71,101 @@ export async function markdownTree(
 function plain(node: any): string {
   return node.value ?? (node.children ?? []).map(plain).join("");
 }
-export async function wordBlob(
+type CompactWordLayout = {
+  width: number;
+  height: number;
+  margin: number;
+  columns: number;
+  columnGap: number;
+  fontSize: number;
+  line: number;
+};
+export async function wordBody(
   markdown: string,
-  title = "NextChat 学习笔记",
-  compact?: {
-    width: number;
-    height: number;
-    margin: number;
-    columns: number;
-    columnGap: number;
-    fontSize: number;
-    line: number;
-  },
+  compact?: CompactWordLayout,
+  preserveSource = false,
 ) {
   if (typeof window === "undefined") throw new Error("请在浏览器中导出 Word。");
   const d = await import("docx");
-  const { latexToOmml, normalizeMathDelimiters } = await import("./word-math");
-  const tree = await markdownTree(normalizeMathDelimiters(markdown), true);
-  const equations = new Map<any, string | null>();
+  const {
+    latexToOmml,
+    readableEquation,
+    normalizeMathDelimiters,
+    revisionWordNodes,
+  } = await import("./word-math");
+  const parsed = normalizeMathDelimiters(markdown, preserveSource);
+  const tree = await markdownTree(parsed, true);
+  // remark-math represents a one-line double-dollar display as inlineMath.
+  for (const node of tree.children) {
+    const only = node.children?.[0];
+    if (
+      node.type === "paragraph" &&
+      node.children.length === 1 &&
+      only.type === "inlineMath" &&
+      parsed.startsWith("$$", only.position.start.offset)
+    ) {
+      Object.assign(node, { type: "math", value: only.value, children: [] });
+    }
+  }
+  if (preserveSource) tree.children = revisionWordNodes(markdown, tree);
+  const equations = new Map<any, { xml: string | null; fallback: string }>();
   async function convert(node: any): Promise<void> {
-    if (node.type === "math" || node.type === "inlineMath")
-      equations.set(node, await latexToOmml(node.value, node.type === "math"));
+    if (preserveSource && node.type === "text" && node.value.includes("\u0001"))
+      node.value = node.value.replaceAll("\u0001", "$");
+    if (node.type === "math" || node.type === "inlineMath") {
+      const xml = await latexToOmml(node.value, node.type === "math");
+      equations.set(node, {
+        xml,
+        fallback: xml ? "" : await readableEquation(node.value),
+      });
+    }
     for (const child of node.children || []) await convert(child);
   }
   await convert(tree);
   function runs(
     node: any,
-    format: { bold?: boolean; italics?: boolean } = {},
+    format: {
+      bold?: boolean;
+      italics?: boolean;
+      color?: string;
+      size?: number;
+    } = {},
   ): import("docx").ParagraphChild[] {
     if (equations.has(node)) {
-      const xml = equations.get(node);
+      const { xml, fallback } = equations.get(node)!;
       // Imported XML is serializable here; docx's child union omits the generic component.
       return [
         xml
           ? (d.ImportedXmlComponent.fromXmlString(
               xml,
             ) as unknown as import("docx").ParagraphChild)
-          : new d.TextRun({ text: `[公式：${node.value}]`, ...format }),
+          : new d.TextRun({ text: fallback, ...format }),
       ];
     }
     if (node.type === "break") return [new d.TextRun({ break: 1 })];
+    if (preserveSource && node.type === "text" && node.value.includes("\t"))
+      return [
+        new d.TextRun({
+          children: (node.value as string)
+            .split("\t")
+            .flatMap((text, index) => (index ? [new d.Tab(), text] : [text])),
+          ...format,
+        }),
+      ];
     if (node.value !== undefined)
       return [
         new d.TextRun({
           text: node.value,
           ...format,
           ...(node.type === "inlineCode"
-            ? { font: "Consolas", shading: { fill: "EFF3F5" } }
+            ? {
+                font: {
+                  ascii: "Consolas",
+                  hAnsi: "Consolas",
+                  eastAsia: fontFamily,
+                },
+                shading: { fill: "EFF3F5" },
+              }
             : {}),
         }),
       ];
@@ -197,7 +245,11 @@ export async function wordBlob(
               children: [
                 new d.TextRun({
                   text: text || " ",
-                  font: "Consolas",
+                  font: {
+                    ascii: "Consolas",
+                    hAnsi: "Consolas",
+                    eastAsia: fontFamily,
+                  },
                   size: compact ? 15 : 19,
                 }),
               ],
@@ -221,17 +273,16 @@ export async function wordBlob(
         return [new d.Paragraph({ border: { bottom: border }, text: "" })];
       return [
         new d.Paragraph({
-          children:
+          children: runs(
+            node,
             compact && node.type === "heading"
-              ? [
-                  new d.TextRun({
-                    text: plain(node),
-                    bold: true,
-                    color: "000000",
-                    size: node.depth === 1 ? 23 : 19,
-                  }),
-                ]
-              : runs(node),
+              ? {
+                  bold: true,
+                  color: "000000",
+                  size: node.depth === 1 ? 23 : 19,
+                }
+              : {},
+          ),
           ...(node.type === "heading"
             ? {
                 heading: [
@@ -241,8 +292,11 @@ export async function wordBlob(
                 ][Math.min(node.depth, 3) - 1],
               }
             : {}),
+          ...(node.type === "math"
+            ? { alignment: d.AlignmentType.CENTER }
+            : {}),
           spacing: {
-            after: compact ? 45 : 160,
+            after: compact ? 45 : preserveSource ? 0 : 160,
             line: compact ? compact.line : 330,
           },
           ...(compact && node.type === "heading" ? { keepNext: true } : {}),
@@ -250,14 +304,42 @@ export async function wordBlob(
       ];
     });
   }
+  return blocks(tree.children);
+}
+export async function wordBlob(
+  markdown: string,
+  title = "NextChat 学习笔记",
+  compact?: CompactWordLayout,
+) {
+  const d = await import("docx");
+  const children = await wordBody(markdown, compact);
+  const han = markdown.match(/\p{Script=Han}+/gu);
+  const { documentTypeface } = await import("./document-typeface");
+  const font = han ? await documentTypeface(han) : undefined;
   return d.Packer.toBlob(
     new d.Document({
       creator: "NextChat",
       title,
+      fonts: font
+        ? [
+            {
+              name: fontFamily,
+              data: font.bytes as Buffer,
+              characterSet: d.CharacterSet.GB_2312,
+            },
+          ]
+        : [],
       styles: {
         default: {
           document: {
-            run: { font: "等线", size: compact ? compact.fontSize : 22 },
+            run: {
+              font: {
+                ascii: "Calibri",
+                hAnsi: "Calibri",
+                eastAsia: font ? fontFamily : "等线",
+              },
+              size: compact ? compact.fontSize : 22,
+            },
             paragraph: { spacing: { line: compact ? compact.line : 330 } },
           },
         },
@@ -309,64 +391,13 @@ export async function wordBlob(
                 }
               : {}),
           },
-          children: blocks(tree.children),
+          children,
         },
       ],
     }),
   );
 }
-export async function spreadsheetText(
-  data: ArrayBuffer | string,
-  text: AttachmentTextBuffer,
-  signal?: AbortSignal,
-) {
-  const XLSX = await import("xlsx");
-  signal?.throwIfAborted();
-  const workbook = XLSX.read(data, {
-    type: typeof data === "string" ? "string" : "array",
-    dense: false,
-    cellFormula: false,
-    cellHTML: false,
-    raw: true,
-  });
-  for (const name of workbook.SheetNames) {
-    signal?.throwIfAborted();
-    const sheet = workbook.Sheets[name];
-    const ref = sheet?.["!ref"];
-    if (!ref) continue;
-    const { s, e } = XLSX.utils.decode_range(ref);
-    // Traverse populated cells only. A faraway cell can create a huge !ref.
-    const cells = Object.keys(sheet)
-      .flatMap((address) => {
-        if (!/^[A-Z]{1,3}[1-9]\d*$/.test(address) || sheet[address]?.v == null)
-          return [];
-        const { r, c } = XLSX.utils.decode_cell(address);
-        if (r < s.r || r > e.r || c < s.c || c > e.c) return [];
-        return [{ address, r, c }];
-      })
-      .sort((a, b) => a.r - b.r || a.c - b.c);
-    let row = -1;
-    let column = s.c;
-    for (const { address, r, c } of cells) {
-      const value = XLSX.utils
-        .format_cell(sheet[address])
-        .replace(/[\t\r\n]+/g, " ");
-      if (!value.trim()) continue;
-      if (row < 0) {
-        if (text.characterCount) text.append("\n\n");
-        text.append(`[工作表：${name}]\n`);
-      } else if (r !== row) text.append("\n");
-
-      const gap = c - (r === row ? column : s.c);
-      if (r === row) text.append("\t");
-      // Keep ordinary TSV alignment and label widely separated cells explicitly.
-      text.append(`${gap > 32 ? `[${address}] ` : "\t".repeat(gap)}${value}`);
-      row = r;
-      column = c + 1;
-    }
-  }
-  if (!text.characterCount) throw new Error("工作簿没有可读取的单元格。");
-}
+export { spreadsheetText } from "./spreadsheet-attachment";
 export async function excelBlob(markdown: string) {
   const XLSX = await import("xlsx");
   const tree = await markdownTree(markdown);
@@ -395,6 +426,11 @@ export async function excelBlob(markdown: string) {
   }
   if (!matrices.length)
     throw new Error("这条回复中没有可导出的表格或 CSV 代码块。");
+  return excelTablesBlob(matrices);
+}
+
+export async function excelTablesBlob(matrices: string[][][]) {
+  const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
   matrices.forEach((rows, index) => {
     const sheet = XLSX.utils.aoa_to_sheet(rows);

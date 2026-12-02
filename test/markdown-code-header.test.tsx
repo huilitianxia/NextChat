@@ -9,8 +9,6 @@ import {
 } from "@testing-library/react";
 
 const copy = jest.fn<(text: string) => Promise<boolean>>();
-const renderMermaid =
-  jest.fn<(options: { nodes: HTMLElement[] }) => Promise<void>>();
 const config = { enableArtifacts: true, enableCodeFold: true };
 const session = { mask: { enableArtifacts: true, enableCodeFold: true } };
 
@@ -23,9 +21,6 @@ jest.unstable_mockModule("@/app/store", () => ({
 }));
 jest.unstable_mockModule("@/app/store/config", () => ({
   useAppConfig: () => config,
-}));
-jest.unstable_mockModule("mermaid", () => ({
-  default: { run: renderMermaid },
 }));
 jest.unstable_mockModule("@/app/locales", () => ({
   default: { NewChat: { More: "展开代码" } },
@@ -50,7 +45,6 @@ const { MarkdownContent, PreCode } = await import("../app/components/markdown");
 beforeEach(() => {
   jest.useFakeTimers();
   copy.mockResolvedValue(true);
-  renderMermaid.mockResolvedValue();
   config.enableArtifacts = true;
 });
 afterEach(() => {
@@ -194,21 +188,43 @@ test("completed messages show valid unclosed plots and leave plain HTML examples
 });
 
 test("Mermaid preview receives raw diagram text and clears when its code becomes plain text", async () => {
-  const { container, rerender } = render(
+  const { rerender } = render(
     <MarkdownContent content={"```mermaid\ngraph TD\n  A --> B\n```"} />,
   );
-  await act(async () => {
-    jest.advanceTimersByTime(600);
-  });
-  expect(container.querySelector(".mermaid")?.textContent).toBe(
-    "graph TD\n  A --> B\n",
-  );
-  expect(renderMermaid).toHaveBeenCalled();
+  const frame = await screen.findByTitle("Mermaid 图表预览");
+  expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
+  expect(frame.getAttribute("srcdoc")).toContain("A --> B");
+  expect(frame.getAttribute("srcdoc")).toContain("/toolkit/mermaid.min.js");
   rerender(<MarkdownContent content={"```text\nplain\n```"} />);
   await act(async () => {
     jest.advanceTimersByTime(600);
   });
-  expect(container.querySelector(".mermaid")).toBeNull();
+  expect(screen.queryByTitle("Mermaid 图表预览")).toBeNull();
+});
+
+test("Mermaid waits for fence closure, then falls back to copyable source on a renderer error", async () => {
+  const raw = "flowchart TD\nA --[";
+  const { rerender } = render(
+    <MarkdownContent streaming content={"```mermaid\n" + raw} />,
+  );
+  expect(screen.queryByTitle("Mermaid 图表预览")).toBeNull();
+  rerender(<MarkdownContent content={"```mermaid\n" + raw + "\n```"} />);
+  const frame = (await screen.findByTitle(
+    "Mermaid 图表预览",
+  )) as HTMLIFrameElement;
+  const token = /const token = "([^"]+)"/.exec(frame.srcdoc)![1];
+  await act(async () => {
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source: frame.contentWindow,
+        origin: "null",
+        data: { type: "diagram-invalid", token },
+      }),
+    );
+  });
+  expect(screen.getByRole("alert")).toHaveTextContent("Mermaid 语法有误");
+  expect(screen.getByRole("button", { name: "复制代码" })).toBeVisible();
+  expect(document.querySelector("pre code")?.textContent).toContain(raw);
 });
 
 test("ordinary raw HTML and unsafe markdown links remain sanitized", () => {

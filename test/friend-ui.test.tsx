@@ -101,30 +101,21 @@ test("all inspiration cards fill their prompt via the callback without submittin
     </form>,
   );
   const cases = [
-    [
-      "代码与调试",
-      "请帮我分析并调试下面的代码。先定位问题原因，再给出修改方案和验证方法：\n\n",
-    ],
-    [
-      "图片 / PDF 解析",
-      "请分析我接下来提供的图片或 PDF，提取关键信息，并说明重要细节与不确定的部分：\n\n",
-    ],
-    [
-      "写作与翻译",
-      "请帮我润色或翻译下面的文字，保留原意并让表达自然清晰：\n\n",
-    ],
-    [
-      "复杂问题拆解",
-      "请帮我拆解下面的复杂问题，梳理约束、可选方案和可执行的下一步：\n\n",
-    ],
-  ];
+    ["代码排错与安全审计", ["运行日志", "权限边界", "最小修复补丁", "复杂度"]],
+    ["医药精读与病例对比", ["病理机制", "鉴别诊断", "不良反应", "禁忌"]],
+    ["工程推导与实验报告", ["公式推导", "量纲", "MATLAB", "误差分析"]],
+    ["课件划重点与自测", ["PPT", "quiz", "flashcard", "cloze"]],
+  ] as const;
   expect(screen.getByRole("region", { name: "灵感起点" })).toBeVisible();
   expect(onPromptSelect).not.toHaveBeenCalled();
   for (const [title, prompt] of cases) {
     const button = screen.getByRole("button", { name: new RegExp(title) });
     expect(button).toHaveAttribute("type", "button");
     fireEvent.click(button);
-    expect(onPromptSelect).toHaveBeenLastCalledWith(prompt);
+    for (const requirement of prompt)
+      expect(onPromptSelect).toHaveBeenLastCalledWith(
+        expect.stringContaining(requirement),
+      );
   }
   expect(onPromptSelect).toHaveBeenCalledTimes(4);
   expect(onSubmit).not.toHaveBeenCalled();

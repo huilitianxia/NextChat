@@ -15,14 +15,12 @@ import {
   useMemo,
 } from "react";
 import { copyToClipboard } from "../utils";
-import mermaid from "mermaid";
 import Locale from "../locales";
 import LoadingIcon from "../icons/three-dots.svg";
 import CopyIcon from "../icons/copy.svg";
 import ConfirmIcon from "../icons/confirm.svg";
 import React from "react";
-import { useDebouncedCallback } from "use-debounce";
-import { showImageModal } from "./ui-lib";
+import MarkdownTable from "./markdown-table";
 import EngineeringPlot, { PlotErrorBoundary } from "./engineering-plot";
 import SimulationImage from "./simulation-image";
 import { isSimulationImageUrl } from "../utils/python-stream";
@@ -32,6 +30,7 @@ import { useAppConfig } from "../store/config";
 import clsx from "clsx";
 import dynamic from "next/dynamic";
 const CodeTools = dynamic(() => import("./code-tools"), { ssr: false });
+const QuizCard = dynamic(() => import("./quiz-card"), { ssr: false });
 
 const MarkdownSource = React.createContext({ source: "", streaming: false });
 type SourcePosition = {
@@ -79,52 +78,6 @@ function hasPlotMarkup(kind: "svg" | "html", code: string) {
   );
 }
 
-export function Mermaid(props: { code: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [hasError, setHasError] = useState(false);
-
-  useEffect(() => {
-    if (props.code && ref.current) {
-      mermaid
-        .run({
-          nodes: [ref.current],
-          suppressErrors: true,
-        })
-        .catch((e) => {
-          setHasError(true);
-          console.error("[Mermaid] ", e.message);
-        });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.code]);
-
-  function viewSvgInNewWindow() {
-    const svg = ref.current?.querySelector("svg");
-    if (!svg) return;
-    const text = new XMLSerializer().serializeToString(svg);
-    const blob = new Blob([text], { type: "image/svg+xml" });
-    showImageModal(URL.createObjectURL(blob));
-  }
-
-  if (hasError) {
-    return null;
-  }
-
-  return (
-    <div
-      className={clsx("no-dark", "mermaid")}
-      style={{
-        cursor: "pointer",
-        overflow: "auto",
-      }}
-      ref={ref}
-      onClick={() => viewSvgInNewWindow()}
-    >
-      {props.code}
-    </div>
-  );
-}
-
 export function PreCode(props: {
   children: any;
   node?: { position?: SourcePosition };
@@ -148,7 +101,6 @@ export function PreCode(props: {
   const blockText = textOf(props.children).replace(/\n$/, "");
   const { source, streaming } = useContext(MarkdownSource);
   const ref = useRef<HTMLPreElement>(null);
-  const [mermaidCode, setMermaidCode] = useState("");
   const [copied, setCopied] = useState(false);
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
@@ -192,18 +144,17 @@ export function PreCode(props: {
     return labels[name.toLowerCase()] ?? (name || "纯文本");
   }, [props.children]);
 
-  const renderArtifacts = useDebouncedCallback(() => {
-    if (!ref.current) return;
-    const mermaidDom = ref.current.querySelector("code.language-mermaid");
-    setMermaidCode(mermaidDom?.textContent ?? "");
-  }, 600);
-
   const config = useAppConfig();
   const enableArtifacts =
     session.mask?.enableArtifacts !== false && config.enableArtifacts;
-  const kind = plotLanguage(rawLanguage.toLowerCase(), blockText);
+  const kind =
+    rawLanguage.toLowerCase() === "mermaid"
+      ? "mermaid"
+      : plotLanguage(rawLanguage.toLowerCase(), blockText);
+  const showPlot = kind === "mermaid" || enableArtifacts;
+  const quizBlock = rawLanguage.toLowerCase() === "quiz";
   const fence =
-    kind && enableArtifacts && streaming
+    ((kind && showPlot) || quizBlock) && streaming
       ? codeFenceState(source, props.node?.position)
       : "closed";
   const [stableTerminalCode, setStableTerminalCode] = useState<string>();
@@ -238,11 +189,9 @@ export function PreCode(props: {
           codeElement.style.whiteSpace = "pre-wrap";
         }
       });
-      renderArtifacts();
     }
     setCopied(false);
-    return () => renderArtifacts.cancel();
-  }, [props.children, renderArtifacts]);
+  }, [props.children]);
 
   useEffect(() => {
     if (!copied) return;
@@ -251,7 +200,7 @@ export function PreCode(props: {
   }, [copied]);
 
   const codeView = (
-    <div className="code-block" hidden={rawLanguage.toLowerCase() === "quiz"}>
+    <div className="code-block">
       <div className="code-block-header">
         <span className="code-block-language">{language}</span>
         <button
@@ -279,7 +228,15 @@ export function PreCode(props: {
       <pre ref={ref}>{props.children}</pre>
     </div>
   );
-  if (kind && enableArtifacts) {
+  if (quizBlock) {
+    if (
+      fence === "open" ||
+      (fence === "terminal" && stableTerminalCode !== blockText)
+    )
+      return <p role="status">正在生成自测题…</p>;
+    return <QuizCard key={blockText} code={blockText} fallback={codeView} />;
+  }
+  if (kind && showPlot) {
     if (
       fence === "open" ||
       (fence === "terminal" && stableTerminalCode !== blockText)
@@ -291,10 +248,18 @@ export function PreCode(props: {
         </>
       );
     }
-    if (hasPlotMarkup(kind, blockText)) {
+    if (kind === "mermaid" || hasPlotMarkup(kind, blockText)) {
       return (
         <PlotErrorBoundary fallback={codeView}>
-          <EngineeringPlot kind={kind} code={blockText} codeView={codeView} />
+          <EngineeringPlot
+            key={kind === "mermaid" ? blockText : kind}
+            kind={kind}
+            code={blockText}
+            codeView={codeView}
+          />
+          {kind === "mermaid" && (
+            <CodeTools language={rawLanguage} code={blockText} />
+          )}
         </PlotErrorBoundary>
       );
     }
@@ -303,9 +268,6 @@ export function PreCode(props: {
     <>
       {codeView}
       <CodeTools language={rawLanguage} code={blockText} />
-      {mermaidCode.length > 0 && (
-        <Mermaid code={mermaidCode} key={mermaidCode} />
-      )}
     </>
   );
 }
@@ -429,6 +391,7 @@ function _MarkDownContent(props: { content: string; streaming?: boolean }) {
           ],
         ]}
         components={{
+          table: MarkdownTable,
           pre: PreCode,
           code: CustomCode,
           img: MarkdownImage,

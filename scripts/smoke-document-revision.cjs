@@ -21,6 +21,11 @@ const signature = "签字栏：课程负责人";
 const askReply = "第一组提前到场即可。";
 const squash = (s) => s.replace(/\s+/gu, "");
 const args = process.argv.slice(2);
+const studentTools =
+  args[2] === "--student-tools" ? require("./smoke-student-tools.cjs") : null;
+const studentIntake =
+  args[2] === "--student-intake" ? require("./smoke-student-intake.cjs") : null;
+if (studentTools || studentIntake) args.pop();
 if (args.length !== 2)
   throw new Error("Specify the standalone server.js and an output directory");
 const entry = path.resolve(args[0]);
@@ -181,9 +186,10 @@ function verifyArticle(text) {
   );
 }
 async function download(page, button, name) {
-  const event = page.waitForEvent("download");
-  await button.click();
-  const result = await event;
+  const [result] = await Promise.all([
+    page.waitForEvent("download"),
+    button.click(),
+  ]);
   assert.equal(await result.failure(), null);
   await result.saveAs(file(name));
   return fs.readFile(file(name));
@@ -194,6 +200,7 @@ async function main() {
   await fs.access(entry);
   let mode = "revise";
   const requests = [];
+  const intakeMessages = [];
   let browser, server;
   const upstream = http.createServer(async (req, res) => {
     let raw = "";
@@ -203,6 +210,13 @@ async function main() {
       return res.end('{"data":[]}');
     }
     const body = JSON.parse(raw || "{}");
+    if (studentIntake && body.stream) {
+      intakeMessages.push(
+        (body.messages || body.input || [])
+          .filter((m) => m.role === "user")
+          .map((m) => m.content),
+      );
+    }
     const edits = {
       revise: [{ page: 1, before: "九点", after: "十点" }],
       selective: [
@@ -213,7 +227,9 @@ async function main() {
       unmatched: [{ page: 1, before: "此处原文没有这句话", after: "十点" }],
       "word-revision": [{ before: "已经传入", after: "已经校对" }],
     };
-    const reply = edits[mode]
+    const reply = studentTools
+      ? studentTools.forRequest(body)
+      : edits[mode]
       ? JSON.stringify({ patches: edits[mode] })
       : askReply;
     const lastUser = JSON.stringify(
@@ -331,7 +347,9 @@ async function main() {
       viewport: { width: 1360, height: 960 },
       acceptDownloads: true,
       locale: "zh-CN",
-      serviceWorkers: "block",
+      // Playwright's service-worker blocker injects a navigator.serviceWorker
+      // property access that throws inside every opaque sandboxed diagram.
+      serviceWorkers: studentTools ? "allow" : "block",
     });
     await ctx.route("**/*", (r) => {
       const u = new URL(r.request().url());
@@ -339,10 +357,13 @@ async function main() {
         ? r.continue()
         : r.abort();
     });
-    const pdf = await createInput(ctx);
-    const originals = await parsePdf(pdf);
-    assert.equal(originals.length, 2);
-    assert(originals[1].includes(signature));
+    const pdf =
+      studentIntake || studentTools ? undefined : await createInput(ctx);
+    const originals = pdf ? await parsePdf(pdf) : [];
+    if (pdf) {
+      assert.equal(originals.length, 2);
+      assert(originals[1].includes(signature));
+    }
     const page = await ctx.newPage();
     const fonts = new Set();
     page.on("response", (r) => {
@@ -370,6 +391,29 @@ async function main() {
       await (await chooser).setFiles(attachment);
     };
     const button = (name) => page.getByRole("button", { name, exact: true });
+    if (studentIntake) {
+      await studentIntake.exercise({
+        page,
+        composer,
+        upload,
+        button,
+        file,
+        intakeMessages,
+      });
+      return;
+    }
+    if (studentTools) {
+      await enableMobileWeChat(page, ctx, base);
+      await studentTools.exercise({
+        page,
+        composer,
+        button,
+        download,
+        file,
+        visibleControlsFit,
+      });
+      return;
+    }
     await upload();
     await button("修改并导出").click();
     const dialog = page.getByRole("dialog", { name: "修改并导出" });

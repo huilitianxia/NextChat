@@ -188,6 +188,8 @@
   }
 }
 .quiz {
+  min-width: 0;
+  overflow-wrap: anywhere;
   margin: 14px 0;
   padding: 18px;
   border: var(--border-in-light);
@@ -197,6 +199,7 @@
     margin: 0 0 12px;
   }
   fieldset {
+    min-width: 0;
     border: 0;
     padding: 0;
     margin: 15px 0;
@@ -217,6 +220,23 @@
   }
   input {
     accent-color: var(--primary);
+    max-width: 100%;
+  }
+  label[data-answer="correct"] {
+    border-color: var(--primary);
+  }
+  .cardBack {
+    margin-top: 8px;
+    padding: 12px;
+    border-inline-start: 2px solid var(--primary);
+    background: var(--surface-raised, var(--white));
+  }
+  @media (max-width: 600px) {
+    button,
+    label,
+    input:not([type="radio"]):not([type="checkbox"]) {
+      min-height: 44px;
+    }
   }
 }
 .correct {

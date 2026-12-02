@@ -46,6 +46,13 @@
   }
 }
 
+@media (max-width: 600px) {
+  .toolbar > button,
+  .toolbar .tabs button {
+    min-height: 44px;
+  }
+}
+
 .preview {
   height: 420px;
   min-height: 200px;

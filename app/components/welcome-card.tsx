@@ -1,3 +1,4 @@
+import { studyPrompt } from "../utils/study-prompt";
 import { ReactNode } from "react";
 import { useAccessStore } from "../store";
 import styles from "./welcome-card.module.scss";
@@ -7,31 +8,31 @@ import { WorkspaceQuote } from "./workspace-quote";
 
 const INSPIRATIONS = [
   {
-    kind: "code",
-    title: "代码与调试",
-    subtitle: "定位报错，理清实现思路",
-    prompt:
-      "请帮我分析并调试下面的代码。先定位问题原因，再给出修改方案和验证方法：\n\n",
-  },
-  {
-    kind: "document",
-    title: "图片 / PDF 解析",
-    subtitle: "读懂图像，提炼文档重点",
-    prompt:
-      "请分析我接下来提供的图片或 PDF，提取关键信息，并说明重要细节与不确定的部分：\n\n",
-  },
-  {
     kind: "writing",
-    title: "写作与翻译",
-    subtitle: "保留原意，让表达更自然",
-    prompt: "请帮我润色或翻译下面的文字，保留原意并让表达自然清晰：\n\n",
+    title: "医药精读与病例对比",
+    subtitle: "临床医学 · 临床药学",
+    prompt:
+      "请基于我提供的教材或教学病例，梳理病理机制与鉴别诊断依据，再用表格对比同类药物的作用机制、不良反应和禁忌。标出材料页码、依据不足之处，最后给两条复习线索。\n\n",
   },
   {
     kind: "reasoning",
-    title: "复杂问题拆解",
-    subtitle: "梳理思路，找到下一步",
+    title: "工程推导与实验报告",
+    subtitle: "电气工程 · 智能建造",
     prompt:
-      "请帮我拆解下面的复杂问题，梳理约束、可选方案和可执行的下一步：\n\n",
+      "请按实验目的、已知量与假设、公式推导、数据核验、误差分析组织报告。逐步核对量纲与单位，给出最短的 MATLAB 或 Python 验算代码。请使用我提供的电气或建造实验数据，缺失读数留空。\n\n",
+  },
+  {
+    kind: "code",
+    title: "代码排错与安全审计",
+    subtitle: "计算机科学 · 网络安全",
+    prompt:
+      "请审查我提供的代码与运行日志。先定位报错行和触发条件，再检查输入校验、权限边界与数据处理，给出最小修复补丁、回归测试，以及修改前后的时间与空间复杂度。\n\n",
+  },
+  {
+    kind: "document",
+    title: "课件划重点与自测",
+    subtitle: "PPT / PDF · 期末复习",
+    prompt: studyPrompt(),
   },
 ] as const;
 
@@ -122,7 +123,7 @@ export function WelcomeCard(props: {
           <div>
             <span aria-hidden="true">↥</span>
             <strong>把灵感拖进来</strong>
-            <p title="文本：.txt / .md / .csv / .json / .log；Word：.docx / 文本型 .doc">
+            <p title="支持 PPT、PDF、Word、Excel、CSV、源码与日志">
               图片、PDF、Word、文本与代码
             </p>
           </div>

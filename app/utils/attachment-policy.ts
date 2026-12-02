@@ -91,7 +91,7 @@ export function documentUsageIssue({
 }
 
 const attachmentBlock =
-  /^\[附件：[^\r\n]*\]\r?\n(?:\[导入说明：[^\r\n]*\]\r?\n)?(\x60{3,})text\r?\n([\s\S]*?)\r?\n\1(?=\r?\n|$)/gm;
+  /^\[附件：[^\r\n]*\]\r?\n(?:\[导入说明：[^\r\n]*\]\r?\n)?(\x60{3,})[a-z0-9]{1,20}\r?\n([\s\S]*?)\r?\n\1(?=\r?\n|$)/gm;
 
 export function attachmentReferencesOnly(message: string) {
   return message.replace(

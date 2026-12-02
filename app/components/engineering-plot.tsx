@@ -11,6 +11,7 @@ import {
 } from "react";
 import { ArtifactsShareButton } from "./artifacts";
 import { CampusDialog } from "./campus-dialog";
+import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import { useArtifactFrame } from "./use-artifact-frame";
 import styles from "./engineering-plot.module.scss";
 
@@ -46,16 +47,36 @@ export default function EngineeringPlot({
   code,
   codeView,
 }: {
-  kind: "svg" | "html";
+  kind: "svg" | "html" | "mermaid";
   code: string;
   codeView: ReactNode;
 }) {
-  const title = kind === "svg" ? "SVG 图形预览" : "HTML 图表预览";
+  const title =
+    kind === "mermaid"
+      ? "Mermaid 图表预览"
+      : kind === "svg"
+      ? "SVG 图形预览"
+      : "HTML 图表预览";
   const artifact = useMemo(() => ({ kind, code, title }), [kind, code, title]);
-  const { frame, source, ready, onLoad, busy, error, capture } =
-    useArtifactFrame(artifact, 0, true);
+  const {
+    frame,
+    source,
+    ready,
+    onLoad,
+    busy,
+    error,
+    renderFailed,
+    capture,
+    scaleDiagram,
+  } = useArtifactFrame(artifact, 0, true);
+  const wx = useWeChatDownload();
+  function download(format: "svg" | "png") {
+    wx.onAttempt();
+    capture(format, wx.onReady);
+  }
   const [tab, setTab] = useState<(typeof tabs)[number]["value"]>("preview");
   const [fullscreen, setFullscreen] = useState(false);
+  const [zoom, setZoom] = useState(false);
   const [enlarged, setEnlarged] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const id = useId();
@@ -83,6 +104,16 @@ export default function EngineeringPlot({
     }
     setEnlarged(true);
   }
+
+  if (kind === "mermaid" && renderFailed)
+    return (
+      <>
+        <p role="alert" className={styles.error}>
+          {error}
+        </p>
+        {codeView}
+      </>
+    );
 
   const contents = (
     <>
@@ -127,22 +158,36 @@ export default function EngineeringPlot({
             {fullscreen ? "退出全屏" : "全屏放大"}
           </button>
         )}
+        {kind === "mermaid" && (
+          <button
+            type="button"
+            disabled={!ready || tab !== "preview"}
+            aria-pressed={zoom}
+            onClick={() => {
+              scaleDiagram(!zoom);
+              setZoom(!zoom);
+            }}
+          >
+            {zoom ? "恢复原寸" : "放大细节"}
+          </button>
+        )}
         <button
           type="button"
-          onClick={() => capture("svg")}
+          onClick={() => download("svg")}
           disabled={!ready || busy || tab !== "preview"}
         >
-          下载 SVG
+          {kind === "mermaid" ? "保存 SVG" : "下载 SVG"}
         </button>
         <button
           type="button"
-          onClick={() => capture("png")}
+          onClick={() => download("png")}
           disabled={!ready || busy || tab !== "preview"}
         >
-          下载 PNG
+          {kind === "mermaid" ? "保存 PNG" : "下载 PNG"}
         </button>
         {kind === "html" && <ArtifactsShareButton getCode={() => code} />}
       </div>
+      {wx.show && <WeChatDownloadHint text={code} file={wx.file} />}
       {error && (
         <p className={styles.error} role="alert">
           {error}

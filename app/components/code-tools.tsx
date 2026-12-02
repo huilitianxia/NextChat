@@ -7,7 +7,6 @@ const ChemViewer = dynamic(() => import("./chem-viewer"), { ssr: false });
 const AnkiExporter = dynamic(() => import("./anki-exporter"), { ssr: false });
 const MindmapViewer = dynamic(() => import("./mindmap-viewer"), { ssr: false });
 const PyodideRunner = dynamic(() => import("./pyodide-runner"), { ssr: false });
-const QuizCard = dynamic(() => import("./quiz-card"), { ssr: false });
 export default function CodeTools({
   language,
   code,
@@ -33,7 +32,6 @@ export default function CodeTools({
       )}
       {name === "smiles" && <ChemViewer code={code} />}
       {name === "anki" && <AnkiExporter code={code} />}
-      {name === "quiz" && <QuizCard key={code} code={code} />}
       {["mindmap", "markmap"].includes(name) && <MindmapViewer code={code} />}
       {["python", "py"].includes(name) &&
         /\b(matplotlib|numpy|scipy)\b/.test(code) && (

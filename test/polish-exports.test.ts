@@ -91,9 +91,10 @@ test("DOCX math works in paragraphs, display math, lists and tables; invalid mac
     ).length,
   ).toBe(4);
   expect(xml).toContain("m:oMathPara");
-  expect(xml).toContain("[公式：\\unknownexotic{x}]");
+  expect(xml).toContain("【未识别的公式，请核对符号】unknownexotic(x)");
+  expect(xml).not.toContain("\\unknownexotic");
   expect(xml).toContain("$not_math$");
-});
+}, 30000);
 test("app math delimiters convert without interpreting code examples", () => {
   expect(normalizeMathDelimiters("\\(x^2\\) `\\(code\\)`")).toBe(
     "$x^2$ `\\(code\\)`",

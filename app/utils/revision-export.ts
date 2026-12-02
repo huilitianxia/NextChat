@@ -2,61 +2,15 @@ import type { PDFFont } from "pdf-lib";
 import { saveFile } from "./doc-io";
 import { documentRevisionPages } from "./document-revision";
 
-const fontFamily = "NextChat Document SC";
+import {
+  documentTypeface,
+  fontFamily,
+  type Typeface,
+} from "./document-typeface";
 const pageSize = { width: 595.28, height: 841.89 }; // A4, in points
 const margin = 54;
 const fontSize = 12;
 const lineHeight = 20;
-
-type Coverage = "Common" | "Regular";
-
-async function loadTypeface(coverage: Coverage) {
-  const [{ default: fontkit }, response] = await Promise.all([
-    import("@pdf-lib/fontkit"),
-    fetch(`/document-fonts/NextChatDocumentSC-${coverage}.ttf`),
-  ]);
-  if (!response.ok) throw new Error("未能加载中文导出字体，请重试。");
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  return { bytes, fontkit, face: fontkit.create(bytes) };
-}
-const typefaces = new Map<Coverage, ReturnType<typeof loadTypeface>>();
-
-function getTypeface(coverage: Coverage) {
-  const existing = typefaces.get(coverage);
-  if (existing) return existing;
-  const pending = loadTypeface(coverage).catch((error) => {
-    typefaces.delete(coverage);
-    throw error;
-  });
-  typefaces.set(coverage, pending);
-  return pending;
-}
-type Typeface = Awaited<ReturnType<typeof loadTypeface>>;
-
-async function documentTypeface(pages: string[]) {
-  let font = await getTypeface("Common");
-  let complete = false;
-  const seen = new Set<string>();
-  for (const page of pages) {
-    for (const character of page) {
-      if (character === "\n" || character === "\t" || seen.has(character))
-        continue;
-      seen.add(character);
-      const code = character.codePointAt(0)!;
-      if (!complete && code >= 32 && !font.face.hasGlyphForCodePoint(code)) {
-        font = await getTypeface("Regular");
-        complete = true;
-      }
-      if (code < 32 || !font.face.hasGlyphForCodePoint(code)) {
-        const label = "U+" + code.toString(16).toUpperCase().padStart(4, "0");
-        throw new Error(
-          `导出字体无法完整呈现「${character}」(${label})。请保留原文，或替换该字符后重新导出。`,
-        );
-      }
-    }
-  }
-  return font;
-}
 
 async function wordDocument(pages: string[], title: string, font: Typeface) {
   const d = await import("docx");
@@ -66,24 +20,29 @@ async function wordDocument(pages: string[], title: string, font: Typeface) {
     eastAsia: fontFamily,
     cs: fontFamily,
   };
-  const paragraphs = pages.flatMap((page, pageIndex) =>
-    page.split("\n").map(
-      (line, lineIndex) =>
-        new d.Paragraph({
-          pageBreakBefore: pageIndex > 0 && lineIndex === 0,
-          children: [
-            new d.TextRun({
-              font: textFont,
-              children: line
-                .split("\t")
-                .flatMap((text, index) =>
-                  index ? [new d.Tab(), text] : [text],
-                ),
+  const bodies = [];
+  for (const page of pages) {
+    if (/\$|\\[([]|^\s*(?:\x60{3,}|~{3,})|\|.*\n\s*\|?\s*:?-{3,}/m.test(page)) {
+      const { wordBody } = await import("./doc-io");
+      bodies.push(await wordBody(page, undefined, true));
+    } else {
+      bodies.push(
+        page.split("\n").map(
+          (line) =>
+            new d.Paragraph({
+              children: [
+                new d.TextRun({
+                  font: textFont,
+                  children: line
+                    .split("\t")
+                    .flatMap((text, i) => (i ? [new d.Tab(), text] : [text])),
+                }),
+              ],
             }),
-          ],
-        }),
-    ),
-  );
+        ),
+      );
+    }
+  }
   return d.Packer.toBlob(
     new d.Document({
       title,
@@ -107,31 +66,29 @@ async function wordDocument(pages: string[], title: string, font: Typeface) {
                 before: 0,
                 after: 0,
                 line: lineHeight * 20,
-                lineRule: d.LineRuleType.EXACT,
+                lineRule: d.LineRuleType.AT_LEAST,
               },
             },
           },
         },
       },
-      sections: [
-        {
-          properties: {
-            page: {
-              size: {
-                width: Math.round(pageSize.width * 20),
-                height: Math.round(pageSize.height * 20),
-              },
-              margin: {
-                top: margin * 20,
-                bottom: margin * 20,
-                left: margin * 20,
-                right: margin * 20,
-              },
+      sections: bodies.map((children) => ({
+        properties: {
+          page: {
+            size: {
+              width: Math.round(pageSize.width * 20),
+              height: Math.round(pageSize.height * 20),
+            },
+            margin: {
+              top: margin * 20,
+              bottom: margin * 20,
+              left: margin * 20,
+              right: margin * 20,
             },
           },
-          children: paragraphs,
         },
-      ],
+        children,
+      })),
     }),
   );
 }

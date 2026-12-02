@@ -27,14 +27,21 @@ export async function artifactDocument(
   standalone = false,
   inline = false,
 ) {
+  const diagramUrl =
+    artifact.kind === "mermaid" &&
+    inline &&
+    !standalone &&
+    /^https?:$/.test(location.protocol)
+      ? new URL("/toolkit/mermaid.min.js", location.origin).href
+      : "";
   const renderer =
-    artifact.kind === "mermaid"
+    artifact.kind === "mermaid" && !diagramUrl
       ? await runtime("mermaid.min.js")
       : artifact.kind === "echarts"
       ? await runtime("echarts.min.js")
       : "";
   const external = inline ? "" : " https:";
-  const csp = `default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://cdn.plot.ly https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'unsafe-inline'${external}; img-src data: blob:${external}; font-src data:${external}; connect-src 'none'; media-src data: blob:; frame-src 'none'; form-action 'none'; base-uri 'none'`;
+  const csp = `default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' ${diagramUrl} https://cdn.plot.ly https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'unsafe-inline'${external}; img-src data: blob:${external}; font-src data:${external}; connect-src 'none'; media-src data: blob:; frame-src 'none'; form-action 'none'; base-uri 'none'`;
   const head = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${csp}"><style>html,body{margin:0;min-height:100%;background:white;color:#172822;font-family:system-ui,sans-serif}#artifact-root{padding:16px;box-sizing:border-box}#artifact-root>svg{display:block;max-width:100%;height:auto}#preview-error{white-space:pre-wrap;color:#9a3131;padding:16px}</style>`;
   let content: string;
   if (artifact.kind === "html") content = artifact.code;
@@ -58,13 +65,34 @@ export async function artifactDocument(
       },
     );
     content = `<main id="artifact-root">${responsive}</main>`;
-  } else if (artifact.kind === "mermaid")
-    content = `<main id="artifact-root"></main><script>${safeScript(
-      renderer,
-    )}</script><script>mermaid.initialize({startOnLoad:false,securityLevel:'strict'});mermaid.render('diagram',${scriptJson(
-      artifact.code,
-    )}).then(r=>{document.getElementById('artifact-root').innerHTML=r.svg}).catch(e=>{document.getElementById('artifact-root').textContent=e.message});</script>`;
-  else {
+  } else if (artifact.kind === "mermaid") {
+    const library = diagramUrl
+      ? `<script src="${diagramUrl}"></script>`
+      : `<script>${safeScript(renderer)}</script>`;
+    content = `<main id="artifact-root"></main>${library}<script>
+      const root = document.getElementById('artifact-root');
+      const token = ${scriptJson(token)};
+      if (!window.mermaid) {
+        root.textContent='图表库加载失败';
+        parent.postMessage({type:'artifact-error',token},'*');
+      } else Promise.resolve().then(()=>{
+        mermaid.initialize({startOnLoad:false,securityLevel:'strict',htmlLabels:false,flowchart:{htmlLabels:false}});
+        return mermaid.render('diagram',${scriptJson(artifact.code)});
+      }).then(result=>{
+        root.innerHTML=result.svg;
+        const svg=root.querySelector('svg'), box=svg.viewBox.baseVal;
+        if (!(box.width>0 && box.height>0)) throw Error('无有效绘图区域');
+        svg.style.maxWidth='none'; svg.style.width=''; svg.style.height='auto';
+        svg.setAttribute('width',box.width); svg.setAttribute('height',box.height);
+        addEventListener('message',event=>{
+          if (event.source===parent && event.data?.token===token && event.data?.type==='diagram-scale') {
+            svg.style.width=box.width*(event.data.enlarged ? 1.75 : 1)+'px';
+          }
+        });
+        parent.postMessage({type:'diagram-ready',token},'*');
+      }).catch(()=>{root.textContent='Mermaid 语法有误';parent.postMessage({type:'diagram-invalid',token},'*')});
+    </script>`;
+  } else {
     let option: unknown;
     try {
       option = JSON.parse(artifact.code);
@@ -91,13 +119,40 @@ export async function artifactDocument(
     function reportError() {
       parent.postMessage({type:'artifact-error', token}, '*');
     }
-    addEventListener('error', event => {
-      if (event.message || event.target?.tagName === 'SCRIPT') reportError();
-    }, true);
-    addEventListener('unhandledrejection', reportError);
+    // Mermaid has explicit readiness and error signals. Unrelated injected WebView
+    // scripts must not invalidate a successfully rendered diagram.
+    if (kind !== 'mermaid') {
+      addEventListener('error', event => {
+        if (event.message || event.target?.tagName === 'SCRIPT') reportError();
+      }, true);
+      addEventListener('unhandledrejection', reportError);
+    }
 
     function svgText(svg) {
       const copy = svg.cloneNode(true);
+      if (kind === 'mermaid') {
+        copy.style.width = '';
+        // Some diagram types still use HTML labels. Convert their visible text
+        // before removing foreignObject so vector and raster exports retain it.
+        const originals = svg.querySelectorAll('foreignObject');
+        copy.querySelectorAll('foreignObject').forEach((box, index) => {
+          const source = originals[index], bounds = source.getBBox();
+          const lines = (source.firstElementChild?.innerText || source.textContent || '').trim().split(/\\n+/);
+          const label = document.createElementNS(svg.namespaceURI,'text');
+          const font = getComputedStyle(source.firstElementChild || source);
+          label.setAttribute('font-size',font.fontSize);
+          label.setAttribute('fill',font.color);
+          label.setAttribute('text-anchor','middle');
+          lines.forEach((line, i) => {
+            const span=document.createElementNS(svg.namespaceURI,'tspan');
+            span.setAttribute('x',bounds.x+bounds.width/2);
+            span.setAttribute('y',bounds.y+bounds.height/lines.length*(i+0.77));
+            span.textContent=line;
+            label.appendChild(span);
+          });
+          box.replaceWith(label);
+        });
+      }
       copy.querySelectorAll('script,foreignObject').forEach(node => node.remove());
       return new XMLSerializer().serializeToString(copy);
     }

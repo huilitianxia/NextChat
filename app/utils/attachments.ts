@@ -123,6 +123,31 @@ const TEXT_EXTENSIONS = new Set(
   ),
 );
 
+export function attachmentLanguage(filename: string) {
+  // Legacy or imported display names may contain line breaks; label them as plain text.
+  if (/[\r\n]/.test(filename)) return "text";
+  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "csv") return "text"; // Uploaded CSV is represented as a numbered sheet preview.
+  if (!TEXT_EXTENSIONS.has(ext)) return undefined;
+  const aliases: Record<string, string> = {
+    py: "python",
+    h: "c",
+    hpp: "cpp",
+    js: "javascript",
+    ts: "typescript",
+    rs: "rust",
+    sh: "bash",
+    yml: "yaml",
+    md: "markdown",
+    txt: "text",
+    m: "matlab",
+    cs: "csharp",
+    rb: "ruby",
+    ps1: "powershell",
+  };
+  return aliases[ext] ?? ext;
+}
+
 export const ATTACHMENT_ACCEPT =
   `image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif,application/pdf,.pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,${SHEET_MIME},${SLIDES_MIME},${WORD_MIME},application/msword,application/vnd.ms-powerpoint,application/vnd.ms-excel,text/plain,text/markdown,text/csv,application/json,` +
   Array.from(TEXT_EXTENSIONS, (extension) => `.${extension}`).join(",");
@@ -343,11 +368,43 @@ export async function readDocumentAttachment(
   let pageStarts: number[] | undefined;
   let revisionText: string | undefined;
   let revisionPages: number | undefined;
-  if (kind === "text") {
+  let revisionUnavailable: string | undefined;
+  const csv =
+    kind === "text" && (/\.csv$/i.test(file.name) || file.type === "text/csv");
+  if (csv || kind === "xlsx") {
+    const input = csv
+      ? validateAttachmentText(decodeAttachmentText(bytes))
+      : bytes;
+    // A CSV with a single plain field is already a complete representation.
+    if (
+      typeof input === "string" &&
+      /^[^,;"\t\r\n]+(?:\r\n|\r|\n)?$/.test(input) &&
+      attachmentCharacterCount(input) <= options.maxCharacters
+    ) {
+      text.append(input);
+    } else {
+      const { spreadsheetText } = await import("./spreadsheet-attachment");
+      notice = await spreadsheetText(
+        input,
+        text,
+        options.signal,
+        options.maxCharacters,
+        csv ? file.name : undefined,
+      );
+    }
+    if (csv && typeof input === "string") {
+      // Preserve the authored CSV for revision; the Q&A view labels and samples rows.
+      if (
+        attachmentCharacterCount(input) <=
+        (options.maxRevisionCharacters ?? options.maxCharacters)
+      )
+        revisionText = input;
+      else
+        revisionUnavailable =
+          "原 CSV 超过本地完整修订上限，请另存需要修改的行后上传。";
+    }
+  } else if (kind === "text") {
     text.append(validateAttachmentText(decodeAttachmentText(bytes)));
-  } else if (kind === "xlsx") {
-    const { spreadsheetText } = await import("./doc-io");
-    await spreadsheetText(bytes, text, options.signal);
   } else if (kind === "pptx") {
     const { extractPresentationText } = await import(
       "./presentation-attachment"
@@ -443,7 +500,7 @@ export async function readDocumentAttachment(
     revisionUnavailable:
       options.pdfRange && kind === "pptx"
         ? "此附件只保留了部分幻灯片，请另存为完整章节后修改并导出。"
-        : undefined,
+        : revisionUnavailable,
     ...(notice ? { notice } : {}),
   };
 }
@@ -779,7 +836,7 @@ export function messageWithAttachments(
     const fence = "`".repeat(longestFence + 1);
     return `[附件：${name.replace(/[\r\n]/g, " ")}]${
       notice ? `\n[导入说明：${notice}]` : ""
-    }\n${fence}text\n${text}\n${fence}`;
+    }\n${fence}${attachmentLanguage(name) ?? "text"}\n${text}\n${fence}`;
   });
   return [input.trim(), ...blocks].filter(Boolean).join("\n\n");
 }

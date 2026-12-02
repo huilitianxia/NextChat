@@ -47,6 +47,7 @@ export function useArtifactFrame(
     id: string;
     format: ImageFormat;
     timer: ReturnType<typeof setTimeout>;
+    offerFile?: (blob: Blob, name: string) => void;
   } | null>(null);
   const [prepared, setPrepared] = useState<{
     artifact: Artifact;
@@ -56,6 +57,7 @@ export function useArtifactFrame(
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [renderFailed, setRenderFailed] = useState(false);
   const source =
     prepared?.artifact === artifact && prepared.version === version
       ? prepared.source
@@ -68,13 +70,17 @@ export function useArtifactFrame(
     setReady(false);
     setBusy(false);
     setError("");
+    setRenderFailed(false);
     artifactDocument(artifact, activeToken, false, inline)
       .then((source) => {
         if (token.current === activeToken)
           setPrepared({ artifact, version, source });
       })
       .catch(() => {
-        if (token.current === activeToken) setError("图形预览无法加载。");
+        if (token.current === activeToken) {
+          setError("图形预览无法加载。");
+          setRenderFailed(true);
+        }
       });
     return () => {
       if (pending.current) clearTimeout(pending.current.timer);
@@ -95,6 +101,18 @@ export function useArtifactFrame(
         return;
       if (data.type === "artifact-error") {
         setError("图形代码或图表库加载失败。");
+        setRenderFailed(true);
+        setReady(false);
+        return;
+      }
+      if (data.type === "diagram-ready") {
+        setReady(true);
+        return;
+      }
+      if (data.type === "diagram-invalid") {
+        setError("Mermaid 语法有误，请检查箭头、括号或节点名称。");
+        setRenderFailed(true);
+        setReady(false);
         return;
       }
       const request = pending.current;
@@ -107,11 +125,12 @@ export function useArtifactFrame(
         if (typeof data.error === "string")
           throw new Error(data.error.slice(0, 300));
         const blob = await captureBlob(data.format, data.data, request.format);
-        if (token.current === activeToken)
-          await saveFile(
-            blob,
-            request.format === "svg" ? "preview.svg" : "preview@2x.png",
-          );
+        if (token.current === activeToken) {
+          const name =
+            request.format === "svg" ? "preview.svg" : "preview@2x.png";
+          request.offerFile?.(blob, name);
+          await saveFile(blob, name);
+        }
       } catch (error) {
         if (token.current === activeToken) setError((error as Error).message);
       } finally {
@@ -122,7 +141,10 @@ export function useArtifactFrame(
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
-  function capture(format: ImageFormat) {
+  function capture(
+    format: ImageFormat,
+    offerFile?: (blob: Blob, name: string) => void,
+  ) {
     const target = frame.current?.contentWindow;
     if (!source || !ready || !target || pending.current || busy) return;
     const id = nanoid();
@@ -131,6 +153,7 @@ export function useArtifactFrame(
     pending.current = {
       id,
       format,
+      offerFile,
       timer: setTimeout(() => {
         pending.current = null;
         setBusy(false);
@@ -145,9 +168,18 @@ export function useArtifactFrame(
 
   return {
     frame,
+    scaleDiagram(enlarged: boolean) {
+      frame.current?.contentWindow?.postMessage(
+        { type: "diagram-scale", token: token.current, enlarged },
+        "*",
+      );
+    },
     source,
     ready,
-    onLoad: () => setReady(true),
+    onLoad: () => {
+      if (artifact?.kind !== "mermaid") setReady(true);
+    },
+    renderFailed,
     busy,
     error,
     setError,

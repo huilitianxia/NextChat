@@ -1,5 +1,12 @@
 import JSZip from "jszip";
 import {
+  readDocumentAttachment,
+  AttachmentTextLimitError,
+} from "../app/utils/attachments";
+import { savedAttachmentUsage } from "../app/utils/attachment-policy";
+import { messageWithAttachments } from "../app/utils/attachments";
+
+import {
   attachmentCharacterCount,
   AttachmentTextBuffer,
 } from "../app/utils/attachment-policy";
@@ -110,4 +117,85 @@ test("slide range and prefix offsets refer to actual slides and keep their origi
       all.text,
     ),
   ).rejects.toThrow(/纯文字/);
+});
+
+test("PPTX follows presentation order and slide relationships for tables and speaker notes in a 26-slide range", async () => {
+  const zip = new JSZip(),
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const drawing = "http://schemas.openxmlformats.org/drawingml/2006/main";
+  const ids = Array.from({ length: 26 }, (_, i) => 100 - i);
+  zip.file(
+    "ppt/presentation.xml",
+    `<p:presentation xmlns:p="urn:p" xmlns:r="${rel}"><p:sldIdLst>${ids
+      .map((i) => '<p:sldId r:id="s' + i + '"/>')
+      .join("")}</p:sldIdLst></p:presentation>`,
+  );
+  zip.file(
+    "ppt/_rels/presentation.xml.rels",
+    `<Relationships>${ids
+      .map(
+        (i) =>
+          '<Relationship Id="s' +
+          i +
+          '" Type="' +
+          rel +
+          '/slide" Target="slides/slide' +
+          i +
+          '.xml"/>',
+      )
+      .join("")}</Relationships>`,
+  );
+  const p = (s: string) => "<a:p><a:r><a:t>" + s + "</a:t></a:r></a:p>";
+  for (const i of ids) {
+    zip.file(
+      `ppt/slides/slide${i}.xml`,
+      `<slide xmlns:a="${drawing}">${p("章节" + i)}<a:tbl><a:tr><a:tc>${p(
+        "剂量单位",
+      )}</a:tc><a:tc>${p("毫克")}</a:tc></a:tr></a:tbl></slide>`,
+    );
+    zip.file(
+      `ppt/slides/_rels/slide${i}.xml.rels`,
+      `<Relationships><Relationship Id="n" Type="${rel}/notesSlide" Target="../notesSlides/notesSlide${
+        i + 57
+      }.xml"/></Relationships>`,
+    );
+    zip.file(
+      `ppt/notesSlides/notesSlide${i + 57}.xml`,
+      `<notes xmlns:p="urn:p" xmlns:a="${drawing}"><p:sp><p:ph type="sldNum"/>${p(
+        "忽略装饰页码",
+      )}</p:sp><p:sp><p:ph type="body"/>${p("讲义提示" + i)}</p:sp></notes>`,
+    );
+  }
+  const data = await zip.generateAsync({ type: "arraybuffer" });
+  const file = {
+    name: "课程.pptx",
+    type: "",
+    size: data.byteLength,
+    arrayBuffer: async () => data,
+  } as File;
+  const options = {
+    supportsVision: false,
+    maxImages: 0,
+    maxPages: 25,
+    maxCharacters: 30_000,
+  };
+  await expect(readDocumentAttachment(file, options)).rejects.toBeInstanceOf(
+    AttachmentTextLimitError,
+  );
+  const result = await readDocumentAttachment(file, {
+    ...options,
+    pdfRange: { start: 25, end: 26 },
+  });
+  expect(result.pageCount).toEqual(2);
+  expect(result.text).toContain("[第 25 张幻灯片]\n章节76");
+  expect(result.text).toContain("剂量单位\t毫克");
+  expect(result.text).toContain("演讲者备注：\n讲义提示75");
+  expect(result.text).not.toMatch(/章节100|讲义提示100|忽略装饰页码/);
+  expect(
+    savedAttachmentUsage(
+      messageWithAttachments("", [
+        { name: file.name, id: "one", text: result.text },
+      ]),
+    ).pages,
+  ).toBe(2);
 });

@@ -73,6 +73,7 @@ import {
   AttachmentImportChoice,
 } from "./attachment-import-dialog";
 import { WelcomeCard } from "./welcome-card";
+import { studyPrompt } from "../utils/study-prompt";
 import { useCampusUI } from "../store/campus";
 import { useFinale } from "../store/finale";
 import { useCapstone } from "../store/capstone";
@@ -2860,6 +2861,23 @@ function _Chat() {
                         }}
                       >
                         问这份文档
+                      </button>
+                      <button
+                        type="button"
+                        className={styles["document-action"]}
+                        onClick={() => {
+                          const prompt = studyPrompt(document.name);
+                          setUserInput((draft) =>
+                            draft.includes(prompt)
+                              ? draft
+                              : [draft.trim(), prompt]
+                                  .filter(Boolean)
+                                  .join("\n\n"),
+                          );
+                          inputRef.current?.focus();
+                        }}
+                      >
+                        生成考点自测
                       </button>
                       <button
                         type="button"

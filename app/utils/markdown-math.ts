@@ -4,7 +4,7 @@ function escapedAt(text: string, position: number) {
   return (position - slash - 1) % 2 !== 0;
 }
 
-function escapeCurrency(text: string) {
+function escapeCurrency(text: string, replacement: string) {
   const dollars = Array.from(text.matchAll(/\$+/g))
     .filter(
       (match) => match[0].length === 1 && !escapedAt(text, match.index ?? 0),
@@ -31,29 +31,36 @@ function escapeCurrency(text: string) {
     if (math) {
       i++;
     } else if (amount) {
-      output += text.slice(start, here) + "\\$";
+      output += text.slice(start, here) + replacement;
       start = here + 1;
     }
   }
   return output + text.slice(start);
 }
 
-export function normalizeMarkdownMath(markdown: string) {
+// Revisions index the original source. Plain currency is temporarily masked by
+// a single control character which the document exporter rejects in real inputs.
+export function normalizeMarkdownMath(markdown: string, keepOffsets = false) {
+  const currency = keepOffsets ? "\u0001" : "\\$";
   const protectedSpans =
     /^[ \t]{0,3}(`{3,}|~{3,})[^\r\n]*\r?\n[\s\S]*?(?:^[ \t]{0,3}\1[`~]*[ \t]*(?=\r?$)|(?![\s\S]))|(`+)(?!`)[\s\S]*?\2(?!`)|\\\[([\s\S]*?)\\\]|\\\(([\s\S]*?)\\\)|\$\$[\s\S]*?\$\$(?!\$)/gm;
   let start = 0;
   let output = "";
   for (const match of markdown.matchAll(protectedSpans)) {
     if (escapedAt(markdown, match.index ?? 0)) continue;
-    output += escapeCurrency(markdown.slice(start, match.index));
+    output += escapeCurrency(markdown.slice(start, match.index), currency);
     if (match[3] !== undefined) {
-      output += "\n\n$$\n" + match[3].trim() + "\n$$\n\n";
+      output += keepOffsets
+        ? "$$" + match[3] + "$$"
+        : "\n\n$$\n" + match[3].trim() + "\n$$\n\n";
     } else if (match[4] !== undefined) {
-      output += "$" + match[4].trim().replace(/\r?\n/g, " ") + "$";
+      output += keepOffsets
+        ? "$ " + match[4] + " $"
+        : "$" + match[4].trim().replace(/\r?\n/g, " ") + "$";
     } else {
       output += match[0];
     }
     start = (match.index ?? 0) + match[0].length;
   }
-  return output + escapeCurrency(markdown.slice(start));
+  return output + escapeCurrency(markdown.slice(start), currency);
 }
