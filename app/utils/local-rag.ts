@@ -5,6 +5,7 @@ import {
   readDocumentAttachment,
   attachmentKind,
   PDF_SCAN_CHARACTERS_PER_PAGE,
+  usablePdfPageText,
   ScannedPdfError,
 } from "./attachments";
 import { attachmentCharacterCount } from "./attachment-policy";
@@ -130,11 +131,13 @@ async function pagesFromFile(
       const page = await pdf.getPage(i);
       try {
         const content = await page.getTextContent();
-        const text = content.items
+        const raw = content.items
           .map((item) =>
             "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "",
           )
           .join("");
+        const text = usablePdfPageText(raw);
+        if (raw.trim() && !text.trim()) throw new ScannedPdfError();
         length += text.length;
         readable += attachmentCharacterCount(text.replace(/\s/g, ""));
         if (length > 60000)

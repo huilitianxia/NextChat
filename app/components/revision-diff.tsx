@@ -7,6 +7,7 @@ import {
 } from "../utils/diff-helper";
 import type { DocumentChange } from "../utils/document-revision";
 import styles from "./finale.module.scss";
+import revisionStyles from "./document-revision.module.scss";
 import { similarityMetrics } from "../utils/similarity-meter";
 type MessageDiffProps = { prompt: string; answer: string };
 
@@ -68,7 +69,19 @@ function DiffView({ parts, split }: { parts: DiffPart[]; split: boolean }) {
   );
 }
 
-function DocumentDiff({ changes }: { changes: DocumentChange[] }) {
+type DocumentDiffProps = {
+  changes: DocumentChange[];
+  selected: ReadonlySet<number>;
+  onToggle: (start: number) => void;
+  locked: boolean;
+};
+
+function DocumentDiff({
+  changes,
+  selected,
+  onToggle,
+  locked,
+}: DocumentDiffProps) {
   const [split, setSplit] = useState(false);
   // Compare only the verified replacement regions. Long untouched chapters do
   // not need a global diff or similarity score to preview an edit.
@@ -101,10 +114,18 @@ function DocumentDiff({ changes }: { changes: DocumentChange[] }) {
       </div>
       {changes.map((change, i) => (
         <div key={change.start}>
-          <small>
-            修改 {i + 1}
+          <label className={revisionStyles.choice}>
+            <input
+              type="checkbox"
+              aria-label={`采纳第 ${i + 1} 处修改`}
+              checked={selected.has(change.start)}
+              disabled={locked}
+              onChange={() => onToggle(change.start)}
+            />
+            采纳修改 {i + 1}
             {change.page ? ` · 第 ${change.page} 页` : ""}
-          </small>
+            {change.normalized && <small>已核对排版差异</small>}
+          </label>
           <DiffView parts={rows[i]} split={split} />
         </div>
       ))}
@@ -113,9 +134,9 @@ function DocumentDiff({ changes }: { changes: DocumentChange[] }) {
 }
 
 export default function RevisionDiff(
-  props: MessageDiffProps | { changes: DocumentChange[] },
+  props: MessageDiffProps | DocumentDiffProps,
 ) {
-  if ("changes" in props) return <DocumentDiff changes={props.changes} />;
+  if ("changes" in props) return <DocumentDiff {...props} />;
   return <MessageDiff {...props} />;
 }
 

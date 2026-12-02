@@ -916,6 +916,14 @@
   margin-left: 8px;
 }
 @media (max-width: 600px) {
+  .document-chip {
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 4px;
+    .document-action {
+      min-height: 44px;
+    }
+  }
   .campus-chat-header {
     display: grid;
     grid-template-columns: 84px minmax(0, 1fr) 84px;

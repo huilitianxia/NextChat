@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import {
   codeBlocks,
   hasTables,
@@ -13,9 +14,11 @@ import styles from "./campus.module.scss";
 const ChemViewer = dynamic(() => import("./chem-viewer"), { ssr: false });
 const SlidesPreview = dynamic(() => import("./slides-preview"), { ssr: false });
 export default function AssistantExports({ content }: { content: string }) {
+  const wx = useWeChatDownload();
   const [busy, setBusy] = useState(""),
     [error, setError] = useState("");
   async function download(kind: string) {
+    if (kind === "docx") wx.onAttempt();
     setBusy(kind);
     setError("");
     try {
@@ -25,10 +28,11 @@ export default function AssistantExports({ content }: { content: string }) {
           : kind === "xlsx"
           ? await excelBlob(content)
           : await codeZipBlob(content);
-      await saveFile(
-        blob,
-        `NextChat-${new Date().toISOString().slice(0, 10)}.${kind}`,
-      );
+      const filename = `NextChat-${new Date()
+        .toISOString()
+        .slice(0, 10)}.${kind}`;
+      if (kind === "docx") wx.onReady(blob, filename);
+      await saveFile(blob, filename);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -61,6 +65,7 @@ export default function AssistantExports({ content }: { content: string }) {
         )}
         {busy && <span role="status">正在导出…</span>}
       </div>
+      {wx.show && <WeChatDownloadHint text={content} file={wx.file} />}
       {error && (
         <p role="alert" className={styles.error}>
           {error}

@@ -1,4 +1,5 @@
 import { ContextMeter } from "./context-meter";
+import { LONG_CONTEXT_TOKENS } from "../utils/context-meter";
 import { CampusDialog } from "./campus-dialog";
 import juniorStyles from "./junior.module.scss";
 import { lazyModal } from "./lazy-modal";
@@ -68,6 +69,7 @@ import {
 
 import {
   AttachmentImportDialog,
+  ScanImportDialog,
   AttachmentImportChoice,
 } from "./attachment-import-dialog";
 import { WelcomeCard } from "./welcome-card";
@@ -81,7 +83,7 @@ import {
   MAX_DOCUMENTS,
   MAX_FILES,
   MAX_IMAGES,
-  PDF_SCAN_NOTICE,
+  ScanOptions,
   ScannedPdfError,
   AttachmentFileSizeError,
   AttachmentTextLimitError,
@@ -101,7 +103,13 @@ import {
   attachmentCharacters,
   attachmentLimitLabel,
   attachmentOverflowLabel,
+  attachmentSendIssue,
+  savedAttachmentIssue,
   attachmentPrefixPercent,
+  attachmentPages,
+  DOCUMENT_SEND_CHARACTERS,
+  DOCUMENT_SEND_PAGES,
+  characterPrefix,
   fileSizeLabel,
   numberLabel,
 } from "../utils/attachment-policy";
@@ -499,6 +507,16 @@ function useScrollToBottom(
   useEffect(() => {
     if (messages.length && autoScroll.current) scrollDomToBottom();
   }, [messages, scrollDomToBottom]);
+
+  useEffect(() => {
+    const list = scrollRef.current;
+    if (!list || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (autoScroll.current) list.scrollTop = list.scrollHeight;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [scrollRef]);
 
   return { setAutoScroll, scrollDomToBottom };
 }
@@ -966,8 +984,13 @@ function _Chat() {
     budget: AttachmentBudget;
     alreadyAttached: number;
   } | null>(null);
-  const [scanFile, setScanFile] = useState("");
-  const scanChoice = useRef<((convert: boolean) => void) | null>(null);
+  const [scanFile, setScanFile] = useState<{
+    fileName: string;
+    scan: ScanOptions;
+  }>();
+  const scanChoice = useRef<((range: PdfPageRange | false) => void) | null>(
+    null,
+  );
   // Keep page ownership separate from URL equality: two PDF pages can render identically.
   const imageSources = useRef<
     Array<{ documentId: string; page: number } | null>
@@ -1081,6 +1104,8 @@ function _Chat() {
     if (uploadInProgress.current || preparing.current) return;
     if (userInput.trim() === "" && !attachImages.length && !documents.length)
       return;
+    const issue = attachmentSendIssue(documents);
+    if (issue) return reportAttachmentError(issue);
     if (attachImages.length && !isVisionModel(session.mask.modelConfig.model)) {
       reportAttachmentError(
         "当前模型不支持图片，请切换支持视觉的模型，或移除图片后发送。",
@@ -1124,6 +1149,8 @@ function _Chat() {
         attachImages,
         undefined,
         pythonSimulation,
+        undefined,
+        documents.length ? attachmentPages(documents) : undefined,
       )
       .then(() => {
         originalImages.current.clear();
@@ -1295,17 +1322,24 @@ function _Chat() {
       return;
     }
 
-    // delete the original messages
-    deleteMessage(userMessage.id);
-    deleteMessage(botMessage?.id);
-
     // resend the message
-    setIsLoading(true);
     const textContent = getMessageTextContent(userMessage);
     const images = getMessageImages(userMessage);
+    const issue = savedAttachmentIssue(textContent);
+    if (issue)
+      return reportAttachmentError(issue + " 请重新添加原附件并选择范围。");
+    setIsLoading(true);
     chatStore
-      .onUserInput(textContent, images, undefined, pythonSimulation)
-      .then(() => setIsLoading(false));
+      .onUserInput(
+        textContent,
+        images,
+        undefined,
+        pythonSimulation,
+        botMessage ? [userMessage.id, botMessage.id] : [userMessage.id],
+        userMessage.attachmentPageCount,
+      )
+      .catch((error: Error) => reportAttachmentError(error.message))
+      .finally(() => setIsLoading(false));
     inputRef.current?.focus();
   };
 
@@ -1496,10 +1530,10 @@ function _Chat() {
     resolve?.(choice);
   }
 
-  function finishScanChoice(convert: boolean) {
+  function finishScanChoice(convert: PdfPageRange | false) {
     const resolve = scanChoice.current;
     scanChoice.current = null;
-    setScanFile("");
+    setScanFile(undefined);
     resolve?.(convert);
   }
 
@@ -1507,31 +1541,58 @@ function _Chat() {
     file: File,
     budget: AttachmentBudget,
     alreadyAttached: number,
+    alreadyPages: number,
     maxImages: number,
     signal: AbortSignal,
   ): Promise<DocumentAttachment | undefined> {
-    const maxCharacters = Math.max(0, budget.limit - alreadyAttached);
+    const maxCharacters = Math.max(
+      0,
+      Math.min(DOCUMENT_SEND_CHARACTERS, budget.limit) - alreadyAttached,
+    );
+    const maxPages = Math.max(0, DOCUMENT_SEND_PAGES - alreadyPages);
+    if (!maxCharacters || (!maxPages && attachmentKind(file) === "pdf"))
+      throw new Error(
+        `本次已选 ${numberLabel(
+          alreadyAttached,
+        )} 字符、${alreadyPages} 页。单次最多 30,000 字符、25 页，请移除部分附件后重试。`,
+      );
+    let revisionText: string | undefined;
+    let revisionPages: number | undefined;
     let pdfRange: PdfPageRange | undefined;
     for (;;) {
       try {
-        return await readDocumentAttachment(file, {
+        const result = await readDocumentAttachment(file, {
           supportsVision: isVisionModel(budget.model),
           maxImages,
           maxCharacters,
           pdfRange,
           signal,
-          onScannedPdf: () =>
-            new Promise<boolean>((resolve) => {
+          maxPages,
+          maxRevisionCharacters: budget.limit,
+          onScannedPdf: (scan) =>
+            new Promise<PdfPageRange | false>((resolve) => {
               scanChoice.current = resolve;
-              setScanFile(file.name);
+              setScanFile({ fileName: file.name, scan });
             }),
         });
+        if (pdfRange && ["docx", "pptx"].includes(attachmentKind(file)))
+          result.selectedText = result.text;
+        if (revisionText !== undefined) {
+          result.revisionText = revisionText;
+          result.revisionUnavailable = undefined;
+          result.notice = `${
+            result.notice ?? ""
+          } 完整原文已保留在本机，可按范围修改并导出全文。`;
+        }
+        return result;
       } catch (error) {
         if (error instanceof ScannedPdfError) return;
         if (!(error instanceof AttachmentTextLimitError)) throw error;
         const overflow = error;
+        revisionText ??= error.revisionText;
+        revisionPages ??= error.revisionPages;
         signal.throwIfAborted();
-        if (!error.prefix.trim()) {
+        if (!error.pdf && !error.prefix.trim()) {
           throw new Error(
             attachmentOverflowLabel(
               error.characterCount,
@@ -1551,8 +1612,10 @@ function _Chat() {
         });
         signal.throwIfAborted();
         if (!choice) return;
-        if (choice === "prefix") {
-          const text = validateAttachmentText(error.prefix);
+        if ("characters" in choice) {
+          const text = validateAttachmentText(
+            characterPrefix(error.prefix, choice.characters),
+          );
           const kept = attachmentCharacterCount(text);
           const portion = error.pdf?.range
             ? `${pdfPageLabel(error.pdf.range)}的`
@@ -1560,14 +1623,26 @@ function _Chat() {
           return {
             text,
             images: [],
+            pageCount:
+              error.pdf?.pageStarts?.filter((offset) => offset < kept).length ??
+              revisionPages,
+            revisionText,
+            revisionPages,
+            selectedText: text,
             revisionUnavailable:
-              "此附件只载入了原文前部。请重新添加完整文档后再修改并导出。",
+              revisionText === undefined
+                ? "此附件只载入了原文前部。请改传完整章节后再修改并导出。"
+                : undefined,
             notice: `已载入${portion}前 ${attachmentPrefixPercent(
               kept,
               error.characterCount,
             )} 内容（${numberLabel(kept)} / ${numberLabel(
               error.characterCount,
-            )} 字符）。`,
+            )} 字符）。${
+              revisionText !== undefined
+                ? "完整原文已保留在本机，可按范围修改并导出全文。"
+                : ""
+            }`,
           };
         }
         pdfRange = choice;
@@ -1640,6 +1715,7 @@ function _Chat() {
               file,
               budget,
               alreadyAttached,
+              attachmentPages(nextDocuments),
               MAX_IMAGES - nextImages.length,
               controller.signal,
             );
@@ -1663,13 +1739,20 @@ function _Chat() {
               id,
               name: file.name,
               text,
+              pageCount: imported.pageCount,
               revision: {
                 isPdf: kind === "pdf",
+                pageCount: imported.revisionPages,
                 text: imported.revisionText,
+                selectedText: imported.selectedText,
+                selectedPages: imported.selectedText
+                  ? imported.pageCount
+                  : undefined,
+                ...(kind === "pptx" ? { presentationSource: file } : {}),
                 ...(kind === "docx" ? { wordSource: file } : {}),
                 unavailable:
                   imported.revisionUnavailable ??
-                  (["pdf", "docx", "text"].includes(kind)
+                  (["pdf", "docx", "text", "pptx"].includes(kind)
                     ? undefined
                     : "此格式支持问答。请将需要修改的正文另存为 DOCX、文本或文字版 PDF 后再添加。"),
               },
@@ -2573,7 +2656,7 @@ function _Chat() {
                             {!!message.omittedHistoryTurns && (
                               <div className={styles["attachment-notice"]}>
                                 本次请求省略了 {message.omittedHistoryTurns}{" "}
-                                轮较早的普通对话。历史记录可继续查看。
+                                轮较早的对话及其附件，完整记录仍可查看。
                               </div>
                             )}
                             {!isUser && !message.preview && (
@@ -2823,6 +2906,17 @@ function _Chat() {
                 onPromptSelect={onPromptSelect}
               />
 
+              {isMobileScreen &&
+                (session.lastRequestTokens ?? 0) >= LONG_CONTEXT_TOKENS &&
+                session.messages.length > (session.clearContextIndex ?? 0) && (
+                  <button
+                    className={styles["document-action"]}
+                    type="button"
+                    onClick={() => setMobilePanel("tools")}
+                  >
+                    对话较长 · 查看用量与轻量续聊
+                  </button>
+                )}
               <div className={styles["composer-tools"]}>
                 <ChatActions
                   uploadImage={uploadImage}
@@ -3024,18 +3118,7 @@ function _Chat() {
         />
       )}
       {scanFile && (
-        <CampusDialog
-          title="扫描版 PDF"
-          onClose={() => finishScanChoice(false)}
-        >
-          <p>{scanFile}</p>
-          <p>{PDF_SCAN_NOTICE}</p>
-          {isVisionModel(session.mask.modelConfig.model) && (
-            <button type="button" onClick={() => finishScanChoice(true)}>
-              将前几页转为图片添加
-            </button>
-          )}
-        </CampusDialog>
+        <ScanImportDialog {...scanFile} onChoice={finishScanChoice} />
       )}
       {importDialog && (
         <AttachmentImportDialog

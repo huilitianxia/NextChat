@@ -44,6 +44,11 @@ import type {
 } from "../utils/campus-types";
 import { assertSafePrompt } from "../utils/security-guard";
 import { fitChatHistory } from "../utils/chat-payload";
+import { guardChatRequest, type SessionRequest } from "../utils/request-usage";
+import {
+  attachmentReferencesOnly,
+  characterPrefix,
+} from "../utils/attachment-policy";
 import { ENGINEERING_PLOT_PROMPT } from "../utils/engineering-prompt";
 import {
   currentIdentity,
@@ -80,6 +85,7 @@ export type ChatMessageTool = {
 
 export type ChatMessage = RequestMessage & {
   omittedHistoryTurns?: number;
+  attachmentPageCount?: number;
   reasoningEffort?: ReasoningEffort;
   reasoningFallback?: boolean;
   reasoningStartedAt?: number;
@@ -115,6 +121,7 @@ export interface ChatStat {
 }
 
 export interface ChatSession {
+  lastRequestTokens?: number;
   contextWindow?: ContextWindow;
   autoCompact?: boolean;
   contextSummary?: ContextSummary;
@@ -428,10 +435,13 @@ export const useChatStore = createPersistStore(
       },
 
       async onUserInput(
+        ticket: SessionRequest,
         content: string,
         attachImages?: string[],
         isMcpResponse?: boolean,
-        pythonSimulation = false,
+        pythonSimulation: boolean = false,
+        replaceIds?: string[],
+        attachmentPageCount?: number,
       ) {
         assertSafePrompt(content);
         const owner = currentIdentity();
@@ -471,6 +481,7 @@ export const useChatStore = createPersistStore(
         let userMessage: ChatMessage = createMessage({
           role: "user",
           content: mContent,
+          attachmentPageCount,
           isMcpResponse,
         });
 
@@ -487,10 +498,18 @@ export const useChatStore = createPersistStore(
           !pythonSimulation && !isMcpResponse && !isDalle3(modelConfig.model)
             ? ENGINEERING_PLOT_PROMPT
             : "";
-        let recentMessages = await get().getMessagesWithMemory(
-          session,
-          systemSupplement,
-        );
+        const forRetry = (messages: ChatMessage[]) =>
+          replaceIds
+            ? messages.filter((message) => !replaceIds.includes(message.id))
+            : messages;
+        const history = () =>
+          get().getMessagesWithMemory(
+            replaceIds
+              ? { ...session, messages: forRetry(session.messages) }
+              : session,
+            systemSupplement,
+          );
+        let recentMessages = await history();
         if (
           owner !== currentIdentity() ||
           get().currentSession().id !== session.id
@@ -515,10 +534,7 @@ export const useChatStore = createPersistStore(
               "../utils/context-runtime"
             );
             await semanticCompaction(session.id, true);
-            recentMessages = await get().getMessagesWithMemory(
-              session,
-              systemSupplement,
-            );
+            recentMessages = await history();
             gauge = tokenGauge(
               estimateContext(recentMessages, userMessage, specialist, rag)
                 .total,
@@ -557,7 +573,8 @@ export const useChatStore = createPersistStore(
             ...userMessage,
             content: mContent,
           };
-          session.messages = session.messages.concat([
+          session.lastRequestTokens = gauge.total;
+          session.messages = forRetry(session.messages).concat([
             savedUserMessage,
             botMessage,
           ]);
@@ -613,6 +630,7 @@ export const useChatStore = createPersistStore(
             });
           },
           async onFinish(message) {
+            ticket.release();
             if (owner !== currentIdentity()) return;
             botMessage.streaming = false;
             if (
@@ -645,6 +663,7 @@ export const useChatStore = createPersistStore(
             });
           },
           onError(error) {
+            ticket.release();
             if (owner !== currentIdentity()) return;
             const isAborted = requestController?.signal.aborted;
             const interrupted =
@@ -680,6 +699,11 @@ export const useChatStore = createPersistStore(
           },
           onController(controller) {
             requestController = controller;
+            if (controller.signal.aborted) ticket.release();
+            else
+              controller.signal.addEventListener("abort", ticket.release, {
+                once: true,
+              });
             // collect controller for stop/retry
             ChatControllerPool.addController(
               session.id,
@@ -688,12 +712,11 @@ export const useChatStore = createPersistStore(
             );
           },
         };
-        if (sendSimulation) {
-          void sendSimulation(chatOptions);
-        } else {
-          const api: ClientApi = getClientApi(modelConfig.providerName);
-          api.llm.chat(chatOptions);
-        }
+        ticket.sent();
+        const transfer = sendSimulation
+          ? sendSimulation(chatOptions)
+          : getClientApi(modelConfig.providerName).llm.chat(chatOptions);
+        void transfer.catch((error) => chatOptions.onError?.(error));
       },
 
       getMemoryPrompt() {
@@ -851,6 +874,18 @@ export const useChatStore = createPersistStore(
               startIndex < messages.length ? startIndex : messages.length - 1,
               messages.length,
             )
+            .slice(-8)
+            .map(
+              ({ role, content }): RequestMessage => ({
+                role,
+                content: characterPrefix(
+                  attachmentReferencesOnly(
+                    getMessageTextContent({ role, content }),
+                  ),
+                  600,
+                ),
+              }),
+            )
             .concat(
               createMessage({
                 role: "user",
@@ -913,7 +948,13 @@ export const useChatStore = createPersistStore(
       checkMcpJson(_message: ChatMessage) {},
     };
 
-    return methods;
+    return {
+      ...methods,
+      onUserInput: guardChatRequest(
+        () => methods.currentSession().id,
+        methods.onUserInput,
+      ),
+    };
   },
   {
     name: StoreKey.Chat,

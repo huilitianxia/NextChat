@@ -4,6 +4,7 @@ import { jest } from "@jest/globals";
 import {
   MAX_PDF_IMAGE_DATA_URL_LENGTH,
   ScannedPdfError,
+  AttachmentTextLimitError,
   readDocumentAttachment,
 } from "../app/utils/attachments";
 
@@ -12,6 +13,7 @@ jest.unstable_mockModule("pdfjs-dist", () => ({
   getDocument,
   version: "4.10.38",
   GlobalWorkerOptions: { workerSrc: "" },
+  OPS: { showText: 44, paintImageXObject: 85 },
 }));
 
 type FakeCanvas = {
@@ -91,6 +93,7 @@ function pdf(
     height?: number;
     failTextPage?: number;
     failRenderPage?: number;
+    rasterPages?: number[];
   } = {},
 ) {
   const pageCount = options.pages ?? options.texts?.length ?? 1;
@@ -103,6 +106,9 @@ function pdf(
           throw new Error("text extraction failed");
         return { items: [{ str: options.texts?.[index] ?? "", hasEOL: true }] };
       }),
+      getOperatorList: jest.fn(async () => ({
+        fnArray: options.rasterPages?.includes(number) ? [44, 85] : [44],
+      })),
       cleanup: jest.fn(),
       getViewport: jest.fn(({ scale }: { scale: number }) => ({
         width: (options.width ?? 600) * scale,
@@ -210,6 +216,31 @@ test("forty readable characters per page meet the text threshold", async () => {
   expect(createElement).not.toHaveBeenCalled();
 });
 
+test("a short native text notice and signature stay editable even below the density threshold", async () => {
+  pdf({ texts: ["课程通知：上午九点开课。", "签字栏：王老师。"] });
+  const prompt = jest.fn(async () => false);
+  const result = await readDocumentAttachment(file(), {
+    supportsVision: true,
+    onScannedPdf: prompt,
+    maxImages: 8,
+    maxCharacters: 30_000,
+  });
+  expect(prompt).not.toHaveBeenCalled();
+  expect(result.text).toContain("签字栏：王老师。");
+  expect(result.images).toHaveLength(0);
+  expect(result.revisionUnavailable).toBeUndefined();
+});
+
+test("a dense page cannot conceal an image-only or footer-only second page from the complete-draft check", async () => {
+  for (const footer of ["", "第2页"]) {
+    pdf({ texts: ["实验安排与时间。".repeat(30), footer], rasterPages: [2] });
+    const result = await read();
+    expect(result.notice).toContain("第 2 页");
+    expect(result.revisionUnavailable).toContain("第 2 页");
+    expect(result.text).toContain("实验安排");
+  }
+});
+
 test("a likely scan asks before rendering any page", async () => {
   const task = pdf({ texts: ["字".repeat(19), " ".repeat(100)] });
   const onScannedPdf = jest.fn(async () => false);
@@ -236,6 +267,68 @@ test("exactly twenty readable characters per page skip the scan prompt", async (
     onScannedPdf,
   });
   expect(onScannedPdf).not.toHaveBeenCalled();
+});
+
+test("selected scan pages are bounded and garbled font data never enters the model text", async () => {
+  const pages = Array(8).fill("\uE101\uFFFD".repeat(85));
+  const task = pdf({ texts: pages });
+  const onScannedPdf = jest.fn(async () => ({ start: 4, end: 6 }));
+  const options = {
+    supportsVision: true,
+    maxImages: 8,
+    maxPages: 25,
+    maxCharacters: 30_000,
+    onScannedPdf,
+  };
+  const result = await readDocumentAttachment(file(), options);
+  expect(onScannedPdf).toHaveBeenCalledWith({
+    pages: 8,
+    range: { start: 1, end: 8 },
+    maxPages: 5,
+  });
+  expect(task.renderOrder).toEqual([4, 5, 6]);
+  expect(result).toMatchObject({ pageCount: 3, imagePageNumbers: [4, 5, 6] });
+  expect(result.text).not.toMatch(/[\uE101\uFFFD]/);
+  expect(result.revisionUnavailable).toBeTruthy();
+  const second = pdf({ texts: pages });
+  await expect(
+    readDocumentAttachment(file(), {
+      ...options,
+      onScannedPdf: async () => ({ start: 1, end: 6 }),
+    }),
+  ).rejects.toThrow("最多可识别 5 页");
+  expect(second.renderOrder).toEqual([]);
+});
+
+test("page-budget overflow keeps the whole text only for local revision and the permitted prefix for chat", async () => {
+  const texts = Array.from(
+    { length: 26 },
+    (_, i) => `第${i + 1}章：` + "这是可编辑正文。".repeat(12),
+  );
+  pdf({ texts });
+  const options = {
+    supportsVision: false,
+    maxImages: 0,
+    maxPages: 25,
+    maxCharacters: 30_000,
+    maxRevisionCharacters: 50_000,
+  };
+  const error = await readDocumentAttachment(file(), options).catch(
+    (err) => err,
+  );
+  expect(error).toBeInstanceOf(AttachmentTextLimitError);
+  expect(error.pdf.pages).toBe(26);
+  expect(error.prefix).toContain("[第 25 页]");
+  expect(error.prefix).not.toContain("[第 26 页]");
+  expect(error.revisionText).toContain(texts[25]);
+  pdf({ texts });
+  const selected = await readDocumentAttachment(file(), {
+    ...options,
+    pdfRange: { start: 25, end: 26 },
+  });
+  expect(selected.pageCount).toBe(2);
+  expect(selected.text).toContain(texts[25]);
+  expect(selected.text).not.toContain(texts[0]);
 });
 
 test("without vision, empty scans explain switching model and never render", async () => {

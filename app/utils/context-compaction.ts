@@ -1,5 +1,10 @@
 import type { ChatMessage, ChatSession } from "../store/chat";
 import { textTokenEstimate } from "./context-meter";
+import {
+  attachmentReferencesOnly,
+  documentUsageIssue,
+} from "./attachment-policy";
+import { documentUsage } from "./chat-payload";
 export type ContextSummary = {
   text: string;
   throughId: string;
@@ -90,10 +95,11 @@ export function compactionPlan(
     raw = session.messages.slice(cut);
   const initial =
     previous?.summary.text || (!start ? session.memoryPrompt : "");
+  const referencesOnly = !!documentUsageIssue(documentUsage(earlier));
   const text = [
     initial ? `【此前摘要】\n${initial}` : "",
     ...earlier.map((m) => {
-      const content =
+      const messageText =
         typeof m.content === "string"
           ? m.content
           : m.content
@@ -103,6 +109,10 @@ export function compactionPlan(
                   : p.text || "",
               )
               .join("\n");
+      const content =
+        referencesOnly && m.role === "user"
+          ? attachmentReferencesOnly(messageText)
+          : messageText;
       return `【${m.role} · ${m.id}】\n${content}\n${(m.sources || [])
         .map((s) => `[引用 ${s.label}] ${s.text}`)
         .join("\n")}`;

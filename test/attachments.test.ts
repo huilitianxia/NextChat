@@ -16,6 +16,8 @@ import {
   attachmentCharacterCount,
   attachmentOverflowLabel,
   chatMessagesBytes,
+  attachmentSendIssue,
+  characterPrefix,
 } from "../app/utils/attachment-policy";
 
 const pdfGetDocument = jest.fn<(...args: unknown[]) => unknown>();
@@ -27,6 +29,42 @@ jest.unstable_mockModule("pdfjs-dist", () => ({
 function sample(name: string, type: string, size = 20) {
   return { name, type, size };
 }
+
+test("send guard adds all attachment pages and Unicode characters across documents", () => {
+  expect(
+    attachmentSendIssue([
+      { text: "😀".repeat(20_000), pageCount: 14 },
+      { text: "文".repeat(10_000), pageCount: 11 },
+    ]),
+  ).toBeUndefined();
+  expect(
+    attachmentSendIssue([
+      { text: "a", pageCount: 24 },
+      { text: "b", pageCount: 2 },
+    ]),
+  ).toContain("26");
+  expect(
+    attachmentSendIssue([
+      { text: "😀".repeat(25_000) },
+      { text: "文".repeat(5_001) },
+    ]),
+  ).toContain("30,001");
+  expect(characterPrefix("A𠮷课程", 2)).toBe("A𠮷");
+});
+
+test("long Chinese text retains all local revision characters while only exposing the selected prefix for chat", async () => {
+  const input = "通知内容".repeat(8000) + "签字栏";
+  const error = await readDocumentAttachment(new File([input], "通知.txt"), {
+    supportsVision: false,
+    maxImages: 0,
+    maxPages: 25,
+    maxCharacters: 30_000,
+    maxRevisionCharacters: 50_000,
+  }).catch((e) => e);
+  expect(error).toBeInstanceOf(AttachmentTextLimitError);
+  expect(error.prefix.length).toBe(30_000);
+  expect(error.revisionText).toBe(input);
+});
 
 describe("local attachments", () => {
   test("accepts common code files and PDF files without a browser MIME type", () => {

@@ -1,20 +1,42 @@
 "use client";
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import {
+  CSSProperties,
+  memo,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import { ChatSession, fillTemplateWith, useChatStore } from "../store/chat";
 import { workflowInstruction } from "../config/workflow-templates";
 import {
   contextWindow,
+  LONG_CONTEXT_TOKENS,
   estimateContext,
   tokenGauge,
   tokenLabel,
 } from "../utils/context-meter";
 import { currentIdentity } from "../utils/identity-storage";
+import { subscribeRequestCount, todayRequests } from "../utils/request-usage";
 import { useContextOperations } from "../store/context-operations";
 import { useWorkspacePreferences } from "../store/workspace-preferences";
 import { compactText } from "../utils/conversation-tools";
 import { isReasoningModel } from "../utils/reasoning";
 import styles from "./junior.module.scss";
+const RequestCount = memo(function RequestCount({ owner }: { owner: string }) {
+  const count = useSyncExternalStore(
+    subscribeRequestCount,
+    () => todayRequests(owner),
+    () => 0,
+  );
+  return (
+    <span title="本浏览器内当前身份今天发起的对话、重试和文档修订次数">
+      今日已发起 {count} 次请求
+    </span>
+  );
+});
+
 export function ContextMeter({
   session,
   content,
@@ -161,11 +183,15 @@ export function ContextMeter({
     gauge.total > 100_000 &&
     (effort === "high" || effort === "xhigh") &&
     isReasoningModel(session.mask.modelConfig.model);
-  const completed = highCost
-    ? session.messages.filter(
-        (message) => !message.streaming && !message.isError,
-      )
-    : [];
+  const longHistory =
+    gauge.total >= LONG_CONTEXT_TOKENS &&
+    session.messages.length > (session.clearContextIndex ?? 0);
+  const completed =
+    highCost || longHistory
+      ? session.messages
+          .slice(session.clearContextIndex ?? 0)
+          .filter((message) => !message.streaming && !message.isError)
+      : [];
   const openLightChat = () => {
     const store = useChatStore.getState();
     const notes = compactText(completed.slice(-16), 6000);
@@ -209,10 +235,13 @@ export function ContextMeter({
       <div className={styles.track}>
         <span style={{ width: `${gauge.width}%`, background: color }} />
       </div>
-      {highCost && (
+      <RequestCount owner={currentIdentity()} />
+      {(highCost || longHistory) && (
         <div className={styles.contextAdvisory}>
           <span>
-            上下文已超过 100k token，高推理档位可能需要更多时间和算力。
+            {highCost
+              ? "上下文已超过 100k token，高推理档位可能需要更多时间和算力。"
+              : "这段对话较长，继续发送会重复携带历史内容。可保留原会话，带着本地摘要续聊。"}
           </span>
           <button
             type="button"

@@ -2,6 +2,7 @@ import type { PDFPageProxy } from "pdfjs-dist";
 import {
   AttachmentTextBuffer,
   attachmentCharacterCount,
+  characterPrefix,
   MAX_ATTACHMENT_BYTES,
   STANDARD_ATTACHMENT_CHARACTERS,
   fileSizeLabel,
@@ -15,12 +16,17 @@ export type TextAttachment = {
   name: string;
   text: string;
   imageUrls?: string[];
+  pageCount?: number;
   notice?: string;
   labFile?: File;
   revision?: {
     isPdf: boolean;
+    pageCount?: number;
     text?: string;
     wordSource?: File;
+    presentationSource?: File;
+    selectedText?: string;
+    selectedPages?: number;
     unavailable?: string;
   };
 };
@@ -28,9 +34,12 @@ export type DocumentAttachment = {
   text: string;
   images: string[];
   imagePageNumbers?: number[];
+  pageCount?: number;
   notice?: string;
   revisionUnavailable?: string;
   revisionText?: string;
+  revisionPages?: number;
+  selectedText?: string;
 };
 
 export type PdfPageRange = { start: number; end: number };
@@ -40,7 +49,14 @@ export class AttachmentTextLimitError extends Error {
     readonly characterCount: number,
     readonly available: number,
     readonly prefix: string,
-    readonly pdf?: { pages: number; range?: PdfPageRange },
+    readonly pdf?: {
+      pages: number;
+      range?: PdfPageRange;
+      maxPages?: number;
+      pageStarts?: number[];
+    },
+    readonly revisionText?: string,
+    readonly revisionPages?: number,
   ) {
     super(
       `当前文字 ${numberLabel(characterCount)} 字符，可用上限为 ${numberLabel(
@@ -58,13 +74,21 @@ export class AttachmentFileSizeError extends Error {
   }
 }
 
+export type ScanOptions = {
+  pages: number;
+  range: PdfPageRange;
+  maxPages: number;
+};
+
 type DocumentOptions = {
   supportsVision: boolean;
   maxImages: number;
   maxCharacters: number;
   pdfRange?: PdfPageRange;
   signal?: AbortSignal;
-  onScannedPdf?: () => Promise<boolean>;
+  maxPages?: number;
+  maxRevisionCharacters?: number;
+  onScannedPdf?: (options: ScanOptions) => Promise<PdfPageRange | boolean>;
 };
 
 export const MAX_DOCUMENTS = 5;
@@ -73,7 +97,7 @@ export const MAX_FILES = 8;
 export const PDF_SPARSE_TEXT_THRESHOLD = 40;
 export const PDF_SCAN_CHARACTERS_PER_PAGE = 20;
 export const PDF_SCAN_NOTICE =
-  "检测到该 PDF 为纯图片扫描件（无内置文字层），无法直接提取文本；建议截图后使用「拍照识题」或转为图片上传";
+  "检测到扫描版 PDF 或不可用的文字层。请选择少量页面转为图片识别，也可以改传含可编辑正文的 Word 或文本文件。";
 
 export class ScannedPdfError extends Error {
   constructor() {
@@ -311,8 +335,14 @@ export async function readDocumentAttachment(
 
   const bytes = await file.arrayBuffer();
   options.signal?.throwIfAborted();
-  const text = new AttachmentTextBuffer(options.maxCharacters);
+  const text = new AttachmentTextBuffer(
+    Math.max(options.maxCharacters, options.maxRevisionCharacters ?? 0),
+  );
   let notice: string | undefined;
+  let pages: number | undefined;
+  let pageStarts: number[] | undefined;
+  let revisionText: string | undefined;
+  let revisionPages: number | undefined;
   if (kind === "text") {
     text.append(validateAttachmentText(decodeAttachmentText(bytes)));
   } else if (kind === "xlsx") {
@@ -322,23 +352,98 @@ export async function readDocumentAttachment(
     const { extractPresentationText } = await import(
       "./presentation-attachment"
     );
-    await extractPresentationText(bytes, text, options.signal);
+    ({ pages, pageStarts } = await extractPresentationText(
+      bytes,
+      text,
+      options.signal,
+      options.pdfRange,
+    ));
+    revisionPages = pages;
+    if (
+      !options.pdfRange &&
+      text.characterCount <= (options.maxRevisionCharacters ?? 0)
+    )
+      revisionText = text.text;
   } else {
     const result = await readWordAttachment(bytes, kind);
-    text.append(result.text);
+    let selected = result.text;
+    if (kind === "docx" && options.maxPages !== undefined) {
+      const { wordPagination } = await import("./word-pagination");
+      const layout = await wordPagination(bytes);
+      pages = revisionPages = layout.pages;
+      if (options.pdfRange || pages > options.maxPages) {
+        if (!layout.pageTexts)
+          throw new Error(
+            `Word 记录为 ${pages} 页，本次最多 ${options.maxPages} 页。文件没有可靠的分页位置，请另存为 PDF 后指定页码，或将所需段落另存为独立文档。`,
+          );
+        const range = options.pdfRange ?? { start: 1, end: pages };
+        if (!validPdfRange(range, pages))
+          throw new Error("请输入有效的 Word 起止页码。");
+        const parts = layout.pageTexts.slice(range.start - 1, range.end);
+        let offset = 0;
+        pageStarts = parts.map((part, index) => {
+          const start = offset;
+          offset +=
+            attachmentCharacterCount(part) + (index < parts.length - 1 ? 2 : 0);
+          return start;
+        });
+        selected = parts.join("\n\n");
+      }
+      if (
+        attachmentCharacterCount(result.text) <=
+        (options.maxRevisionCharacters ?? 0)
+      )
+        revisionText = result.text;
+    }
+    text.append(selected);
     notice = result.notice;
   }
   options.signal?.throwIfAborted();
-  if (text.characterCount > options.maxCharacters) {
+  const pageCount = options.pdfRange
+    ? options.pdfRange.end - options.pdfRange.start + 1
+    : pages;
+  if (pageCount && options.maxPages === 0)
+    throw new Error("本次已选满 25 页，请先移除其他文档或在新消息中添加。");
+  if (
+    text.characterCount > options.maxCharacters ||
+    (pageCount ?? 0) > (options.maxPages ?? Infinity)
+  ) {
+    const pageEnd = pageStarts?.[options.maxPages ?? Infinity];
     throw new AttachmentTextLimitError(
       text.characterCount,
       options.maxCharacters,
-      text.text,
+      characterPrefix(
+        text.text,
+        Math.min(pageEnd ?? Infinity, options.maxCharacters),
+      ),
+      pages && pageStarts
+        ? {
+            pages,
+            range: options.pdfRange,
+            maxPages: options.maxPages,
+            pageStarts: pageStarts.slice(0, options.maxPages),
+          }
+        : undefined,
+      revisionText ??
+        (kind === "text" &&
+        text.characterCount <= (options.maxRevisionCharacters ?? 0)
+          ? text.text
+          : undefined),
+      revisionPages,
     );
   }
+  if (options.pdfRange)
+    notice = `共 ${pages} 页，问答已选${pdfPageLabel(options.pdfRange)}。`;
   return {
     text: validateAttachmentText(text.text),
     images: [],
+    pageCount,
+    revisionPages,
+    revisionText,
+    revisionUnavailable:
+      options.pdfRange && kind === "pptx"
+        ? "此附件只保留了部分幻灯片，请另存为完整章节后修改并导出。"
+        : undefined,
     ...(notice ? { notice } : {}),
   };
 }
@@ -350,6 +455,32 @@ export function validPdfRange({ start, end }: PdfPageRange, pages: number) {
     start >= 1 &&
     end >= start &&
     end <= pages
+  );
+}
+
+// Broken ToUnicode maps commonly yield replacement, control or private-use glyphs.
+export function usablePdfPageText(text: string) {
+  const compact = text.replace(/\s/g, "");
+  const damaged =
+    compact.match(/[\u0000-\u001f\u007f-\u009f\uFFFD\uE000-\uF8FF]/g)?.length ??
+    0;
+  return damaged && damaged / compact.length >= 0.03
+    ? ""
+    : text.replace(
+        /[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f\uFFFD\uE000-\uF8FF]/g,
+        "",
+      );
+}
+
+export function validPdfSelection(
+  range: PdfPageRange,
+  within: PdfPageRange,
+  maxPages: number,
+) {
+  return (
+    validPdfRange(range, within.end) &&
+    range.start >= within.start &&
+    range.end - range.start + 1 <= maxPages
   );
 }
 
@@ -381,9 +512,25 @@ async function readPdfAttachment(
     if (!validPdfRange(range, pdf.numPages))
       throw new Error(`请输入 1 至 ${pdf.numPages} 的有效起止页码。`);
     const pageCount = range.end - range.start + 1;
-    const textBuffer = new AttachmentTextBuffer(options.maxCharacters);
+    const textBuffer = new AttachmentTextBuffer(
+      Math.max(options.maxCharacters, options.maxRevisionCharacters ?? 0),
+    );
+    const pageBudget = options.maxPages ?? pageCount;
+    const prefixStarts: number[] = [];
+    let prefixEnd: number | undefined;
     const sparseThreshold = PDF_SPARSE_TEXT_THRESHOLD * pageCount;
     let readableCharacters = 0;
+    let damagedText = false;
+    let allShortPagesHaveTextOnly = true;
+    let incompletePage: number | undefined;
+    const ops = pdfjs.OPS;
+    const nonTextPaint = new Set(
+      Object.entries(ops ?? {})
+        .filter(([name]) =>
+          /paint.*Image|constructPath|shadingFill/i.test(name),
+        )
+        .map(([, value]) => value),
+    );
     let revisionUnavailable =
       range.start !== 1 || range.end !== pdf.numPages
         ? "当前只导入了部分页码。请添加完整文档后再修改并导出。"
@@ -393,11 +540,41 @@ async function readPdfAttachment(
       const page = await pdf.getPage(i);
       try {
         const content = await page.getTextContent();
-        const text = content.items
+        const rawText = content.items
           .map((item) =>
             "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "",
           )
           .join("");
+        const text = usablePdfPageText(rawText);
+        if (rawText.trim() && !text.trim()) damagedText = true;
+        if (rawText !== text)
+          revisionUnavailable ??= `第 ${i} 页文字编码异常，请先识别并校对原文，再导出完整稿。`;
+        if (i - range.start < pageBudget) {
+          prefixStarts.push(textBuffer.characterCount);
+        } else {
+          prefixEnd ??= textBuffer.text.length;
+        }
+        const density = attachmentCharacterCount(text.replace(/\s/g, ""));
+        if (density < PDF_SCAN_CHARACTERS_PER_PAGE) {
+          // A short circular or signature page can be genuinely all text.
+          // Distinguish it from a bitmap with an incidental OCR footer.
+          let textOnly = false;
+          if (ops && /[a-zA-Z\u3400-\u9fff]/.test(text)) {
+            const operators = await page
+              .getOperatorList()
+              .catch(() => undefined);
+            textOnly =
+              !!operators &&
+              operators.fnArray.includes(ops.showText) &&
+              !operators.fnArray.some((op) => nonTextPaint.has(op));
+          }
+          if (!textOnly) {
+            allShortPagesHaveTextOnly = false;
+            incompletePage ??= i;
+            if (text.trim())
+              revisionUnavailable ??= `第 ${i} 页文字稀少，无法确认已保留完整页面；请先核对该页或识别后再导出。`;
+          }
+        }
         if (!text.trim()) {
           revisionUnavailable ??= `第 ${i} 页缺少可提取的文字。请检查原件或先识别扫描页，再导出完整稿。`;
         } else if (/^\[第 [1-9]\d* 页\][ \t]*\r?$/m.test(text)) {
@@ -408,36 +585,70 @@ async function readPdfAttachment(
           if (textBuffer.characterCount) textBuffer.append("\n\n");
           textBuffer.append(`[第 ${i} 页]\n${text}`);
           if (readableCharacters < sparseThreshold)
-            readableCharacters += attachmentCharacterCount(
-              text.replace(/\s/g, ""),
-            );
+            readableCharacters += density;
         }
       } finally {
         page.cleanup();
       }
     }
     options.signal?.throwIfAborted();
-    if (
-      readableCharacters < PDF_SCAN_CHARACTERS_PER_PAGE * pageCount &&
-      options.onScannedPdf
-    ) {
-      const convert = await options.onScannedPdf();
+    const lowDensity =
+      readableCharacters < PDF_SCAN_CHARACTERS_PER_PAGE * pageCount;
+    const scanned = damagedText || (lowDensity && !allShortPagesHaveTextOnly);
+    let imageRange = range;
+    if (scanned && options.onScannedPdf) {
+      const maxPages = Math.min(
+        MAX_PDF_IMAGE_PAGES,
+        options.maxImages,
+        pageBudget,
+      );
+      const selected = await options.onScannedPdf({
+        pages: pdf.numPages,
+        range,
+        maxPages: options.supportsVision ? maxPages : 0,
+      });
       options.signal?.throwIfAborted();
-      if (!convert || !options.supportsVision) throw new ScannedPdfError();
+      if (!selected || !options.supportsVision || maxPages < 1)
+        throw new ScannedPdfError();
+      imageRange =
+        selected === true
+          ? {
+              start: range.start,
+              end: Math.min(range.start + maxPages - 1, range.end),
+            }
+          : selected;
+      if (!validPdfSelection(imageRange, range, maxPages)) {
+        throw new Error(`本次最多可识别 ${maxPages} 页，请重新选择有效页码。`);
+      }
     }
-    const text = textBuffer.text;
-    if (textBuffer.characterCount > options.maxCharacters) {
+    const text = scanned && options.onScannedPdf ? "" : textBuffer.text;
+    if (
+      (!scanned || !options.onScannedPdf) &&
+      (textBuffer.characterCount > options.maxCharacters ||
+        pageCount > pageBudget)
+    ) {
       throw new AttachmentTextLimitError(
         textBuffer.characterCount,
         options.maxCharacters,
-        text,
+        characterPrefix(text.slice(0, prefixEnd), options.maxCharacters),
         {
           pages: pdf.numPages,
           range: options.pdfRange,
+          maxPages: options.maxPages,
+          pageStarts: options.maxPages !== undefined ? prefixStarts : undefined,
         },
+        !revisionUnavailable &&
+        !scanned &&
+        textBuffer.characterCount <= (options.maxRevisionCharacters ?? 0)
+          ? text
+          : undefined,
       );
     }
-    const sparse = readableCharacters < sparseThreshold;
+    const sparse =
+      scanned || (!lowDensity && readableCharacters < sparseThreshold);
+    const incompleteNotice = incompletePage
+      ? `第 ${incompletePage} 页等页面缺少可靠正文，问答只涵盖可读取的内容。需要核对这些页面时，请改传页面图片。`
+      : "";
     if (!sparse || !options.supportsVision) {
       if (!text) {
         throw new Error(
@@ -447,18 +658,23 @@ async function readPdfAttachment(
       return {
         text,
         images: [],
+        pageCount,
         ...(revisionUnavailable ? { revisionUnavailable } : {}),
-        ...(options.pdfRange
-          ? {
-              notice: `PDF 共 ${pdf.numPages} 页，已导入${pdfPageLabel(
-                range,
-              )}的文字。`,
-            }
-          : {}),
+        notice:
+          [
+            options.pdfRange &&
+              `PDF 共 ${pdf.numPages} 页，已导入${pdfPageLabel(range)}的文字。`,
+            incompleteNotice,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined,
       };
     }
 
-    const imageCount = Math.min(pageCount, MAX_PDF_IMAGE_PAGES);
+    const imageCount = Math.min(
+      imageRange.end - imageRange.start + 1,
+      MAX_PDF_IMAGE_PAGES,
+    );
     if (
       !Number.isFinite(options.maxImages) ||
       Math.floor(options.maxImages) < imageCount
@@ -470,7 +686,7 @@ async function readPdfAttachment(
     const images: string[] = [];
     const imagePageNumbers = Array.from(
       { length: imageCount },
-      (_, index) => range.start + index,
+      (_, index) => imageRange.start + index,
     );
     for (const i of imagePageNumbers) {
       options.signal?.throwIfAborted();
@@ -482,33 +698,46 @@ async function readPdfAttachment(
       }
     }
     const scope = pdfPageLabel({
-      start: range.start,
+      start: imageRange.start,
       end: imagePageNumbers.at(-1)!,
     });
     const notice =
-      pageCount > imageCount
+      scanned && options.onScannedPdf
+        ? `PDF 共 ${pdf.numPages} 页，仅将所选${scope}转为图片，文字问答将基于这些页面。`
+        : pageCount > imageCount
         ? `PDF 共 ${pdf.numPages} 页，${
             options.pdfRange ? "所选范围" : ""
           }文字较少，已将前 ${imageCount} 页（${scope}）转为图片；其余页面未转为图片。`
         : `PDF 共 ${pdf.numPages} 页，文字较少，已将${scope}转为图片。`;
+    const visionPrompt = [
+      `PDF「${file.name.replace(/[\r\n]/g, " ")}」共 ${
+        pdf.numPages
+      } 页。已提供${scope}的页面图片，按页码顺序排列。${
+        pdf.numPages > imageCount ? "其余页面未提供图片。" : ""
+      }`,
+      text
+        ? `以下为提取到的少量文字：\n${text}`
+        : "此 PDF 无可提取文字，请根据页面图片阅读。",
+    ].join("\n\n");
+    if (attachmentCharacterCount(visionPrompt) > options.maxCharacters) {
+      if (!scanned && text)
+        return { text, images: [], pageCount, revisionUnavailable };
+      throw new Error(
+        "已添加的附件占满了本次文字预算，请移除一份后重新添加扫描页。",
+      );
+    }
     return {
-      text: [
-        `PDF「${file.name.replace(/[\r\n]/g, " ")}」共 ${
-          pdf.numPages
-        } 页。已提供${scope}的页面图片，按页码顺序排列。${
-          pdf.numPages > imageCount ? "其余页面未提供图片。" : ""
-        }`,
-        text
-          ? `以下为提取到的少量文字：\n${text}`
-          : "此 PDF 无可提取文字，请根据页面图片阅读。",
-      ].join("\n\n"),
+      text: visionPrompt,
       images,
       imagePageNumbers,
-      notice,
+      pageCount: scanned && options.onScannedPdf ? imageCount : pageCount,
+      notice:
+        !scanned && incompletePage && !imagePageNumbers.includes(incompletePage)
+          ? `${notice} ${incompleteNotice}`
+          : notice,
       // Q&A adds visual context to sparse PDFs, including short digital
       // notices. Keep the unadorned text separately for whole-document edits.
-      ...(revisionUnavailable ||
-      readableCharacters < PDF_SCAN_CHARACTERS_PER_PAGE * pageCount
+      ...(revisionUnavailable || scanned
         ? {
             revisionUnavailable:
               revisionUnavailable ??

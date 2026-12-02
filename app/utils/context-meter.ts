@@ -1,5 +1,6 @@
 import type { RequestMessage, MultimodalContent } from "../client/api";
 export const CONTEXT_WINDOWS = [1000000, 256000] as const;
+export const LONG_CONTEXT_TOKENS = 24_000;
 export type ContextWindow = (typeof CONTEXT_WINDOWS)[number];
 export const contextWindow = (n?: number): ContextWindow =>
   n === 256000 ? 256000 : 1000000;

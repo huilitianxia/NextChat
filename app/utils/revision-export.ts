@@ -215,6 +215,7 @@ export async function downloadRevisedDocument(
   format: "docx" | "pdf",
   isPdf: boolean,
   isCurrent: () => boolean = () => true,
+  onReady?: (blob: Blob, filename: string) => void,
 ) {
   const pages = documentRevisionPages(fullText, isPdf).map((p) =>
     p.text.replace(/\r\n?/g, "\n"),
@@ -227,5 +228,9 @@ export async function downloadRevisedDocument(
     format === "docx"
       ? await wordDocument(pages, title, font)
       : await pdfDocument(pages, title, font);
-  if (isCurrent()) await saveFile(file, title + "." + format);
+  if (isCurrent()) {
+    const filename = title + "." + format;
+    onReady?.(file, filename);
+    await saveFile(file, filename);
+  }
 }

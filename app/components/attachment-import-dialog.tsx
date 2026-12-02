@@ -4,20 +4,132 @@ import { useState } from "react";
 import {
   AttachmentBudget,
   attachmentCharacterCount,
-  attachmentOverflowLabel,
-  attachmentPrefixPercent,
+  attachmentLimitLabel,
   numberLabel,
 } from "../utils/attachment-policy";
 import {
   AttachmentTextLimitError,
+  PDF_SCAN_NOTICE,
   PdfPageRange,
-  pdfPageLabel,
-  validPdfRange,
+  ScanOptions,
+  validPdfSelection,
 } from "../utils/attachments";
 import { CampusDialog } from "./campus-dialog";
 import styles from "./chat.module.scss";
 
-export type AttachmentImportChoice = "prefix" | PdfPageRange | null;
+export type AttachmentImportChoice =
+  | { characters: number }
+  | PdfPageRange
+  | null;
+
+function PageSelector({
+  range,
+  maxPages,
+  submit,
+  onRange,
+}: {
+  range: PdfPageRange;
+  maxPages: number;
+  submit: string;
+  onRange: (value: PdfPageRange) => void;
+}) {
+  const [start, setStart] = useState(String(range.start));
+  const [end, setEnd] = useState(
+    String(Math.min(range.start + maxPages - 1, range.end)),
+  );
+  const [error, setError] = useState("");
+  return (
+    <form
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        const selected = { start: Number(start), end: Number(end) };
+        if (!validPdfSelection(selected, range, maxPages)) {
+          setError(
+            `请输入 ${range.start} 至 ${range.end} 内的有效起止页码，每次最多 ${maxPages} 页。`,
+          );
+        } else onRange(selected);
+      }}
+    >
+      <div className={styles["attachment-page-fields"]}>
+        <label>
+          起始页码
+          <input
+            type="number"
+            inputMode="numeric"
+            value={start}
+            min={range.start}
+            max={range.end}
+            onChange={(event) => {
+              setStart(event.target.value);
+              setError("");
+            }}
+          />
+        </label>
+        <label>
+          结束页码
+          <input
+            type="number"
+            inputMode="numeric"
+            value={end}
+            min={range.start}
+            max={range.end}
+            onChange={(event) => {
+              setEnd(event.target.value);
+              setError("");
+            }}
+          />
+        </label>
+      </div>
+      {error && (
+        <p role="alert" className={styles["attachment-error"]}>
+          {error}
+        </p>
+      )}
+      <button type="submit">{submit}</button>
+    </form>
+  );
+}
+
+export function ScanImportDialog({
+  fileName,
+  scan,
+  onChoice,
+}: {
+  fileName: string;
+  scan: ScanOptions;
+  onChoice: (range: PdfPageRange | false) => void;
+}) {
+  return (
+    <CampusDialog title="扫描版 PDF" onClose={() => onChoice(false)}>
+      <div className={styles["attachment-import"]}>
+        <p>
+          <strong>{fileName}</strong> · 共 {scan.pages} 页
+        </p>
+        <p>{PDF_SCAN_NOTICE}</p>
+        {scan.maxPages > 0 ? (
+          <>
+            <p>
+              本次最多识别 {scan.maxPages}{" "}
+              页。所选页面将在本地压缩，点击发送后才交给视觉模型。
+            </p>
+            <PageSelector
+              range={scan.range}
+              maxPages={scan.maxPages}
+              submit="转为图片并添加"
+              onRange={onChoice}
+            />
+          </>
+        ) : (
+          <p>请切换至支持图片的模型，或移除已添加的图片与页面后再试。</p>
+        )}
+        <button type="button" onClick={() => onChoice(false)}>
+          取消并改传可编辑文本
+        </button>
+      </div>
+    </CampusDialog>
+  );
+}
 
 export function AttachmentImportDialog({
   fileName,
@@ -33,93 +145,78 @@ export function AttachmentImportDialog({
   onChoice: (choice: AttachmentImportChoice) => void;
 }) {
   const pdf = overflow.pdf;
-  const [start, setStart] = useState(String(pdf?.range?.start ?? 1));
-  const [end, setEnd] = useState(String(pdf?.range?.end ?? 1));
-  const [error, setError] = useState("");
   const kept = attachmentCharacterCount(overflow.prefix);
+  const [input, setInput] = useState(String(kept));
+  const [error, setError] = useState("");
   return (
-    <CampusDialog title="文档超出附件字符上限" onClose={() => onChoice(null)}>
+    <CampusDialog title="选择本次发送的内容" onClose={() => onChoice(null)}>
       <div className={styles["attachment-import"]}>
         <p>
           <strong>{fileName}</strong>
-          {pdf && ` · 共 ${numberLabel(pdf.pages)} 页`}
-          {pdf?.range && ` · 当前范围 ${pdfPageLabel(pdf.range)}`}
+          {pdf && ` · 共 ${numberLabel(pdf.pages)} 页`} · 本次提取{" "}
+          {numberLabel(overflow.characterCount)} 字符
         </p>
         <p>
-          {attachmentOverflowLabel(
-            overflow.characterCount,
-            budget,
-            alreadyAttached,
-          )}
+          为控制用量，每次发送文档合计最多 25 页、30,000 字符。已添加{" "}
+          {numberLabel(alreadyAttached)} 字符，当前可再选{" "}
+          {numberLabel(overflow.available)} 字符。{attachmentLimitLabel(budget)}
         </p>
-        {pdf && (
+        {pdf && (pdf.maxPages ?? pdf.pages) > 0 && (
+          <PageSelector
+            range={{ start: 1, end: pdf.pages }}
+            maxPages={pdf.maxPages ?? pdf.pages}
+            submit="按页码范围导入"
+            onRange={onChoice}
+          />
+        )}
+        {kept > 0 && (
           <form
             noValidate
             onSubmit={(event) => {
               event.preventDefault();
-              const range = { start: Number(start), end: Number(end) };
-              if (!validPdfRange(range, pdf.pages)) {
-                setError(
-                  `请输入 1 至 ${numberLabel(
-                    pdf.pages,
-                  )} 之间的整数，结束页不能小于起始页。`,
-                );
-                return;
-              }
-              onChoice(range);
+              const characters = Number(input);
+              if (
+                !Number.isInteger(characters) ||
+                characters < 1 ||
+                characters > kept
+              )
+                setError(`请输入 1 至 ${numberLabel(kept)} 之间的整数。`);
+              else onChoice({ characters });
             }}
           >
             <div className={styles["attachment-page-fields"]}>
               <label>
-                起始页码
+                截取前 N 个字符
                 <input
                   type="number"
                   inputMode="numeric"
                   min={1}
-                  max={pdf.pages}
-                  value={start}
+                  max={kept}
+                  value={input}
                   onChange={(event) => {
-                    setStart(event.target.value);
-                    setError("");
-                  }}
-                />
-              </label>
-              <label>
-                结束页码
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={pdf.pages}
-                  value={end}
-                  onChange={(event) => {
-                    setEnd(event.target.value);
+                    setInput(event.target.value);
                     setError("");
                   }}
                 />
               </label>
             </div>
             {error && (
-              <p className={styles["attachment-error"]} role="alert">
+              <p role="alert" className={styles["attachment-error"]}>
                 {error}
               </p>
             )}
-            <button type="submit">按页码范围导入</button>
+            <button type="submit">仅导入前 N 个字符</button>
           </form>
         )}
-        <div className={styles["attachment-import-actions"]}>
-          <button type="button" onClick={() => onChoice("prefix")}>
-            自动截取前部内容导入
-          </button>
-          <button type="button" onClick={() => onChoice(null)}>
-            取消导入
-          </button>
-        </div>
         <p className={styles["attachment-import-detail"]}>
-          自动截取将载入{pdf?.range ? "所选页码内" : "文档"}的前{" "}
-          {attachmentPrefixPercent(kept, overflow.characterCount)}（
-          {numberLabel(kept)} 字符）。
+          仅发送所选内容。
+          {overflow.revisionText !== undefined
+            ? "完整原文保留在本机，可按范围修改并导出全文。"
+            : "若需导出完整修订稿，请改传独立章节或较短的完整文档。"}
         </p>
+        <button type="button" onClick={() => onChoice(null)}>
+          取消导入
+        </button>
       </div>
     </CampusDialog>
   );

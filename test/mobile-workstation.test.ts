@@ -41,6 +41,67 @@ test("a mandatory attachment that cannot fit produces the new-session notice", (
   );
 });
 
+const attachment = (body: string) =>
+  `[附件：课程]\n\x60\x60\x60text\n${body}\n\x60\x60\x60`;
+const user = (content: string, attachmentPageCount?: number) => ({
+  role: "user" as const,
+  content,
+  attachmentPageCount,
+});
+const system = { role: "system" as const, content: "系统说明" };
+const reply = { role: "assistant" as const, content: "上轮回复" };
+
+test("the outgoing request caps document characters across turns, removing the old question and its answer together", () => {
+  const first = user(attachment("甲".repeat(18_000)));
+  const second = user(attachment("乙".repeat(18_000)));
+  const history = [system, first, reply, second];
+  expect(fitChatHistory(history)).toEqual({
+    messages: [system, { role: "user", content: second.content }],
+    removed: 1,
+  });
+  expect(history).toHaveLength(4);
+});
+
+test("known Word or scan page totals survive retry locally and never appear in outbound messages", () => {
+  const a = user(attachment("一段摘录"), 15);
+  const b = user(attachment("第二份短稿"), 15);
+  const question = user("总结两份资料");
+  const updated = fitChatHistory([system, a, reply, b, reply, question]);
+  expect(updated.removed).toBe(1);
+  expect(updated.messages).toEqual([
+    system,
+    { role: "user", content: b.content },
+    reply,
+    { role: "user", content: question.content },
+  ]);
+  expect(b.attachmentPageCount).toBe(15);
+  expect(() =>
+    fitChatHistory([system, user(attachment("短正文"), 26)]),
+  ).toThrow("重新添加");
+});
+
+test("legacy paged text with CRLF is counted across turns, and a lone oversized legacy document blocks a misleading follow-up", () => {
+  const pages = (n: number) =>
+    attachment(
+      Array.from({ length: n }, (_, i) => `[第 ${i + 1} 页]\n正文`).join("\n"),
+    ).replace(/\n/g, "\r\n");
+  const valid = user(pages(13)),
+    tooBig = user(pages(26)),
+    follow = user("这份文档的结论呢");
+  expect(fitChatHistory([system, valid, reply, user(pages(13))]).removed).toBe(
+    1,
+  );
+  expect(() => fitChatHistory([system, tooBig, reply, follow])).toThrow(
+    "重新添加文档",
+  );
+  expect(
+    fitChatHistory([system, valid, reply, tooBig, reply, follow]).messages,
+  ).toContainEqual({ role: "user", content: valid.content });
+  expect(() =>
+    fitChatHistory([system, user(attachment("旧".repeat(30_001)))]),
+  ).toThrow("30,001");
+});
+
 test("preserves dollar-delimited equations and escapes prices in prose", () => {
   expect(
     normalizeMarkdownMath("标价 $19.99 或 $25。然后算 $2x + 3$ 和 $4$。"),

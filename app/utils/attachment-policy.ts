@@ -61,7 +61,65 @@ export function attachmentCharacters(documents: readonly { text: string }[]) {
   );
 }
 
-function characterPrefix(text: string, limit: number) {
+export const DOCUMENT_SEND_CHARACTERS = 30_000;
+export const DOCUMENT_SEND_PAGES = 25;
+
+export function attachmentPages(documents: readonly { pageCount?: number }[]) {
+  return documents.reduce((sum, doc) => sum + (doc.pageCount ?? 0), 0);
+}
+
+export function attachmentSendIssue(
+  documents: readonly { text: string; pageCount?: number }[],
+) {
+  const pages = attachmentPages(documents);
+  const characters = attachmentCharacters(documents);
+  return documentUsageIssue({ pages, characters });
+}
+
+export function documentUsageIssue({
+  pages,
+  characters,
+}: {
+  pages: number;
+  characters: number;
+}) {
+  if (pages > DOCUMENT_SEND_PAGES || characters > DOCUMENT_SEND_CHARACTERS) {
+    return `本次文档合计 ${numberLabel(characters)} 字符、${numberLabel(
+      pages,
+    )} 个已知页面。单次发送上限为 30,000 字符、25 页，请缩小导入范围后重试。`;
+  }
+}
+
+const attachmentBlock =
+  /^\[附件：[^\r\n]*\]\r?\n(?:\[导入说明：[^\r\n]*\]\r?\n)?(\x60{3,})text\r?\n([\s\S]*?)\r?\n\1(?=\r?\n|$)/gm;
+
+export function attachmentReferencesOnly(message: string) {
+  return message.replace(
+    attachmentBlock,
+    (block) =>
+      block.slice(0, block.indexOf("\n")).trimEnd() + "（原件保留在对话中）",
+  );
+}
+
+// Resent messages from older versions only have the serialized attachment blocks.
+export function savedAttachmentUsage(message: string) {
+  const blocks = message.matchAll(attachmentBlock);
+  let characters = 0,
+    pages = 0;
+  for (const [, , text] of blocks) {
+    characters += attachmentCharacterCount(text);
+    pages += Array.from(
+      text.matchAll(/^\[第 \d+ (?:页|张幻灯片)\]\r?$/gm),
+    ).length;
+  }
+  return { characters, pages };
+}
+
+export function savedAttachmentIssue(message: string) {
+  return documentUsageIssue(savedAttachmentUsage(message));
+}
+
+export function characterPrefix(text: string, limit: number) {
   let end = 0;
   for (let count = 0; count < limit && end < text.length; count++) {
     end += text.codePointAt(end)! > 0xffff ? 2 : 1;

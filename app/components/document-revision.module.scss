@@ -29,3 +29,37 @@
   background: var(--primary);
   color: var(--on-primary);
 }
+.scope {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: var(--border-in-light);
+  border-radius: 8px;
+  input,
+  select {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  input {
+    accent-color: var(--primary);
+  }
+}
+@media (max-width: 600px) {
+  .form button,
+  .choice,
+  .scope input,
+  .scope select {
+    min-height: 44px;
+  }
+  .form section {
+    min-width: 0;
+  }
+}
