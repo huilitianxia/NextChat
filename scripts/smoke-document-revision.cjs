@@ -25,7 +25,9 @@ const studentTools =
   args[2] === "--student-tools" ? require("./smoke-student-tools.cjs") : null;
 const studentIntake =
   args[2] === "--student-intake" ? require("./smoke-student-intake.cjs") : null;
-if (studentTools || studentIntake) args.pop();
+const imageReport =
+  args[2] === "--image-report" ? require("./smoke-image-report.cjs") : null;
+if (studentTools || studentIntake || imageReport) args.pop();
 if (args.length !== 2)
   throw new Error("Specify the standalone server.js and an output directory");
 const entry = path.resolve(args[0]);
@@ -227,7 +229,9 @@ async function main() {
       unmatched: [{ page: 1, before: "此处原文没有这句话", after: "十点" }],
       "word-revision": [{ before: "已经传入", after: "已经校对" }],
     };
-    const reply = studentTools
+    const reply = imageReport
+      ? imageReport.forRequest(body)
+      : studentTools
       ? studentTools.forRequest(body)
       : edits[mode]
       ? JSON.stringify({ patches: edits[mode] })
@@ -358,7 +362,9 @@ async function main() {
         : r.abort();
     });
     const pdf =
-      studentIntake || studentTools ? undefined : await createInput(ctx);
+      studentIntake || studentTools || imageReport
+        ? undefined
+        : await createInput(ctx);
     const originals = pdf ? await parsePdf(pdf) : [];
     if (pdf) {
       assert.equal(originals.length, 2);
@@ -391,6 +397,20 @@ async function main() {
       await (await chooser).setFiles(attachment);
     };
     const button = (name) => page.getByRole("button", { name, exact: true });
+    if (imageReport) {
+      await imageReport.exercise({
+        page,
+        ctx,
+        composer,
+        upload,
+        button,
+        download,
+        file,
+        parsePdf,
+        enableMobileWeChat: () => enableMobileWeChat(page, ctx, base),
+      });
+      return;
+    }
     if (studentIntake) {
       await studentIntake.exercise({
         page,

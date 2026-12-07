@@ -33,6 +33,9 @@ const CodeTools = dynamic(() => import("./code-tools"), { ssr: false });
 const QuizCard = dynamic(() => import("./quiz-card"), { ssr: false });
 
 const MarkdownSource = React.createContext({ source: "", streaming: false });
+const UploadImages = React.createContext<
+  ReadonlyMap<string, string> | undefined
+>(undefined);
 type SourcePosition = {
   start: { offset?: number; line: number };
   end: { offset?: number; line: number };
@@ -357,6 +360,15 @@ function MarkdownImage({
   node?: { properties?: { src?: unknown } };
 }) {
   const originalSrc = node?.properties?.src;
+  const uploads = useContext(UploadImages);
+  if (typeof originalSrc === "string" && originalSrc.startsWith("upload://")) {
+    const image = uploads?.get(originalSrc);
+    return image ? (
+      <img src={image} alt={alt || "上传图片"} />
+    ) : (
+      <span>图片未关联 · {alt || "上传图片"}</span>
+    );
+  }
   if (typeof originalSrc === "string" && originalSrc.startsWith("sandbox:/"))
     return <span>{alt}</span>;
   if (src && isSimulationImageUrl(src)) {
@@ -366,7 +378,11 @@ function MarkdownImage({
   return <img {...props} src={src} alt={alt || ""} />;
 }
 
-function _MarkDownContent(props: { content: string; streaming?: boolean }) {
+function _MarkDownContent(props: {
+  content: string;
+  streaming?: boolean;
+  uploads?: ReadonlyMap<string, string>;
+}) {
   const escapedContent = useMemo(() => {
     return normalizeMarkdownMath(tryWrapHtmlCode(props.content));
   }, [props.content]);
@@ -377,56 +393,58 @@ function _MarkDownContent(props: { content: string; streaming?: boolean }) {
   );
 
   return (
-    <MarkdownSource.Provider value={source}>
-      <ReactMarkdown
-        remarkPlugins={[RemarkMath, RemarkGfm, RemarkBreaks]}
-        rehypePlugins={[
-          RehypeKatex,
-          [
-            RehypeHighlight,
-            {
-              detect: false,
-              ignoreMissing: true,
+    <UploadImages.Provider value={props.uploads}>
+      <MarkdownSource.Provider value={source}>
+        <ReactMarkdown
+          remarkPlugins={[RemarkMath, RemarkGfm, RemarkBreaks]}
+          rehypePlugins={[
+            RehypeKatex,
+            [
+              RehypeHighlight,
+              {
+                detect: false,
+                ignoreMissing: true,
+              },
+            ],
+          ]}
+          components={{
+            table: MarkdownTable,
+            pre: PreCode,
+            code: CustomCode,
+            img: MarkdownImage,
+            p: (pProps) => <p {...pProps} dir="auto" />,
+            a: (aProps) => {
+              const originalHref = aProps.node.properties?.href;
+              if (
+                typeof originalHref === "string" &&
+                originalHref.startsWith("sandbox:/")
+              )
+                return <span>{aProps.children}</span>;
+              const href = aProps.href || "";
+              if (/\.(aac|mp3|opus|wav)$/.test(href)) {
+                return (
+                  <figure>
+                    <audio controls src={href}></audio>
+                  </figure>
+                );
+              }
+              if (/\.(3gp|3g2|webm|ogv|mpeg|mp4|avi)$/.test(href)) {
+                return (
+                  <video controls width="99.9%">
+                    <source src={href} />
+                  </video>
+                );
+              }
+              const isInternal = /^\/#/i.test(href);
+              const target = isInternal ? "_self" : aProps.target ?? "_blank";
+              return <a {...aProps} target={target} />;
             },
-          ],
-        ]}
-        components={{
-          table: MarkdownTable,
-          pre: PreCode,
-          code: CustomCode,
-          img: MarkdownImage,
-          p: (pProps) => <p {...pProps} dir="auto" />,
-          a: (aProps) => {
-            const originalHref = aProps.node.properties?.href;
-            if (
-              typeof originalHref === "string" &&
-              originalHref.startsWith("sandbox:/")
-            )
-              return <span>{aProps.children}</span>;
-            const href = aProps.href || "";
-            if (/\.(aac|mp3|opus|wav)$/.test(href)) {
-              return (
-                <figure>
-                  <audio controls src={href}></audio>
-                </figure>
-              );
-            }
-            if (/\.(3gp|3g2|webm|ogv|mpeg|mp4|avi)$/.test(href)) {
-              return (
-                <video controls width="99.9%">
-                  <source src={href} />
-                </video>
-              );
-            }
-            const isInternal = /^\/#/i.test(href);
-            const target = isInternal ? "_self" : aProps.target ?? "_blank";
-            return <a {...aProps} target={target} />;
-          },
-        }}
-      >
-        {escapedContent}
-      </ReactMarkdown>
-    </MarkdownSource.Provider>
+          }}
+        >
+          {escapedContent}
+        </ReactMarkdown>
+      </MarkdownSource.Provider>
+    </UploadImages.Provider>
   );
 }
 
@@ -441,6 +459,7 @@ export function Markdown(
     fontFamily?: string;
     parentRef?: RefObject<HTMLDivElement>;
     defaultShow?: boolean;
+    uploads?: ReadonlyMap<string, string>;
   } & React.DOMAttributes<HTMLDivElement>,
 ) {
   const mdRef = useRef<HTMLDivElement>(null);
@@ -460,7 +479,11 @@ export function Markdown(
       {props.loading ? (
         <LoadingIcon />
       ) : (
-        <MarkdownContent content={props.content} streaming={props.streaming} />
+        <MarkdownContent
+          content={props.content}
+          streaming={props.streaming}
+          uploads={props.uploads}
+        />
       )}
     </div>
   );

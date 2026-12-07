@@ -1,4 +1,6 @@
 import { ContextMeter } from "./context-meter";
+import { needsReportRetry, readExportReport } from "../utils/report-protocol";
+import { reportUploadMap } from "../utils/report-uploads";
 import { LONG_CONTEXT_TOKENS } from "../utils/context-meter";
 import { CampusDialog } from "./campus-dialog";
 import juniorStyles from "./junior.module.scss";
@@ -187,6 +189,7 @@ const DocumentRevision = lazyModal(
 const ImageComparison = dynamic(() => import("./image-comparison"), {
   ssr: false,
 });
+const ReportReply = dynamic(() => import("./report-reply"), { ssr: false });
 const AssistantExports = dynamic(() => import("./assistant-exports"), {
   ssr: false,
 });
@@ -1409,6 +1412,15 @@ function _Chat() {
   }, [session.mask.context, session.mask.hideContext]);
 
   // preview messages
+  const requestByReply = useMemo(() => {
+    const result = new Map<string, ChatMessage>();
+    let user: ChatMessage | undefined;
+    for (const msg of session.messages) {
+      if (msg.role === "user") user = msg;
+      if (msg.role === "assistant" && user) result.set(msg.id, user);
+    }
+    return result;
+  }, [session.messages]);
   const renderMessages = useMemo(() => {
     return context
       .concat(session.messages as RenderMessage[])
@@ -2410,6 +2422,24 @@ function _Chat() {
                     ? null
                     : splitReasoning(getMessageTextContent(message));
                   const isContext = i < context.length;
+                  const parent = requestByReply.get(message.id);
+                  const request = parent
+                    ? getMessageTextContent(parent).split("[附件：", 1)[0]
+                    : "";
+                  const report =
+                    reasoned && !message.isError
+                      ? readExportReport(reasoned.answer, request)
+                      : undefined;
+                  const reportRetry =
+                    !report &&
+                    !message.streaming &&
+                    !message.isError &&
+                    reasoned &&
+                    needsReportRetry(reasoned.answer, request);
+                  const inlineUploads =
+                    !report && reasoned?.answer.includes("upload://img_")
+                      ? reportUploadMap(session.messages, message.id)
+                      : undefined;
                   const showActions =
                     !(message.preview || message.content.length === 0) &&
                     !isContext;
@@ -2621,28 +2651,53 @@ function _Chat() {
                                   model={message.model}
                                 />
                               ))}
-                            <Markdown
-                              streaming={message.streaming}
-                              content={
-                                reasoned
-                                  ? reasoned.answer
-                                  : getMessageTextContent(message)
-                              }
-                              loading={
-                                (message.preview || message.streaming) &&
-                                message.content.length === 0 &&
-                                !isUser
-                              }
-                              //   onContextMenu={(e) => onRightClick(e, message)} // hard to use
-                              onDoubleClickCapture={() => {
-                                if (!isMobileScreen) return;
-                                setUserInput(getMessageTextContent(message));
-                              }}
-                              fontSize={isMobileScreen ? 15.5 : fontSize}
-                              fontFamily={fontFamily}
-                              parentRef={scrollRef}
-                              defaultShow={i >= messages.length - 6}
-                            />
+                            {report ? (
+                              <ReportReply
+                                report={report}
+                                messages={session.messages}
+                                messageId={message.id}
+                                user={parent}
+                                request={request}
+                                streaming={message.streaming}
+                              />
+                            ) : reportRetry ? (
+                              <div>
+                                <p>
+                                  这次回复没有返回报告正文。可以用原来的图片与要求重新生成，完成后即可下载
+                                  Word 或导出 PDF。
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => onResend(message)}
+                                >
+                                  重新生成报告
+                                </button>
+                              </div>
+                            ) : (
+                              <Markdown
+                                uploads={inlineUploads}
+                                streaming={message.streaming}
+                                content={
+                                  reasoned
+                                    ? reasoned.answer
+                                    : getMessageTextContent(message)
+                                }
+                                loading={
+                                  (message.preview || message.streaming) &&
+                                  message.content.length === 0 &&
+                                  !isUser
+                                }
+                                //   onContextMenu={(e) => onRightClick(e, message)} // hard to use
+                                onDoubleClickCapture={() => {
+                                  if (!isMobileScreen) return;
+                                  setUserInput(getMessageTextContent(message));
+                                }}
+                                fontSize={isMobileScreen ? 15.5 : fontSize}
+                                fontFamily={fontFamily}
+                                parentRef={scrollRef}
+                                defaultShow={i >= messages.length - 6}
+                              />
+                            )}
                             {!isUser &&
                               message.streaming &&
                               !!(
@@ -2680,14 +2735,18 @@ function _Chat() {
                                     }
                                   />
                                 )}
-                                {!message.streaming && !message.isError && (
-                                  <AssistantExports
-                                    content={
-                                      reasoned?.answer ??
-                                      getMessageTextContent(message)
-                                    }
-                                  />
-                                )}
+                                {!report &&
+                                  !reportRetry &&
+                                  !message.streaming &&
+                                  !message.isError && (
+                                    <AssistantExports
+                                      uploads={inlineUploads}
+                                      content={
+                                        reasoned?.answer ??
+                                        getMessageTextContent(message)
+                                      }
+                                    />
+                                  )}
                               </>
                             )}
                             {showActions &&

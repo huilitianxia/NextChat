@@ -1,0 +1,47 @@
+.paper {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  h1 {
+    font-size: 1.4em;
+  }
+  table {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+.figure {
+  display: block;
+  text-align: center;
+  padding-block: 0.5em;
+}
+.figure img {
+  display: block;
+  margin: 0 auto 0.35em;
+  max-width: 100%;
+  height: auto;
+}
+.figure span {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 10px;
+}
+.actions button {
+  padding: 7px 12px;
+  border: var(--border-in-light);
+  border-radius: 8px;
+  color: var(--primary);
+  background: var(--surface-soft);
+  font: inherit;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .actions button {
+    min-height: 44px;
+  }
+}

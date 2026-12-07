@@ -86,6 +86,7 @@ export async function importStudyData(
       s.messages = portable.messages;
       s.memoryPrompt = portable.memoryPrompt;
       s.lastUpdate = portable.lastUpdate;
+      s.lastUploadNumber = portable.lastUploadNumber;
       s.lastSummarizeIndex = 0;
       s.workflowId = portable.workflowId;
       s.contextWindow = portable.contextWindow;

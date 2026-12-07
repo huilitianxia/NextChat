@@ -95,12 +95,20 @@ export async function preProcessImageContentBase(
     return content;
   }
   const result = [];
-  for (const part of content) {
+  for (const [index, part] of content.entries()) {
     if (part?.type == "image_url" && part?.image_url?.url) {
       try {
         const url = await cacheImageToBase64Image(part?.image_url?.url);
         result.push(await transformImageUrl(url));
       } catch (error) {
+        const previous = content[index - 1];
+        if (
+          previous?.type === "text" &&
+          /^\[上传图片 upload:\/\/img_[1-9]\d*\]$/.test(previous.text ?? "")
+        )
+          throw new Error(
+            previous.text + " 无法读取，请重新添加该图片后再发送。",
+          );
         console.error("Error processing image URL:", error);
       }
     } else {

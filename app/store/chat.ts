@@ -44,12 +44,14 @@ import type {
 } from "../utils/campus-types";
 import { assertSafePrompt } from "../utils/security-guard";
 import { fitChatHistory } from "../utils/chat-payload";
+import { prepareReportUploads } from "../utils/report-uploads";
 import { guardChatRequest, type SessionRequest } from "../utils/request-usage";
 import {
   attachmentReferencesOnly,
   characterPrefix,
 } from "../utils/attachment-policy";
 import { ENGINEERING_PLOT_PROMPT } from "../utils/engineering-prompt";
+import { REPORT_PROMPT } from "../utils/report-protocol";
 import {
   currentIdentity,
   identityChanging,
@@ -84,6 +86,8 @@ export type ChatMessageTool = {
 };
 
 export type ChatMessage = RequestMessage & {
+  uploadImageIds?: number[];
+  reportUploadIds?: number[];
   omittedHistoryTurns?: number;
   attachmentPageCount?: number;
   reasoningEffort?: ReasoningEffort;
@@ -121,6 +125,7 @@ export interface ChatStat {
 }
 
 export interface ChatSession {
+  lastUploadNumber?: number;
   lastRequestTokens?: number;
   contextWindow?: ContextWindow;
   autoCompact?: boolean;
@@ -278,6 +283,7 @@ export const useChatStore = createPersistStore(
         const newSession = createEmptySession();
 
         newSession.topic = currentSession.topic;
+        newSession.lastUploadNumber = currentSession.lastUploadNumber;
         // 深拷贝消息
         newSession.messages = currentSession.messages.map((msg) => ({
           ...msg,
@@ -484,6 +490,13 @@ export const useChatStore = createPersistStore(
           attachmentPageCount,
           isMcpResponse,
         });
+        const uploads = prepareReportUploads(
+          session.messages,
+          userMessage,
+          session.lastUploadNumber,
+          replaceIds,
+        );
+        const requestUserMessage = uploads.label(userMessage);
 
         const botMessage: ChatMessage = createMessage({
           role: "assistant",
@@ -495,20 +508,24 @@ export const useChatStore = createPersistStore(
 
         // get recent messages
         const systemSupplement =
-          !pythonSimulation && !isMcpResponse && !isDalle3(modelConfig.model)
-            ? ENGINEERING_PLOT_PROMPT
+          !isMcpResponse && !isDalle3(modelConfig.model)
+            ? [pythonSimulation ? "" : ENGINEERING_PLOT_PROMPT, REPORT_PROMPT]
+                .filter(Boolean)
+                .join("\n")
             : "";
         const forRetry = (messages: ChatMessage[]) =>
           replaceIds
             ? messages.filter((message) => !replaceIds.includes(message.id))
             : messages;
-        const history = () =>
-          get().getMessagesWithMemory(
-            replaceIds
-              ? { ...session, messages: forRetry(session.messages) }
-              : session,
-            systemSupplement,
-          );
+        const history = async () =>
+          (
+            await get().getMessagesWithMemory(
+              replaceIds
+                ? { ...session, messages: forRetry(session.messages) }
+                : session,
+              systemSupplement,
+            )
+          ).map(uploads.label);
         let recentMessages = await history();
         if (
           owner !== currentIdentity() ||
@@ -518,7 +535,8 @@ export const useChatStore = createPersistStore(
         const specialist = workflowInstruction(session.workflowId),
           rag = referenceContext(sources);
         let gauge = tokenGauge(
-          estimateContext(recentMessages, userMessage, specialist, rag).total,
+          estimateContext(recentMessages, requestUserMessage, specialist, rag)
+            .total,
           contextWindow(session.contextWindow),
         );
         if (session.autoCompact && gauge.shouldCompact) {
@@ -536,8 +554,12 @@ export const useChatStore = createPersistStore(
             await semanticCompaction(session.id, true);
             recentMessages = await history();
             gauge = tokenGauge(
-              estimateContext(recentMessages, userMessage, specialist, rag)
-                .total,
+              estimateContext(
+                recentMessages,
+                requestUserMessage,
+                specialist,
+                rag,
+              ).total,
               contextWindow(session.contextWindow),
             );
           }
@@ -548,12 +570,13 @@ export const useChatStore = createPersistStore(
         )
           throw new Error("会话已切换，请重新发送。");
         const { messages: sendMessages, removed } = fitChatHistory(
-          composeRequest(recentMessages, userMessage, specialist, rag),
+          composeRequest(recentMessages, requestUserMessage, specialist, rag),
         );
         if (removed) {
           botMessage.omittedHistoryTurns = removed;
           gauge = tokenGauge(
-            estimateContext(sendMessages.slice(0, -1), userMessage).total,
+            estimateContext(sendMessages.slice(0, -1), requestUserMessage)
+              .total,
             contextWindow(session.contextWindow),
           );
         }
@@ -569,15 +592,13 @@ export const useChatStore = createPersistStore(
 
         // save user's and bot's message
         get().updateTargetSession(session, (session) => {
-          const savedUserMessage = {
-            ...userMessage,
-            content: mContent,
-          };
+          const savedUserMessage = uploads.record({ ...userMessage });
+          botMessage.reportUploadIds = uploads.visibleIds(sendMessages);
+          session.lastUploadNumber = uploads.lastNumber;
           session.lastRequestTokens = gauge.total;
-          session.messages = forRetry(session.messages).concat([
-            savedUserMessage,
-            botMessage,
-          ]);
+          session.messages = forRetry(session.messages)
+            .map(uploads.record)
+            .concat([savedUserMessage, botMessage]);
         });
 
         let requestController: AbortController | undefined;

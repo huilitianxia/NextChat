@@ -55,6 +55,7 @@ export async function buildConversationExport(
     const compacted = activeSummary(session);
     exported.push({
       id: session.id,
+      lastUploadNumber: session.lastUploadNumber,
       topic: session.topic,
       messages,
       memoryPrompt: session.memoryPrompt,

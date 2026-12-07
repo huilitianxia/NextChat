@@ -80,10 +80,18 @@ type CompactWordLayout = {
   fontSize: number;
   line: number;
 };
+export type WordPicture = {
+  data: Uint8Array;
+  type: "png" | "jpg";
+  width: number;
+  height: number;
+};
+type PictureResolver = (reference: string) => Promise<WordPicture>;
 export async function wordBody(
   markdown: string,
   compact?: CompactWordLayout,
   preserveSource = false,
+  resolvePicture?: PictureResolver,
 ) {
   if (typeof window === "undefined") throw new Error("请在浏览器中导出 Word。");
   const d = await import("docx");
@@ -109,7 +117,10 @@ export async function wordBody(
   }
   if (preserveSource) tree.children = revisionWordNodes(markdown, tree);
   const equations = new Map<any, { xml: string | null; fallback: string }>();
+  const pictures = new Map<string, WordPicture>();
   async function convert(node: any): Promise<void> {
+    if (node.type === "image" && resolvePicture && !pictures.has(node.url))
+      pictures.set(node.url, await resolvePicture(node.url));
     if (preserveSource && node.type === "text" && node.value.includes("\u0001"))
       node.value = node.value.replaceAll("\u0001", "$");
     if (node.type === "math" || node.type === "inlineMath") {
@@ -130,7 +141,33 @@ export async function wordBody(
       color?: string;
       size?: number;
     } = {},
+    availableWidth = 640,
   ): import("docx").ParagraphChild[] {
+    const image = node.type === "image" && pictures.get(node.url);
+    if (image) {
+      // A4 with 20 mm margins has 642 CSS pixels of text width at 96 dpi.
+      // Leave vertical space for a caption, including for portrait screenshots.
+      const ratio = Math.min(
+        1,
+        availableWidth / image.width,
+        860 / image.height,
+      );
+      return [
+        new d.ImageRun({
+          type: image.type,
+          data: image.data,
+          transformation: {
+            width: Math.max(1, Math.round(image.width * ratio)),
+            height: Math.max(1, Math.round(image.height * ratio)),
+          },
+          altText: {
+            name: node.url.slice("upload://".length),
+            title: node.alt || "",
+            description: node.alt || "",
+          },
+        }),
+      ];
+    }
     if (equations.has(node)) {
       const { xml, fallback } = equations.get(node)!;
       // Imported XML is serializable here; docx's child union omits the generic component.
@@ -174,7 +211,9 @@ export async function wordBody(
       ...(node.type === "strong" ? { bold: true } : {}),
       ...(node.type === "emphasis" ? { italics: true } : {}),
     };
-    return (node.children ?? []).flatMap((child: any) => runs(child, next));
+    return (node.children ?? []).flatMap((child: any) =>
+      runs(child, next, availableWidth),
+    );
   }
   const border = { style: d.BorderStyle.SINGLE, size: 4, color: "CBD5DF" };
   function blocks(
@@ -182,6 +221,29 @@ export async function wordBody(
     level = 0,
   ): Array<InstanceType<typeof d.Paragraph> | InstanceType<typeof d.Table>> {
     return nodes.flatMap((node): any[] => {
+      const figure =
+        node.type === "paragraph" &&
+        node.children.length === 1 &&
+        node.children[0];
+      if (figure?.type === "image" && pictures.has(figure.url)) {
+        const caption = (figure.alt || "").trim();
+        return [
+          new d.Paragraph({
+            children: runs(figure),
+            alignment: d.AlignmentType.CENTER,
+            keepNext: !!caption,
+          }),
+          ...(caption
+            ? [
+                new d.Paragraph({
+                  text: caption,
+                  alignment: d.AlignmentType.CENTER,
+                  spacing: { after: 180 },
+                }),
+              ]
+            : []),
+        ];
+      }
       if (node.type === "table")
         return [
           new d.Table({
@@ -208,7 +270,14 @@ export async function wordBody(
                         shading: index === 0 ? { fill: "E8F2EF" } : undefined,
                         children: [
                           new d.Paragraph({
-                            children: runs(cell, { bold: index === 0 }),
+                            children: runs(
+                              cell,
+                              { bold: index === 0 },
+                              Math.max(
+                                1,
+                                Math.floor(640 / row.children.length) - 18,
+                              ),
+                            ),
                             spacing: { after: 80 },
                           }),
                         ],
@@ -299,7 +368,9 @@ export async function wordBody(
             after: compact ? 45 : preserveSource ? 0 : 160,
             line: compact ? compact.line : 330,
           },
-          ...(compact && node.type === "heading" ? { keepNext: true } : {}),
+          ...((compact || resolvePicture) && node.type === "heading"
+            ? { keepNext: true }
+            : {}),
         }),
       ];
     });
@@ -310,9 +381,10 @@ export async function wordBlob(
   markdown: string,
   title = "NextChat 学习笔记",
   compact?: CompactWordLayout,
+  resolvePicture?: PictureResolver,
 ) {
   const d = await import("docx");
-  const children = await wordBody(markdown, compact);
+  const children = await wordBody(markdown, compact, false, resolvePicture);
   const han = markdown.match(/\p{Script=Han}+/gu);
   const { documentTypeface } = await import("./document-typeface");
   const font = han ? await documentTypeface(han) : undefined;
@@ -379,6 +451,8 @@ export async function wordBlob(
                 : { top: 1134, right: 1134, bottom: 1134, left: 1134 },
               ...(compact
                 ? { size: { width: compact.width, height: compact.height } }
+                : resolvePicture
+                ? { size: { width: 11906, height: 16838 } }
                 : {}),
             },
             ...(compact

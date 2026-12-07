@@ -90,6 +90,7 @@ export async function forkAt(
   store.updateTargetSession(next, (s) => {
     s.topic = `${session.topic} · ${compact === undefined ? "分支" : "浓缩"}`;
     s.messages = messages;
+    s.lastUploadNumber = session.lastUploadNumber;
     s.webSearch = session.webSearch;
     s.workflowId = session.workflowId;
     s.memoryPrompt = "";

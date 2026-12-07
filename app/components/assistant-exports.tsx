@@ -13,7 +13,13 @@ import {
 import styles from "./campus.module.scss";
 const ChemViewer = dynamic(() => import("./chem-viewer"), { ssr: false });
 const SlidesPreview = dynamic(() => import("./slides-preview"), { ssr: false });
-export default function AssistantExports({ content }: { content: string }) {
+export default function AssistantExports({
+  content,
+  uploads,
+}: {
+  content: string;
+  uploads?: ReadonlyMap<string, string>;
+}) {
   const wx = useWeChatDownload();
   const [busy, setBusy] = useState(""),
     [error, setError] = useState("");
@@ -24,7 +30,11 @@ export default function AssistantExports({ content }: { content: string }) {
     try {
       const blob =
         kind === "docx"
-          ? await wordBlob(content)
+          ? uploads
+            ? await (
+                await import("../utils/report-export")
+              ).reportWordBlob(content, "NextChat 学习笔记", uploads)
+            : await wordBlob(content)
           : kind === "xlsx"
           ? await excelBlob(content)
           : await codeZipBlob(content);

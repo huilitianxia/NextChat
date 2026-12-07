@@ -2,7 +2,9 @@ import { KnowledgeNote, validateNote } from "./knowledge-vault";
 import { PromptMacro, validateMacros } from "./slash-commands";
 import { specialistId } from "../config/workflow-specialists";
 import { ContextSummary, normalizeSummary } from "./context-compaction";
+import { validUploadNumber } from "./report-uploads";
 export type PortableSession = {
+  lastUploadNumber?: number;
   workflowId?: string;
   contextWindow?: 1000000 | 256000;
   autoCompact?: boolean;
@@ -68,6 +70,18 @@ function portableMessage(m: any) {
   };
   for (const key of ["model", "searchNotice"]) {
     if (typeof m[key] === "string") message[key] = m[key].slice(0, 5000);
+  }
+  const ids = m.role === "user" ? m.uploadImageIds : m.reportUploadIds;
+  if (ids !== undefined) {
+    if (
+      !Array.isArray(ids) ||
+      ids.length > 20000 ||
+      !ids.every(validUploadNumber) ||
+      new Set(ids).size !== ids.length
+    )
+      throw new Error("漫游数据中的报告图片编号无效。");
+    if (m.role === "user") message.uploadImageIds = ids.slice();
+    if (m.role === "assistant") message.reportUploadIds = ids.slice();
   }
   if (Array.isArray(m.sources))
     message.sources = m.sources
@@ -148,6 +162,9 @@ export function validateStudyPayload(value: any): StudyPayload {
       throw new Error("会话内消息 ID 重复。");
     return {
       id: s.id,
+      ...(validUploadNumber(s.lastUploadNumber)
+        ? { lastUploadNumber: s.lastUploadNumber }
+        : {}),
       topic: s.topic.slice(0, 200),
       messages,
       memoryPrompt:
