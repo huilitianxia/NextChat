@@ -205,6 +205,8 @@ async function main() {
   const intakeMessages = [];
   let browser, server;
   const upstream = http.createServer(async (req, res) => {
+    // Decode across chunk boundaries so a split Chinese character stays intact.
+    req.setEncoding("utf8");
     let raw = "";
     for await (const chunk of req) raw += chunk;
     if (req.url.endsWith("/models")) {
@@ -324,8 +326,8 @@ async function main() {
       IDENTITY_SECRET: "synthetic-revision-smoke-only",
       BASE_URL: "http://127.0.0.1:" + fakePort,
       OPENAI_API_KEY: "synthetic-local-provider",
-      DEFAULT_MODEL: "gpt-6.2-sol",
-      CUSTOM_MODELS: "-all,+gpt-6.2-sol",
+      DEFAULT_MODEL: "gpt-6.3-astra",
+      CUSTOM_MODELS: "-all,+gpt-6.3-astra,+gpt-6.2-sol",
       NODE_USE_ENV_PROXY: "0",
     });
     server = spawn(process.execPath, [entry], {

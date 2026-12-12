@@ -4,6 +4,7 @@ import {
   ServiceProvider,
 } from "../app/constant";
 import { collectModelsWithDefaultModel } from "../app/utils/model";
+import deployment from "../vercel.json";
 
 await import("../app/client/api");
 const { DEFAULT_CONFIG, useAppConfig } = await import("../app/store/config");
@@ -25,12 +26,35 @@ function oldConfig(model: string) {
 }
 
 test("fresh settings and new chats use the requested exact model ID", () => {
-  expect(DEFAULT_CHAT_MODEL).toBe("gpt-6.2-sol");
+  expect(DEFAULT_CHAT_MODEL).toBe("gpt-6.3-astra");
   expect(useAppConfig.getState().modelConfig.model).toBe(DEFAULT_CHAT_MODEL);
   expect(createEmptyMask().modelConfig.model).toBe(DEFAULT_CHAT_MODEL);
   expect(DEFAULT_CONFIG.modelConfig.temperature).toBe(1);
   expect(useAppConfig.getState().modelConfig.temperature).toBe(1);
   expect(createEmptyMask().modelConfig.temperature).toBe(1);
+});
+
+test("deployment, offline picker and new conversations agree on the first model", () => {
+  expect(deployment.build.env).toEqual(deployment.env);
+  expect(deployment.env.DEFAULT_MODEL).toBe(DEFAULT_CHAT_MODEL);
+  const options = collectModelsWithDefaultModel(
+    DEFAULT_MODELS,
+    deployment.env.CUSTOM_MODELS,
+    deployment.env.DEFAULT_MODEL,
+  ).filter(
+    (model) =>
+      model.available &&
+      model.provider?.providerName === ServiceProvider.OpenAI,
+  );
+  expect(options[0]).toMatchObject({ name: "gpt-6.3-astra", isDefault: true });
+  expect(options.map((model) => model.name)).toEqual([
+    "gpt-6.3-astra",
+    "gpt-6.2-sol",
+    "gpt-6.1-sol",
+    "gpt-6.1-terra",
+    "gpt-6-astra",
+    "gpt-6-luna",
+  ]);
 });
 
 test("legacy global mini default migrates once without losing other preferences", async () => {
@@ -74,18 +98,18 @@ test("administrator default updates automatic settings and new chats, including 
 test("an automatic previous Sol default follows the upgrade while a historical chat keeps its model", () => {
   const mask = createEmptyMask();
   mask.syncGlobalConfig = false;
-  mask.modelConfig.model = "gpt-6.1-sol";
+  mask.modelConfig.model = "gpt-6.2-sol";
   useAppConfig.setState({
     defaultModelSource: "automatic",
-    lastAppliedDefaultModel: "gpt-6.1-sol",
+    lastAppliedDefaultModel: "gpt-6.2-sol",
     modelConfig: {
       ...useAppConfig.getState().modelConfig,
-      model: "gpt-6.1-sol",
+      model: "gpt-6.2-sol",
     },
   });
   useAppConfig.getState().applyServerDefault(DEFAULT_CHAT_MODEL);
-  expect(createEmptyMask().modelConfig.model).toBe("gpt-6.2-sol");
-  expect(mask.modelConfig.model).toBe("gpt-6.1-sol");
+  expect(createEmptyMask().modelConfig.model).toBe("gpt-6.3-astra");
+  expect(mask.modelConfig.model).toBe("gpt-6.2-sol");
 });
 
 test("an explicit local choice and an independently selected conversation stay unchanged", () => {

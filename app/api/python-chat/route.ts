@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { getServerSideConfig } from "../../config/server";
+import { isReasoningModel, normalizeEffort } from "../../utils/reasoning";
 import {
   readPythonEvents,
   record,
@@ -163,6 +164,9 @@ export async function POST(req: NextRequest) {
       headers: access.headers,
       body: JSON.stringify({
         model: modelId,
+        ...(typeof modelId === "string" && isReasoningModel(modelId)
+          ? { reasoning: { effort: normalizeEffort(body.reasoning_effort) } }
+          : {}),
         input,
         instructions: INSTRUCTIONS,
         stream: true,

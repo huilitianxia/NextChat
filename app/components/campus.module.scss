@@ -137,21 +137,87 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 14px;
-  border: var(--border-in-light);
-  border-radius: 14px;
-  background: var(--surface-soft);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.7;
-  color: var(--text-secondary);
+  color: var(--muted);
+  justify-content: center;
   button {
-    margin-left: auto;
+    width: 40px;
+    min-height: 40px;
     flex-shrink: 0;
     border: 0;
     color: var(--primary);
     background: none;
     cursor: pointer;
     font-size: 18px;
+  }
+}
+.templateHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+  h2 {
+    font-size: 15px;
+    margin: 0;
+    font-weight: 600;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 4px;
+    font: inherit;
+    font-size: 13px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--primary);
+    span {
+      width: 6px;
+      height: 6px;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    &[aria-expanded="true"] span {
+      transform: translateY(2px) rotate(225deg);
+    }
+  }
+}
+.suggested {
+  min-width: 0;
+  .filters {
+    margin-top: 0;
+  }
+  .workflows {
+    gap: 10px;
+    button {
+      padding: 12px 14px;
+      min-width: 0;
+      font-family: inherit;
+      overflow-wrap: anywhere;
+    }
+  }
+  .templateHeading + .workflows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    button {
+      background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
+    }
+  }
+}
+@container (max-width: 520px) {
+  .suggested .workflows {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    button {
+      padding: 10px 12px;
+    }
+    small {
+      line-height: 1.55;
+    }
   }
 }
 .filters {
@@ -415,10 +481,6 @@
   }
 }
 @media (min-width: 901px) and (max-height: 820px) {
-  .quote {
-    padding: 8px 12px;
-    font-size: 12px;
-  }
   .filters {
     margin: 10px 0 8px;
   }
@@ -436,7 +498,7 @@
     padding: 5px 11px;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 900px) {
   .backdrop {
     padding: 10px;
     top: var(--mobile-viewport-top, 0px);
@@ -448,6 +510,22 @@
   .dialog {
     max-height: min(94dvh, 100%);
     border-radius: 17px;
+    > header {
+      padding: 8px 10px 8px 18px;
+      flex-shrink: 0;
+      button {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+  }
+  .sheetBackdrop {
+    padding: 0;
+  }
+  .filters button {
+    min-height: 40px;
+    font: inherit;
+    font-size: 13px;
   }
   .exportBar button,
   .downloadHint button,

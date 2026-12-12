@@ -58,7 +58,7 @@ test("semantic preview uses locked model and low per-call effort without changin
   const original = JSON.stringify(session),
     r = await semanticCompaction("s");
   expect(sent?.config).toMatchObject({
-    model: "gpt-6.2-sol",
+    model: "gpt-6.3-astra",
     reasoningEffort: "low",
     webSearch: false,
     stream: true,

@@ -7,9 +7,11 @@ import styles from "./campus.module.scss";
 export function WorkflowGrid({
   major,
   onSelect,
+  suggested = false,
 }: {
   major?: Major;
   onSelect: (id: string, prompt: string, image?: string) => void;
+  suggested?: boolean;
 }) {
   const [filter, setFilter] = useState<Major | "all">("all");
   const [expanded, setExpanded] = useState(false);
@@ -17,6 +19,7 @@ export function WorkflowGrid({
   const imagePicker = useRef<HTMLInputElement>(null);
   const mounted = useRef(true);
   const gridId = useId();
+  const showFilters = !suggested || expanded;
   useEffect(() => {
     mounted.current = true;
     return () => {
@@ -31,9 +34,14 @@ export function WorkflowGrid({
       (a, b) => Number(b.major === major) - Number(a.major === major),
     );
   const visible =
-    filter === "all" && !expanded ? matching.slice(0, 6) : matching;
+    expanded || filter !== "all"
+      ? matching
+      : matching.slice(0, suggested ? 2 : 6);
   return (
-    <section aria-label="工作流模板">
+    <section
+      aria-label="工作流模板"
+      className={suggested ? styles.suggested : undefined}
+    >
       <input
         ref={imagePicker}
         type="file"
@@ -72,23 +80,44 @@ export function WorkflowGrid({
           }
         }}
       />
-      <div className={styles.filters} role="group" aria-label="模板专业筛选">
-        {[["all", "全部模板"], ...Object.entries(MAJOR_LABELS)].map(
-          ([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={filter === id}
-              onClick={() => {
-                setFilter(id as Major | "all");
-                setExpanded(false);
-              }}
-            >
-              {label}
-            </button>
-          ),
-        )}
-      </div>
+      {suggested && (
+        <div className={styles.templateHeading}>
+          <h2>
+            {expanded || !major ? "专业模板" : MAJOR_LABELS[major] + "推荐"}
+          </h2>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls={gridId}
+            onClick={() => {
+              setFilter("all");
+              setExpanded(!expanded);
+            }}
+          >
+            {expanded ? "收起模板" : `全部 ${WORKFLOWS.length} 个模板`}
+            <span aria-hidden="true" />
+          </button>
+        </div>
+      )}
+      {showFilters && (
+        <div className={styles.filters} role="group" aria-label="模板专业筛选">
+          {[["all", "全部模板"], ...Object.entries(MAJOR_LABELS)].map(
+            ([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={filter === id}
+                onClick={() => {
+                  setFilter(id as Major | "all");
+                  if (!suggested) setExpanded(false);
+                }}
+              >
+                {label}
+              </button>
+            ),
+          )}
+        </div>
+      )}
       <div className={styles.workflows} id={gridId}>
         {visible.map((flow) => (
           <button
@@ -103,11 +132,11 @@ export function WorkflowGrid({
           >
             <strong>{flow.title}</strong>
             <small>{flow.description}</small>
-            {flow.major === major && <em>本专业推荐</em>}
+            {flow.major === major && showFilters && <em>本专业推荐</em>}
           </button>
         ))}
       </div>
-      {filter === "all" && matching.length > 6 && (
+      {!suggested && filter === "all" && matching.length > 6 && (
         <button
           type="button"
           className={styles.workflowToggle}

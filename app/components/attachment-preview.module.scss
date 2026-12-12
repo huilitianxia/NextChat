@@ -1,0 +1,62 @@
+.file {
+  max-width: 100%;
+  margin-block: 8px 0;
+  background: var(--surface-raised);
+  border: var(--border-in-light);
+  border-radius: 12px;
+  color: var(--black);
+  font-size: 13px;
+  overflow: hidden;
+
+  &:first-child {
+    margin-top: 0;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 11px;
+    min-height: 46px;
+    line-height: 1.5;
+    list-style: none;
+    cursor: pointer;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+    > span {
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    svg {
+      flex-shrink: 0;
+      color: var(--primary);
+    }
+    small {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      font-size: 12px;
+    }
+  }
+  &[open] summary svg:last-child {
+    transform: rotate(180deg);
+  }
+  &[open] summary > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .source {
+    max-height: min(44dvh, 380px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-top: var(--border-in-light);
+    pre {
+      margin: 0;
+    }
+  }
+}

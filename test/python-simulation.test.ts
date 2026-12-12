@@ -39,7 +39,7 @@ const messages = [
 beforeEach(() => {
   process.env.OPENAI_API_KEY = key + "," + secondKey;
   process.env.BASE_URL = "https://python-upstream.test/v1/";
-  process.env.CUSTOM_MODELS = "-all,+gpt-6.2-sol,+gpt-6.2-astra";
+  process.env.CUSTOM_MODELS = "-all,+gpt-6.2-sol,+gpt-6.2-astra,+gpt-6.3-astra";
   process.env.DEFAULT_MODEL = "gpt-6.2-sol";
   process.env.CODE = owner + ",another-user";
   process.env.FRIEND_PROFILES = "";
@@ -240,3 +240,19 @@ test("preserves partial output and reports an interrupted upstream without a fal
     "gpt-6.2-sol",
   );
 });
+
+test.each(["medium", "high", "max"])(
+  "GPT-6.3 Python forwards %s to the Responses API",
+  async (effort) => {
+    mockStream({ type: "response.completed", response: { output: [] } });
+    const response = await POST(
+      chatRequest({ model: "gpt-6.3-astra", reasoning_effort: effort }),
+    );
+    await eventsFrom(response);
+    expect(JSON.parse(String(upstream.mock.calls[0][1]?.body))).toMatchObject({
+      model: "gpt-6.3-astra",
+      reasoning: { effort },
+      tools: expectedTool,
+    });
+  },
+);

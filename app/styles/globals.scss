@@ -100,7 +100,7 @@ html[data-mobile-keyboard] body {
   top: var(--mobile-viewport-top, 0px);
 }
 
-@media only screen and (max-width: 600px) {
+@media only screen and (max-width: 900px) {
   :root {
     --full-height: var(--mobile-viewport-height, 100dvh);
     --window-width: 100vw;

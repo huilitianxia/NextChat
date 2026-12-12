@@ -919,6 +919,8 @@ export const useChatStore = createPersistStore(
               model,
               stream: false,
               providerName,
+              // Never spend the student's deep-reasoning budget on the sidebar title.
+              reasoningEffort: "low",
             },
             onFinish(message, responseRes) {
               if (owner !== currentIdentity()) return;

@@ -6,7 +6,7 @@ import styles from "./home.module.scss";
 import { IconButton } from "./button";
 import SettingsIcon from "../icons/settings.svg";
 import NextChatIcon from "../icons/logo.svg";
-import AddIcon from "../icons/add.svg";
+import { StudyIcon } from "./study-icon";
 import DeleteIcon from "../icons/delete.svg";
 import DragIcon from "../icons/drag.svg";
 
@@ -221,6 +221,7 @@ export function SideBar(props: { className?: string }) {
   const chatStore = useChatStore();
   const profile = useAccessStore((state) => state.friendProfile);
   const [encoder, setEncoder] = useState(false);
+  const mobile = useMobileScreen();
 
   return (
     <SideBarContainer
@@ -231,12 +232,22 @@ export function SideBar(props: { className?: string }) {
       <SideBarHeader
         title="NextChat"
         subTitle={profile ? `${profile.name}的灵感空间` : "你的灵感空间"}
-        logo={<NextChatIcon />}
+        logo={
+          mobile ? (
+            <IconButton
+              aria="返回当前对话"
+              icon={<StudyIcon name="close" />}
+              onClick={() => navigate(Path.Chat)}
+            />
+          ) : (
+            <NextChatIcon />
+          )
+        }
         shouldNarrow={shouldNarrow}
       >
         <div className={styles["sidebar-header-bar"]}>
           <IconButton
-            icon={<AddIcon />}
+            icon={<StudyIcon name="add" />}
             text={shouldNarrow ? undefined : "新建对话"}
             aria="新建对话"
             className={styles["sidebar-bar-button"]}
@@ -248,16 +259,7 @@ export function SideBar(props: { className?: string }) {
           />
         </div>
         {!shouldNarrow && (
-          <div
-            style={{
-              fontSize: 10,
-              letterSpacing: 1.4,
-              opacity: 0.5,
-              margin: "4px 0 16px",
-            }}
-          >
-            最近的对话
-          </div>
+          <div className={styles["history-label"]}>最近的对话</div>
         )}
       </SideBarHeader>
       <SideBarBody>
@@ -287,47 +289,59 @@ export function SideBar(props: { className?: string }) {
           </div>
         }
       />
-      <IconButton
-        text={shouldNarrow ? "⌘" : "本地编码工具"}
-        aria="本地编码工具"
-        onClick={() => setEncoder(true)}
-      />
-      <IconButton
-        text={shouldNarrow ? "研" : "参考文献格式化器"}
-        aria="参考文献格式化器"
-        onClick={() => {
-          void import("../store/finale").then(({ useFinale }) =>
-            useFinale.getState().open("citations"),
-          );
-        }}
-      />
-      <IconButton
-        text={shouldNarrow ? "记" : "知识手账"}
-        aria="知识手账"
-        onClick={() => {
-          void import("../store/finale").then(({ useFinale }) =>
-            useFinale.getState().open("vault"),
-          );
-        }}
-      />
-      <IconButton
-        text={shouldNarrow ? "算" : "专业百宝箱"}
-        aria="专业百宝箱"
-        onClick={() => {
-          void import("../store/finale").then(({ useFinale }) =>
-            useFinale.getState().open("toolbox"),
-          );
-        }}
-      />
-      <IconButton
-        text={shouldNarrow ? "/" : "个人快捷指令库"}
-        aria="个人快捷指令库"
-        onClick={() => {
-          void import("../store/finale").then(({ useFinale }) =>
-            useFinale.getState().open("macros"),
-          );
-        }}
-      />
+      <nav className={styles["study-tools"]} aria-label="学习工具">
+        <IconButton
+          icon={<StudyIcon name="code" />}
+          text={shouldNarrow ? undefined : "本地编码工具"}
+          title="本地编码工具"
+          aria="本地编码工具"
+          onClick={() => setEncoder(true)}
+        />
+        <IconButton
+          icon={<StudyIcon name="library" />}
+          text={shouldNarrow ? undefined : "参考文献格式化器"}
+          title="参考文献格式化器"
+          aria="参考文献格式化器"
+          onClick={() => {
+            void import("../store/finale").then(({ useFinale }) =>
+              useFinale.getState().open("citations"),
+            );
+          }}
+        />
+        <IconButton
+          icon={<StudyIcon name="notebook" />}
+          text={shouldNarrow ? undefined : "知识手账"}
+          title="知识手账"
+          aria="知识手账"
+          onClick={() => {
+            void import("../store/finale").then(({ useFinale }) =>
+              useFinale.getState().open("vault"),
+            );
+          }}
+        />
+        <IconButton
+          icon={<StudyIcon name="tools" />}
+          text={shouldNarrow ? undefined : "专业百宝箱"}
+          title="专业百宝箱"
+          aria="专业百宝箱"
+          onClick={() => {
+            void import("../store/finale").then(({ useFinale }) =>
+              useFinale.getState().open("toolbox"),
+            );
+          }}
+        />
+        <IconButton
+          icon={<StudyIcon name="reply" />}
+          text={shouldNarrow ? undefined : "个人快捷指令库"}
+          title="个人快捷指令库"
+          aria="个人快捷指令库"
+          onClick={() => {
+            void import("../store/finale").then(({ useFinale }) =>
+              useFinale.getState().open("macros"),
+            );
+          }}
+        />
+      </nav>
       {encoder && <LocalEncoder onClose={() => setEncoder(false)} />}
     </SideBarContainer>
   );

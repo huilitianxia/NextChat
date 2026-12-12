@@ -1521,6 +1521,19 @@
 .markdown-body {
   min-width: 0;
 
+  // A formula written on a single line can arrive as inline KaTeX.
+  :not(.katex-display) > .katex {
+    @media (max-width: 600px) {
+      font-size: 1.12em;
+    }
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: middle;
+    white-space: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+
   .katex-display {
     max-width: 100%;
     overflow-x: auto;

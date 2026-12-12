@@ -160,6 +160,24 @@ test("workflow grid pins the major, collapses to six, and expands filters withou
   expect(onSelect).not.toHaveBeenCalled();
 });
 
+test("the study home keeps two relevant templates handy and all specialties accessible", () => {
+  const onSelect = jest.fn();
+  render(<WorkflowGrid suggested major="ee" onSelect={onSelect} />);
+  const toggle = screen.getByRole("button", { name: /全部 14 个模板/ });
+  const templates = within(
+    document.getElementById(toggle.getAttribute("aria-controls")!)!,
+  );
+  expect(templates.getAllByRole("button")).toHaveLength(2);
+  expect(templates.getByRole("button", { name: /电路与频响/ })).toBeVisible();
+  fireEvent.click(toggle);
+  expect(templates.getAllByRole("button")).toHaveLength(14);
+  fireEvent.click(screen.getByRole("button", { name: "医学" }));
+  expect(templates.getByRole("button", { name: /病例学习/ })).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: /收起模板/ }));
+  expect(templates.getByRole("button", { name: /电路与频响/ })).toBeVisible();
+  expect(onSelect).not.toHaveBeenCalled();
+});
+
 test("architecture card locks its specialist before opening the picker; selecting a valid file passes its image without auto-send", async () => {
   const onSelect = jest.fn();
   render(<WorkflowGrid major="architecture" onSelect={onSelect} />);

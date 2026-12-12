@@ -134,7 +134,13 @@ describe.each([false, true])(
       },
     );
 
-    test.each(["gpt-6.2-sol", "gpt-6.2-sol-2026-11-18", "GPT-6.2-SOL"])(
+    test.each([
+      "gpt-6.2-sol",
+      "gpt-6.2-sol-2026-11-18",
+      "GPT-6.2-SOL",
+      "gpt-6.3-astra",
+      "gpt-6.3-astra-2026-12-11",
+    ])(
       "omits rejected sampling fields for %s while retaining reasoning and history",
       async (model) => {
         configure(model);
@@ -187,7 +193,7 @@ describe.each([false, true])(
   },
 );
 
-test.each(["gpt-6.1-sol", "gpt-6.2-sol"])(
+test.each(["gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.3-astra"])(
   "parameter normalization does not bypass the model allowlist for %s",
   async (model) => {
     config.customModels = "-all,+gpt-4o@openai";

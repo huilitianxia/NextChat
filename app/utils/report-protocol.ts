@@ -3,6 +3,7 @@ export const REPORT_PROMPT = [
   '报告使用单独的 <export_doc title="报告标题"> 和 </export_doc> 两行包裹，标签内为 Markdown 正文。简短交付说明放在标签外。正文直接从实质内容开始，不写对话开场白、通用免责声明、导出操作说明或自检过程。除非用户明确要源码，不附 Python、MATLAB 或任何计算复核脚本。',
   "按本次请求中各图片前的 [上传图片 upload://img_N] 标记引用真实图片。整合上传图片时，在相关段落下单独写一行 ![图N 具体图注](upload://img_N)，每张所需图都要引用。不要用文字占位、虚构图号、链接或读数。图片不足以判读的数据，标明待补测。",
   "正文表格使用 Markdown 表格，公式使用行内 $...$ 和块级 $$...$$。不要把整个报告或公式包在代码围栏中。",
+  "如果用户同时需要互动自测或 Mermaid 图，把 quiz、mermaid 代码块放在报告结束标签之后。",
 ].join("\n");
 
 export type ExportReport = {
@@ -61,6 +62,13 @@ export function readExportReport(
     if (wrapped) answer = wrapped[2];
   }
   if (!answer.toLowerCase().includes("<export_doc")) {
+    // A heading like “实验记录” can also introduce an interactive study answer.
+    // Keep its quiz and diagram renderers unless the student requested a file.
+    if (
+      /^ {0,3}(?:`{3,}|~{3,})(?:quiz|mermaid)\s*$/im.test(answer) &&
+      !/(?:下载|导出|文件|docx|word|pdf)/i.test(userText)
+    )
+      return;
     const named = reportHeading.exec(answer);
     if (
       !wantsReport &&

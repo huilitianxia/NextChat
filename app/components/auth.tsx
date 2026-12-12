@@ -39,9 +39,7 @@ export function AuthPage() {
     <main className={styles["auth-page"]}>
       <form className={styles["auth-card"]} onSubmit={signIn}>
         <div className={styles["eyebrow"]}>NEXTCHAT · FRIENDS</div>
-        <div className={styles["mark"]} aria-hidden="true">
-          ✦
-        </div>
+        <div className={styles["mark"]} aria-hidden="true" />
         <h1>为你留了一席</h1>
         <p className={styles["intro"]}>输入访问密码，开启你的专属对话空间。</p>
         <label htmlFor="friend-password">访问密码</label>
@@ -82,9 +80,6 @@ export function AuthPage() {
             无需密码，直接进入 →
           </button>
         )}
-        <p className={styles["footnote"]}>
-          灵感、问题和没说完的话，都可以从这里开始。
-        </p>
       </form>
     </main>
   );

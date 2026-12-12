@@ -2,6 +2,7 @@ import { getHeaders, type ChatOptions } from "./api";
 import { loadSimulationImage } from "./simulation-image";
 import { preProcessImageContent } from "../utils/chat";
 import { currentIdentity } from "../utils/identity-storage";
+import { effortPayload } from "../utils/reasoning";
 import {
   GATEWAY_TIMEOUT_MESSAGE,
   isGatewayTimeout,
@@ -33,7 +34,11 @@ export async function requestPythonChat(options: ChatOptions) {
     const response = await fetch(PYTHON_CHAT_PATH, {
       method: "POST",
       headers: { ...getHeaders(), Accept: "text/event-stream" },
-      body: JSON.stringify({ model: options.config.model, messages }),
+      body: JSON.stringify({
+        model: options.config.model,
+        messages,
+        ...effortPayload(options.config.model, options.config.reasoningEffort),
+      }),
       signal: controller.signal,
       redirect: "error",
     });

@@ -16,11 +16,13 @@ export default function MessageActions({
   content,
   original,
   assistant,
+  onClose,
 }: {
   messageId: string;
   content: string;
   original?: string;
   assistant: boolean;
+  onClose: () => void;
 }) {
   const [busy, setBusy] = useState(""),
     [status, setStatus] = useState(""),
@@ -84,7 +86,8 @@ export default function MessageActions({
               收藏到知识手账
             </button>
             <button
-              onClick={() =>
+              onClick={() => {
+                onClose();
                 useCapstone.setState({
                   speech: {
                     content,
@@ -93,8 +96,8 @@ export default function MessageActions({
                     owner: currentIdentity(),
                     startedAt: Date.now(),
                   },
-                })
-              }
+                });
+              }}
             >
               朗读
             </button>

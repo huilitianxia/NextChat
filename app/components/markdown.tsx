@@ -15,6 +15,9 @@ import {
   useMemo,
 } from "react";
 import { copyToClipboard } from "../utils";
+import { attachmentPreview, numberLabel } from "../utils/attachment-policy";
+import { StudyIcon } from "./study-icon";
+import fileStyles from "./attachment-preview.module.scss";
 import Locale from "../locales";
 import LoadingIcon from "../icons/three-dots.svg";
 import CopyIcon from "../icons/copy.svg";
@@ -450,6 +453,35 @@ function _MarkDownContent(props: {
 
 export const MarkdownContent = React.memo(_MarkDownContent);
 
+function SentFile({
+  file,
+}: {
+  file: NonNullable<ReturnType<typeof attachmentPreview>>["files"][number];
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details
+      className={fileStyles.file}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
+      <summary
+        title={file.name}
+        aria-label={`${open ? "收起" : "查看"}附件原文：${file.name}`}
+      >
+        <StudyIcon name="document" />
+        <span>{file.name}</span>
+        <small>{numberLabel(file.characters)} 字符</small>
+        <StudyIcon name="down" />
+      </summary>
+      {open && (
+        <div className={fileStyles.source} tabIndex={0}>
+          <MarkdownContent content={file.source} />
+        </div>
+      )}
+    </details>
+  );
+}
+
 export function Markdown(
   props: {
     content: string;
@@ -460,9 +492,15 @@ export function Markdown(
     parentRef?: RefObject<HTMLDivElement>;
     defaultShow?: boolean;
     uploads?: ReadonlyMap<string, string>;
+    foldAttachments?: boolean;
   } & React.DOMAttributes<HTMLDivElement>,
 ) {
   const mdRef = useRef<HTMLDivElement>(null);
+  const preview = useMemo(
+    () =>
+      props.foldAttachments ? attachmentPreview(props.content) : undefined,
+    [props.foldAttachments, props.content],
+  );
 
   return (
     <div
@@ -478,6 +516,16 @@ export function Markdown(
     >
       {props.loading ? (
         <LoadingIcon />
+      ) : preview ? (
+        <>
+          {preview.question && <MarkdownContent content={preview.question} />}
+          {preview.files.map((file, index) => (
+            <React.Fragment key={index + file.name}>
+              <SentFile file={file} />
+              {file.notice && <small>{file.notice}</small>}
+            </React.Fragment>
+          ))}
+        </>
       ) : (
         <MarkdownContent
           content={props.content}

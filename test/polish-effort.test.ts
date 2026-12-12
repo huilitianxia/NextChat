@@ -50,12 +50,16 @@ test.each(EFFORTS)("injects %s only for reasoning families", (effort) => {
   expect(effortPayload("gpt-6.2-sol", effort)).toEqual({
     reasoning_effort: effort,
   });
+  expect(effortPayload("gpt-6.3-astra", effort)).toEqual({
+    reasoning_effort: effort,
+  });
   expect(effortPayload("o3", effort)).toEqual({ reasoning_effort: effort });
   expect(effortPayload("gpt-4o", effort)).toEqual({});
   expect(effortPayload("gpt-60", effort)).toEqual({});
 });
 test("invalid saved effort is balanced, and only explicit xhigh value errors qualify", () => {
-  expect(normalizeEffort("max")).toBe("medium");
+  expect(normalizeEffort("max")).toBe("max");
+  expect(normalizeEffort("unknown")).toBe("medium");
   expect(xhighUnsupported(400, unsupported)).toBe(true);
   for (const status of [401, 403, 404, 429, 500])
     expect(xhighUnsupported(status, unsupported)).toBe(false);

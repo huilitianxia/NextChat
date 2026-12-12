@@ -181,7 +181,7 @@ export function ContextMeter({
     useChatStore.getState().updateTargetSession(session, f);
   const highCost =
     gauge.total > 100_000 &&
-    (effort === "high" || effort === "xhigh") &&
+    (effort === "high" || effort === "xhigh" || effort === "max") &&
     isReasoningModel(session.mask.modelConfig.model);
   const longHistory =
     gauge.total >= LONG_CONTEXT_TOKENS &&

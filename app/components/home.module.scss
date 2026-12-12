@@ -21,7 +21,7 @@
   @include container();
 }
 
-@media only screen and (min-width: 600px) {
+@media only screen and (min-width: 901px) {
   .tight-container {
     --window-width: 100vw;
     --window-height: var(--full-height);
@@ -50,6 +50,7 @@
   );
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
   border-right: var(--border-in-light);
   position: relative;
   transition: width ease 0.05s;
@@ -119,12 +120,11 @@
   display: none;
 }
 
-@media only screen and (max-width: 600px) {
+@media only screen and (max-width: 900px) {
   .container {
     min-height: unset;
     min-width: unset;
     max-height: unset;
-    min-width: unset;
     border: 0;
     border-radius: 0;
   }
@@ -134,12 +134,26 @@
     left: -100%;
     z-index: 1000;
     height: var(--full-height);
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
     transition: all ease 0.3s;
     box-shadow: none;
   }
 
   .sidebar-show {
     left: 0;
+  }
+  .sidebar:not(.sidebar-show) {
+    visibility: hidden;
+  }
+  .sidebar-drag {
+    display: none;
+  }
+  .sidebar-header .sidebar-logo > button,
+  .sidebar .sidebar-bar-button {
+    min-height: 44px;
+    min-width: 44px;
   }
 
   .mobile {
@@ -184,8 +198,10 @@
 
 .sidebar-body {
   flex: 1;
+  min-height: 92px;
   overflow: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
 }
 
 .chat-item {
@@ -350,9 +366,48 @@
 .sidebar-tail {
   display: flex;
   justify-content: space-between;
-  padding-top: 20px;
-  margin-top: 12px;
+  padding-top: 10px;
+  margin-top: 8px;
   border-top: var(--border-in-light);
+}
+.history-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 600;
+  margin: 2px 0 12px;
+}
+.study-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sidebar-tail button,
+.study-tools button {
+  background: transparent;
+  min-height: 38px;
+  padding: 8px 10px;
+  &:hover {
+    background: var(--hover-color);
+  }
+  svg {
+    color: var(--primary);
+  }
+}
+.sidebar:not(.narrow-sidebar) .study-tools button {
+  justify-content: flex-start;
+}
+@media (max-width: 900px), (max-height: 640px) {
+  .sidebar-header {
+    padding-block: 6px 14px;
+  }
+  .sidebar-tail button,
+  .study-tools button {
+    min-height: 44px;
+  }
+}
+@media (min-width: 350px) and (max-width: 900px) {
+  .study-tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

@@ -6,6 +6,7 @@ import {
   todayRequests,
 } from "../app/utils/request-usage";
 import {
+  attachmentPreview,
   attachmentReferencesOnly,
   savedAttachmentIssue,
 } from "../app/utils/attachment-policy";
@@ -17,6 +18,29 @@ beforeEach(() => localStorage.clear());
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
+});
+
+test("attachment previews retain code fences, Unicode, import notes and duplicate names", () => {
+  const source = "示例🌿\n```ts\nconst n = 1;\n```";
+  const message = messageWithAttachments("按讲义解释", [
+    { id: "a", name: "讲义[上].txt", text: source, notice: "已选第 1 页" },
+    { id: "b", name: "讲义[上].txt", text: "第二份" },
+  ]);
+  const result = attachmentPreview(message);
+  expect(result?.question).toBe("按讲义解释");
+  expect(result?.files).toHaveLength(2);
+  expect(result?.files[0]).toMatchObject({
+    name: "讲义[上].txt",
+    notice: "已选第 1 页",
+    characters: Array.from(source).length,
+    source: expect.stringContaining(source),
+  });
+  expect(result?.files[1].source).toContain("第二份");
+  expect(attachmentPreview(message.replace(/\n/g, "\r\n"))?.files).toHaveLength(
+    2,
+  );
+  expect(attachmentPreview(message + "\n我的补充说明")).toBeUndefined();
+  expect(attachmentPreview(message.slice(0, -1))).toBeUndefined();
 });
 
 test("title excerpts and over-budget AI summaries keep filenames without redispatching old document bodies", () => {

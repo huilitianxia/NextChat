@@ -24,7 +24,7 @@ beforeEach(() => {
   delete process.env.IMAGE_EDIT_FALLBACK_MODEL;
   process.env.OPENAI_API_KEY = "server-only-test-key";
   process.env.BASE_URL = "https://upstream.test/v1";
-  process.env.CUSTOM_MODELS = "-all,+gpt-6.2-sol";
+  process.env.CUSTOM_MODELS = "-all,+gpt-6.3-astra";
   Object.assign(DEFAULT_FRIEND_PASSWORD_HASHES, originalHashes);
   // Synthetic test credential avoids placing the real handout in source control.
   DEFAULT_FRIEND_PASSWORD_HASHES.qikai = createHash("sha256")
@@ -140,7 +140,7 @@ test("health check probes all four actual endpoints with bounded synthetic input
   expect(calls).toHaveLength(4);
   const search = calls.find(([url]) => String(url).endsWith("responses"))!;
   expect(JSON.parse(String(search[1]?.body))).toMatchObject({
-    model: "gpt-6.2-sol",
+    model: "gpt-6.3-astra",
     tools: [{ type: "web_search" }],
     tool_choice: "required",
     store: false,
@@ -149,11 +149,11 @@ test("health check probes all four actual endpoints with bounded synthetic input
   });
   const chat = calls.find(([url]) => String(url).endsWith("chat/completions"))!;
   expect(JSON.parse(String(chat[1]?.body))).toMatchObject({
-    model: "gpt-6.2-sol",
+    model: "gpt-6.3-astra",
     reasoning_effort: "low",
   });
   expect(checks.find((result) => result.id === "chat")?.model).toBe(
-    "gpt-6.2-sol",
+    "gpt-6.3-astra",
   );
   const audio = calls.find(([url]) =>
     String(url).endsWith("audio/transcriptions"),

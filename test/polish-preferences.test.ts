@@ -34,7 +34,11 @@ test("theme and effort are isolated per identity and restore on switching", asyn
 });
 test("corrupt preferences cannot inject appearance attributes", () => {
   expect(
-    validatePreferences({ mode: "bad", palette: "__proto__", effort: "max" }),
+    validatePreferences({
+      mode: "bad",
+      palette: "__proto__",
+      effort: "unknown",
+    }),
   ).toEqual({ mode: "auto", palette: "green", effort: "medium" });
 });
 test("selection actions quote only the selected excerpt and include a usable Anki schema", () => {
@@ -46,4 +50,9 @@ test("selection actions quote only the selected excerpt and include a usable Ank
   );
   expect(selectionPrompt("未知操作", "text")).toBe("");
   expect(selectionPrompt("学术润色", " ")).toBe("");
+});
+
+test("a valid max selection survives loading, while a fresh profile starts at medium", () => {
+  expect(validatePreferences({}).effort).toBe("medium");
+  expect(validatePreferences({ effort: "max" }).effort).toBe("max");
 });

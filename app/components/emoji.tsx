@@ -1,3 +1,4 @@
+import { useState } from "react";
 import EmojiPicker, {
   Emoji,
   EmojiStyle,
@@ -45,6 +46,7 @@ export function AvatarPicker(props: {
 }
 
 export function Avatar(props: { model?: ModelType; avatar?: string }) {
+  const [unavailable, setUnavailable] = useState<string>();
   let LlmIcon = BotIconDefault;
 
   if (props.model) {
@@ -93,8 +95,16 @@ export function Avatar(props: { model?: ModelType; avatar?: string }) {
   }
 
   return (
-    <div className="user-avatar">
-      {props.avatar && <EmojiAvatar avatar={props.avatar} />}
+    <div
+      className="user-avatar"
+      onErrorCapture={() => setUnavailable(props.avatar)}
+    >
+      {props.avatar &&
+        (unavailable === props.avatar ? (
+          "我"
+        ) : (
+          <EmojiAvatar avatar={props.avatar} />
+        ))}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 .auth-page {
   width: 100%;
-  min-height: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
   padding: 32px 20px;
@@ -45,7 +45,7 @@
     border-radius: 14px;
     background: var(--white);
     color: var(--black);
-    font-size: 15px;
+    font-size: 16px;
     text-align: left;
   }
   input:focus-visible,
@@ -60,15 +60,10 @@
   opacity: 0.65;
 }
 .mark {
-  width: 56px;
-  height: 56px;
-  display: grid;
-  place-items: center;
-  font-size: 32px;
-  margin: 34px auto 0;
-  color: var(--primary);
-  border-radius: 18px;
-  background: var(--second);
+  width: 128px;
+  height: 94px;
+  margin: 24px auto 0;
+  background: url("/study-desk.webp") center / contain no-repeat;
 }
 .intro {
   font-size: 14px;
@@ -115,9 +110,21 @@
   color: var(--primary);
   cursor: pointer;
 }
-.footnote {
-  font-size: 11px;
-  line-height: 1.9;
-  opacity: 0.55;
-  margin: 26px 0 0;
+@media (max-height: 540px) {
+  .auth-page {
+    padding-block: 12px;
+  }
+  .auth-card {
+    padding: 20px;
+    h1 {
+      font-size: 22px;
+      margin: 10px 0;
+    }
+    label {
+      margin-top: 12px;
+    }
+  }
+  .mark {
+    display: none;
+  }
 }

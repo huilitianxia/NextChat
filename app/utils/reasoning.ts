@@ -1,10 +1,11 @@
-export const EFFORTS = ["low", "medium", "high", "xhigh"] as const;
+export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 export type ReasoningEffort = (typeof EFFORTS)[number];
 export const EFFORT_LABELS: Record<ReasoningEffort, string> = {
   low: "极速",
   medium: "均衡",
   high: "深度",
   xhigh: "极限",
+  max: "MAX",
 };
 export const normalizeEffort = (value: unknown): ReasoningEffort =>
   EFFORTS.includes(value as ReasoningEffort)

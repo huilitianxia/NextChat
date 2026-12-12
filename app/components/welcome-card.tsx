@@ -5,10 +5,12 @@ import styles from "./welcome-card.module.scss";
 import clsx from "clsx";
 import { WorkflowGrid } from "./workflow-grid";
 import { WorkspaceQuote } from "./workspace-quote";
+import type { Major } from "../config/user-profiles";
 
 const INSPIRATIONS = [
   {
     kind: "writing",
+    majors: ["medicine", "chemistry"],
     title: "医药精读与病例对比",
     subtitle: "临床医学 · 临床药学",
     prompt:
@@ -16,6 +18,7 @@ const INSPIRATIONS = [
   },
   {
     kind: "reasoning",
+    majors: ["ee", "architecture"],
     title: "工程推导与实验报告",
     subtitle: "电气工程 · 智能建造",
     prompt:
@@ -23,6 +26,7 @@ const INSPIRATIONS = [
   },
   {
     kind: "code",
+    majors: ["cs", "security"],
     title: "代码排错与安全审计",
     subtitle: "计算机科学 · 网络安全",
     prompt:
@@ -30,11 +34,20 @@ const INSPIRATIONS = [
   },
   {
     kind: "document",
+    majors: [],
     title: "课件划重点与自测",
     subtitle: "PPT / PDF · 期末复习",
     prompt: studyPrompt(),
   },
 ] as const;
+
+function studentTasks(major?: Major) {
+  const priority = (item: (typeof INSPIRATIONS)[number]) => {
+    if (item.majors.some((subject) => subject === major)) return 0;
+    return item.kind === "document" ? 1 : 2;
+  };
+  return [...INSPIRATIONS].sort((a, b) => priority(a) - priority(b));
+}
 
 function InspirationIcon(props: {
   kind: (typeof INSPIRATIONS)[number]["kind"];
@@ -54,16 +67,15 @@ function InspirationIcon(props: {
     ),
     writing: (
       <>
-        <path d="m15 4 5 5M4 20l5-1 11-11a2.1 2.1 0 0 0-5-5L4 14l-1 6h1ZM12 20h9" />
-        <path d="m4 14 5 5" />
+        <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+        <rect x="8" y="3" width="8" height="4" rx="1.5" />
+        <path d="M9 14h6m-3-3v6" />
       </>
     ),
     reasoning: (
       <>
-        <rect x="9" y="3" width="6" height="5" rx="1.5" />
-        <rect x="2" y="16" width="6" height="5" rx="1.5" />
-        <rect x="16" y="16" width="6" height="5" rx="1.5" />
-        <path d="M12 8v4M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3" />
+        <path d="M3 4v16h18M6 15l4-6 4 4 6-9" />
+        <path d="M16 4h4v4" />
       </>
     ),
   };
@@ -95,63 +107,43 @@ export function WelcomeCard(props: {
   return (
     <div className={clsx(styles.welcome, { [styles.compact]: props.compact })}>
       <section className={styles.card} aria-label="专属欢迎卡片">
-        <div className={styles.eyebrow}>A LITTLE SPACE FOR BIG IDEAS</div>
-        <div className={styles.emblem} aria-hidden="true">
-          ✦
+        <div className={styles.intro}>
+          <span className={styles.badge}>
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m8 1.5 1.7 4.8L14.5 8l-4.8 1.7L8 14.5 6.3 9.7 1.5 8l4.8-1.7L8 1.5Z" />
+            </svg>
+            {profile?.badge || "好友专属空间"}
+          </span>
+          <h1>你好 {profile?.name || "朋友"}</h1>
+          <p className={styles.greeting}>
+            {profile?.greeting || "很高兴见到你。有什么想法，我们一起聊聊。"}
+          </p>
         </div>
-        <span className={styles.badge}>
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="m8 1.5 1.7 4.8L14.5 8l-4.8 1.7L8 14.5 6.3 9.7 1.5 8l4.8-1.7L8 1.5Z" />
-          </svg>
-          {profile?.badge || "好友专属空间"}
-        </span>
-        <h1>你好 {profile?.name || "朋友"}</h1>
-        <p className={styles.greeting}>
-          {profile?.greeting || "很高兴见到你。有什么想法，我们一起聊聊。"}
-        </p>
-        <div className={styles.features}>
-          <div>
-            <span aria-hidden="true">↥</span>
-            <strong>把灵感拖进来</strong>
-            <p title="支持 PPT、PDF、Word、Excel、CSV、源码与日志">
-              图片、PDF、Word、文本与代码
-            </p>
-          </div>
-          <div>
-            <span aria-hidden="true">⧉</span>
-            <strong>好答案，随手带走</strong>
-            <p>回复与代码，一键复制</p>
-          </div>
-        </div>
+        <div aria-hidden="true" className={styles.artwork} />
         {props.children}
       </section>
-      <WorkspaceQuote major={profile?.major} />
-      {props.onWorkflowSelect && (
-        <WorkflowGrid
-          major={profile?.major}
-          onSelect={props.onWorkflowSelect}
-        />
-      )}
       {props.onPromptSelect && (
         <section className={styles.inspirations} aria-label="灵感起点">
-          {INSPIRATIONS.map((item) => (
+          {studentTasks(profile?.major).map((item) => (
             <button
               key={item.kind}
               type="button"
               className={styles.inspiration}
               onClick={() => props.onPromptSelect?.(item.prompt)}
             >
-              <span className={styles["inspiration-icon"]}>
+              <span
+                className={clsx(styles["inspiration-icon"], styles[item.kind])}
+              >
                 <InspirationIcon kind={item.kind} />
               </span>
               <span className={styles["inspiration-copy"]}>
@@ -176,6 +168,22 @@ export function WelcomeCard(props: {
             </button>
           ))}
         </section>
+      )}
+      {props.onWorkflowSelect && (
+        <WorkflowGrid
+          major={profile?.major}
+          suggested={props.compact}
+          onSelect={props.onWorkflowSelect}
+        />
+      )}
+      <WorkspaceQuote major={profile?.major} />
+      {!props.onPromptSelect && (
+        <div className={styles.features}>
+          <span title="支持 PPT、PDF、Word、Excel、CSV、源码与日志">
+            图片、PDF、Word、文本与代码
+          </span>
+          <span>回复与代码，一键复制</span>
+        </div>
       )}
     </div>
   );

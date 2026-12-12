@@ -93,6 +93,32 @@ export function documentUsageIssue({
 const attachmentBlock =
   /^\[附件：[^\r\n]*\]\r?\n(?:\[导入说明：[^\r\n]*\]\r?\n)?(\x60{3,})[a-z0-9]{1,20}\r?\n([\s\S]*?)\r?\n\1(?=\r?\n|$)/gm;
 
+// Only collapse the consecutive suffix written by messageWithAttachments.
+// An edited message may have notes after a fence; leave those messages intact.
+export function attachmentPreview(content: string) {
+  if (!content.includes("[附件：")) return;
+  const files = [];
+  let first = -1;
+  let end = 0;
+  for (const match of content.matchAll(attachmentBlock)) {
+    const start = match.index!;
+    if (first < 0) first = start;
+    else if (content.slice(end, start).trim()) return;
+    const block = match[0];
+    const fenceStart = block.indexOf("\n" + match[1]) + 1;
+    const [header, notice] = block.slice(0, fenceStart).split(/\r?\n/);
+    files.push({
+      name: header.slice("[附件：".length, -1),
+      notice: notice?.slice("[导入说明：".length, -1),
+      characters: attachmentCharacterCount(match[2]),
+      source: block.slice(fenceStart),
+    });
+    end = start + block.length;
+  }
+  if (first < 0 || content.slice(end).trim()) return;
+  return { question: content.slice(0, first).trimEnd(), files };
+}
+
 export function attachmentReferencesOnly(message: string) {
   return message.replace(
     attachmentBlock,

@@ -248,11 +248,15 @@
   font-weight: 600;
 }
 .messageActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
   margin-top: 10px;
-  font-size: 12px;
+  button {
+    min-height: 44px;
+    font-size: 14px;
+    text-align: left;
+  }
 }
 .composerTools {
   display: flex;
@@ -291,38 +295,15 @@
   position: relative;
 }
 .toc {
-  position: absolute;
-  right: 12px;
-  top: 90px;
-  z-index: 15;
-  max-height: 50%;
-  max-width: 200px;
-  display: none;
+  display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  background: var(--surface-raised, var(--white));
-  border: var(--border-in-light);
-  border-radius: 12px;
-  box-shadow: var(--shadow-lift);
-  font-size: 12px;
-  nav {
-    overflow: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    min-height: 0;
-  }
+  gap: 8px;
   button {
     text-align: left;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-@media (min-width: 1280px) {
-  .toc {
-    display: flex;
+    font-size: 14px;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 .pdfPane {
@@ -503,9 +484,6 @@
     z-index: 10000;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
-  }
-  .toc {
-    display: none;
   }
 }
 @media (max-width: 600px) {

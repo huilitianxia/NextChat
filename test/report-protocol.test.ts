@@ -19,6 +19,18 @@ const wrap = (body: string) =>
 const report = (body: string) => readExportReport(wrap(body))!;
 const images = ["upload://img_3", "upload://img_4"];
 
+test.each(["quiz", "mermaid"])(
+  "an untagged study answer keeps its interactive %s block",
+  (kind) => {
+    const interactive = fence + kind + "\nexample\n" + fence;
+    const answer = "## 电路实验记录\n时间常数\n" + interactive;
+    expect(readExportReport(answer, "生成实验记录并附自测")).toBeUndefined();
+    const marked = readExportReport(wrap("时间常数") + "\n" + interactive);
+    expect(marked?.body).toBe("时间常数");
+    expect(marked?.note).toContain(interactive);
+  },
+);
+
 test("raw observations, quoted titles and separator-like tokens inside a data block remain intact", () => {
   const data = fence + "csv\n增益,峰值\n2,1.43\n" + fence;
   expect(prepareReportBody(report(data), "生成报告", []).body).toBe(data);

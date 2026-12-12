@@ -205,14 +205,11 @@ async function exercise({
     .async("string");
   for (const text of ["欧姆", "毫米", "安培", "长度用毫米表示"])
     assert(reviewXml.includes(text), text);
-  await composer.fill("输出一份独立实验报告供下载");
-  await button("发送消息").click();
-  const reports = page.getByRole("button", {
-    name: "导出本条回复为 Word",
-    exact: true,
-  });
-  await reports.nth(1).waitFor();
-  const doc = await download(page, reports.nth(1), "实验报告.docx");
+  const doc = await download(
+    page,
+    button("导出本条回复为 Word"),
+    "电路实验笔记.docx",
+  );
   const xml = await (await JSZip.loadAsync(doc))
     .file("word/document.xml")
     .async("string");
@@ -226,6 +223,29 @@ async function exercise({
   ])
     assert(xml.includes(text), text);
   assert(!xml.includes("\\frac") && !xml.includes("\\sqrt"));
+  await composer.fill("输出一份独立实验报告供下载，保留示例代码。");
+  await button("发送消息").click();
+  const standalone = await download(
+    page,
+    button("下载 Word (.docx)"),
+    "实验报告.docx",
+  );
+  const standaloneXml = await (await JSZip.loadAsync(standalone))
+    .file("word/document.xml")
+    .async("string");
+  for (const token of [
+    "电路实验记录",
+    "<m:oMath",
+    "<m:f>",
+    "<m:rad>",
+    "<w:tbl>",
+    "resistance",
+  ])
+    assert(standaloneXml.includes(token), token);
+  assert(
+    !standaloneXml.includes("\\frac") && !standaloneXml.includes("\\sqrt"),
+  );
+  await button("导出 PDF (.pdf)").waitFor();
   assert.deepEqual(errors, []);
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: file("375px-自测.png") });
