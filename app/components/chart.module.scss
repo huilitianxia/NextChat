@@ -1,0 +1,138 @@
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 765px;
+  margin: auto;
+  button,
+  input,
+  select {
+    font-family: inherit;
+    cursor: pointer;
+    font-weight: 500;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    border: var(--border-in-light);
+    border-radius: 13px;
+    background: var(--surface-soft);
+    color: var(--black);
+    font-size: 14px;
+    line-height: 1.4;
+    min-height: 43px;
+    padding: 7px 12px;
+  }
+  select {
+    display: block;
+    width: 100%;
+    text-align: left;
+    appearance: auto;
+  }
+  label {
+    display: grid;
+    gap: 5px;
+    font-weight: 550;
+    font-size: 13px;
+  }
+  button:disabled {
+    opacity: 0.55;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--primary);
+  }
+  button[aria-pressed="true"] {
+    border-color: var(--primary);
+    background: var(--second);
+    color: var(--primary);
+    font-weight: 600;
+  }
+  small {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.range,
+.readout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.range {
+  font-size: 13px;
+  color: var(--text-secondary);
+  input {
+    width: 78px;
+    padding-inline: 5px;
+  }
+}
+.readout {
+  justify-content: space-between;
+  strong {
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+    flex: 1;
+    min-width: 0;
+  }
+  button {
+    width: 44px;
+    font-size: 22px;
+    line-height: 1;
+  }
+}
+.scroller {
+  overflow-x: auto;
+  max-width: 100%;
+  border-radius: 14px;
+  box-sizing: border-box;
+  border: var(--border-in-light);
+  background: white;
+  overscroll-behavior-inline: contain;
+  > svg {
+    display: block;
+    min-width: 510px;
+    width: 100%;
+    height: auto;
+  }
+}
+.error {
+  color: var(--error-color);
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .desk {
+    gap: 10px;
+    input,
+    select {
+      font-size: 16px;
+    }
+    button {
+      padding: 8px;
+    }
+  }
+  .range {
+    gap: 6px;
+    input {
+      width: 68px;
+    }
+  }
+}
+.scroller[data-compact="true"] > svg {
+  min-width: 0;
+  width: 100%;
+  height: auto;
+}
+@media (min-width: 901px) {
+  .scroller[data-compact="true"] > svg {
+    max-height: 42dvh;
+    object-fit: contain;
+  }
+}

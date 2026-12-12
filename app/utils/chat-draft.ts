@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SetStateAction } from "react";
+import { hideCredentials } from "./local-privacy";
 import { UNFINISHED_INPUT } from "../constant";
 import { currentIdentity, identityStorageKey } from "./identity-storage";
 import {
@@ -24,9 +25,10 @@ export function useChatDraft(sessionId: string, initialPrompt = "") {
         typeof next === "function" ? next(current.current) : next;
       setValue(current.current);
       if (owner !== "locked") {
-        void writeLocalRecord(key, current.current || null).catch(
-          reportStorageError,
-        );
+        void writeLocalRecord(
+          key,
+          hideCredentials(current.current) || null,
+        ).catch(reportStorageError);
       }
     },
     [key, owner],

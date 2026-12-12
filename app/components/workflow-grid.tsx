@@ -55,21 +55,26 @@ export function WorkflowGrid({
           setImageError("");
           if (
             !file.size ||
-            file.size > 10 * 1024 * 1024 ||
+            file.size > 100 * 1024 * 1024 ||
             !["image/png", "image/jpeg", "image/webp"].includes(file.type)
           ) {
-            setImageError("请选择不超过 10 MB 的 PNG、JPEG 或 WebP 图片。");
+            setImageError("请选择不超过 100 MB 的 PNG、JPEG 或 WebP 图片。");
             return;
           }
           const owner = currentIdentity();
           try {
-            const image = await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result));
-              reader.onerror = () =>
-                reject(new Error("图片读取失败，请重新选择。"));
-              reader.readAsDataURL(file);
-            });
+            const image =
+              file.size > 10 * 1024 * 1024
+                ? await (
+                    await import("../utils/image-attachment")
+                  ).prepareImageAttachment(file)
+                : await new Promise<string>((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result));
+                    reader.onerror = () =>
+                      reject(new Error("图片读取失败，请重新选择。"));
+                    reader.readAsDataURL(file);
+                  });
             if (mounted.current && owner === currentIdentity()) {
               const flow = WORKFLOWS.find((item) => item.id === "arch-edit")!;
               onSelect(flow.id, flow.prompt, image);

@@ -1,4 +1,11 @@
+import { checkAbort } from "../utils/check-abort";
 import { ContextMeter } from "./context-meter";
+import {
+  hideCredentials,
+  privacyReview,
+  reviewAttachment,
+} from "../utils/local-privacy";
+import { reuseAnswer } from "../utils/study-export";
 import { needsReportRetry, readExportReport } from "../utils/report-protocol";
 import { reportUploadMap } from "../utils/report-uploads";
 import { LONG_CONTEXT_TOKENS } from "../utils/context-meter";
@@ -45,7 +52,6 @@ import CancelIcon from "../icons/cancel.svg";
 
 import BottomIcon from "../icons/bottom.svg";
 import StopIcon from "../icons/pause.svg";
-import RobotIcon from "../icons/robot.svg";
 import {
   ChatMessage,
   createMessage,
@@ -71,7 +77,13 @@ import {
   ScanImportDialog,
   AttachmentImportChoice,
 } from "./attachment-import-dialog";
+import { QuizTracker } from "./quiz-tracker";
+import { applyGradeRecord } from "../utils/quiz-progress";
 import { WelcomeCard } from "./welcome-card";
+import { TideMark, type HomeAction } from "./studio-symbol";
+import { readSlideReply, type PresentationDraft } from "../utils/deck-schema";
+import { suggestsArt, pictureRequest } from "../utils/studio-intent";
+import type { ImageRevision } from "../utils/campus-types";
 import { StudyIcon } from "./study-icon";
 import { studyPrompt } from "../utils/study-prompt";
 import { useCampusUI } from "../store/campus";
@@ -174,6 +186,15 @@ const AudioTranscriber = lazyModal(
   () => import("./audio-transcriber"),
   "音频转文字",
 );
+const PaperDesk = lazyModal(() => import("./paper-desk"), "整理 PDF");
+const StudyCollection = lazyModal(
+  () => import("./study-collection"),
+  "学习成果",
+);
+const ImageStudio = lazyModal(() => import("./image-studio"), "画图改图");
+const SlidePlanner = lazyModal(() => import("./slide-planner"), "做 PPT");
+const LectureCheck = dynamic(() => import("./lecture-check"), { ssr: false });
+const SourceReader = lazyModal(() => import("./source-reader"), "已选内容预览");
 const ImageAnnotator = lazyModal(
   () => import("./image-annotator"),
   "图片精修画布",
@@ -561,15 +582,6 @@ export function ChatActions(props: {
   const currentModel = session.mask.modelConfig.model;
   const effort = useWorkspacePreferences((state) => state.effort);
   const [showModelSelector, setShowModelSelector] = useState(false);
-  const modelLabel = (name: string, displayName?: string) => {
-    const match = /^gpt-(\d+(?:\.\d+)?)-(sol|astra|luna|terra)$/i.exec(name);
-    return match
-      ? match[1] +
-          " " +
-          match[2][0].toUpperCase() +
-          match[2].slice(1).toLowerCase()
-      : displayName || name;
-  };
   const label = modelLabel(
     currentModel,
     models.find((m) => m.name === currentModel)?.displayName,
@@ -678,6 +690,7 @@ export function ChatActions(props: {
                   aria-pressed={currentModel === model.name}
                   onClick={() => changeModel(model.name)}
                 >
+                  {currentModel === model.name && <TideMark size={20} />}
                   {modelLabel(model.name, model.displayName)}
                 </button>
               ))}
@@ -703,7 +716,7 @@ export function ChatActions(props: {
         disabled={props.uploading}
       />
       <IconButton
-        icon={<RobotIcon />}
+        icon={<TideMark size={19} />}
         text={label}
         aria="切换模型"
         onClick={() => setShowModelSelector(true)}
@@ -914,6 +927,16 @@ const SlashAutocomplete = dynamic(
 );
 const LocalEncoder = lazyModal(() => import("./local-encoder"), "本地编码工具");
 
+const modelLabel = (name: string, displayName?: string) => {
+  const match = /^gpt-(\d+(?:\.\d+)?)-(sol|astra|luna|terra)$/i.exec(name);
+  return match
+    ? match[1] +
+        " " +
+        match[2][0].toUpperCase() +
+        match[2].slice(1).toLowerCase()
+    : displayName || name;
+};
+
 function _Chat() {
   type RenderMessage = ChatMessage & { preview?: boolean };
 
@@ -959,6 +982,15 @@ function _Chat() {
     }
     return result;
   }, [session.messages]);
+  const [collectionOpen, setCollectionOpen] = useState<
+    false | "collection" | "history"
+  >(false);
+  const [commandKey, setCommandKey] = useState("Ctrl");
+  useEffect(() => {
+    if (navigator.platform?.toUpperCase().includes("MAC")) setCommandKey("⌘");
+  }, []);
+  const [locate, setLocate] =
+    useState<import("../utils/study-collection").StudyLocation>();
   const pendingCommand = useCampusUI((state) => state.command);
   useEffect(() => {
     if (!pendingCommand) return;
@@ -971,11 +1003,20 @@ function _Chat() {
         setUserInput((input) => input + pendingCommand.text);
         requestAnimationFrame(() => inputRef.current?.focus());
       }
+      if (
+        pendingCommand.kind === "collection" ||
+        pendingCommand.kind === "history"
+      )
+        setCollectionOpen(pendingCommand.kind);
+      if (pendingCommand.kind === "locate") {
+        if (session.id !== pendingCommand.target.sessionId) return;
+        setLocate(pendingCommand.target);
+      }
       if (pendingCommand.kind === "library") setLibraryOpen(true);
       if (pendingCommand.kind === "encoder") setEncoderOpen(true);
     }
     useCampusUI.getState().clearCommand();
-  }, [pendingCommand, setUserInput]);
+  }, [pendingCommand, setUserInput, session.id]);
   const [isLoading, setIsLoading] = useState(false);
   const [pythonSimulation, setPythonSimulation] = useState(false);
   const { submitKey, shouldSubmit } = useSubmitHandler();
@@ -1004,12 +1045,24 @@ function _Chat() {
   >(null);
   const [messageMenu, setMessageMenu] = useState<string>();
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [studio, setStudio] = useState<
+    "slides" | "image" | "paper" | "draft" | null
+  >(null);
+  const [artDraft, setArtDraft] = useState<{ text: string; src?: string }>();
+  const [previewId, setPreviewId] = useState<string>();
+  useEffect(() => {
+    setStudio(null);
+    setArtDraft(undefined);
+    setPreviewId(undefined);
+    setCameraOpen(false);
+  }, [session.id]);
   const navigate = useNavigate();
   const [attachImages, setAttachImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [documents, setDocuments] = useState<TextAttachment[]>([]);
   const [revisionId, setRevisionId] = useState<string>();
   const revisionDocument = documents.find((doc) => doc.id === revisionId);
+  const previewDocument = documents.find((doc) => doc.id === previewId);
   const [dragging, setDragging] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
   const [attachmentToast, setAttachmentToast] = useState("");
@@ -1149,6 +1202,12 @@ function _Chat() {
     if (uploadInProgress.current || preparing.current) return;
     if (userInput.trim() === "" && !attachImages.length && !documents.length)
       return;
+    const redacted = hideCredentials(userInput);
+    if (redacted !== userInput) {
+      setUserInput(redacted);
+      reportAttachmentError(privacyReview);
+      return;
+    }
     const issue = attachmentSendIssue(documents);
     if (issue) return reportAttachmentError(issue);
     if (attachImages.length && !isVisionModel(session.mask.modelConfig.model)) {
@@ -1286,6 +1345,38 @@ function _Chat() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
 
+  const pictureIntent =
+    !documents.length && !pythonSimulation && !isLoading
+      ? pictureRequest(userInput, attachImages.length)
+      : undefined;
+  function enterPicture() {
+    if (uploadInProgress.current || preparing.current || isLoading) return;
+    const redacted = hideCredentials(userInput);
+    if (redacted !== userInput) {
+      setUserInput(redacted);
+      reportAttachmentError(privacyReview);
+      return;
+    }
+    const src = pictureIntent === "edit" ? attachImages[0] : undefined;
+    setArtDraft({ text: userInput, src });
+    if (src) setEditImage(src);
+    else setStudio("image");
+  }
+  function submitDraft() {
+    if (pictureIntent) enterPicture();
+    else doSubmit(userInput);
+  }
+  function closeArt() {
+    setEditImage("");
+    setStudio(null);
+    setArtDraft(undefined);
+  }
+  function chatInstead() {
+    if (!artDraft) return;
+    closeArt();
+    doSubmit(artDraft.text);
+  }
+
   // check if should send message
   const onInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // if ArrowUp and no userInput, fill with last input
@@ -1299,15 +1390,28 @@ function _Chat() {
       return;
     }
     if (shouldSubmit(e) && promptHints.length === 0) {
-      doSubmit(userInput);
+      submitDraft();
       e.preventDefault();
     }
   };
+  const messageForReuse = useCallback(
+    (message: ChatMessage) => {
+      const text = getMessageTextContent(message);
+      return message.role === "assistant"
+        ? reuseAnswer(
+            text,
+            originals.get(message.id)?.split("[附件：", 1)[0] ?? "",
+            message.presentationDraft,
+          )
+        : text;
+    },
+    [originals],
+  );
   const onRightClick = (e: any, message: ChatMessage) => {
     // copy to clipboard
-    if (selectOrCopy(e.currentTarget, getMessageTextContent(message))) {
+    if (selectOrCopy(e.currentTarget, messageForReuse(message))) {
       if (userInput.length === 0) {
-        setUserInput(getMessageTextContent(message));
+        setUserInput(messageForReuse(message));
       }
 
       e.preventDefault();
@@ -1589,6 +1693,62 @@ function _Chat() {
     scrollDomToBottom();
   }
 
+  // Resolve after the session switch and the virtualised message window both finish.
+  useEffect(() => {
+    if (!locate || locate.sessionId !== session.id) return;
+    const idx = renderMessages.findIndex(
+      (item) => item.id === locate.messageId,
+    );
+    if (idx < 0) {
+      setLocate(undefined);
+      showToast("在当前对话中找不到这条记录。");
+      return;
+    }
+    const list = scrollRef.current;
+    if (!list) return;
+    setAutoScroll(false);
+    tocNavigationUntil.current = Date.now() + 1500;
+    setMsgRenderIndex(Math.max(0, idx - CHAT_PAGE_SIZE));
+    let observer: MutationObserver | undefined;
+    let marker: HTMLElement | null = null;
+    const selector: Record<typeof locate.kind, string> = {
+      全文: "[data-assistant-message], .markdown-body",
+      演示稿: '[aria-label="幻灯片预览"]',
+      自测: '[aria-label="答题进度"]',
+      资料: "details",
+      图片: '[aria-label="生成的图片"],[aria-label="修改后的图片"]',
+      报告: '[aria-label="报告预览"]',
+      图表: "table,svg[role=img]",
+    };
+    const show = () => {
+      const item = document.getElementById("turn-" + locate.messageId);
+      if (!item || !list.contains(item)) return;
+      const target = item.querySelector<HTMLElement>(selector[locate.kind]);
+      marker = target?.closest<HTMLElement>("section") || target || item;
+      marker.scrollIntoView({ block: "start", behavior: "instant" });
+      if (target) {
+        observer?.disconnect();
+        marker.setAttribute("data-collected", "true");
+      }
+    };
+    const frame = requestAnimationFrame(() => {
+      if (typeof MutationObserver !== "undefined") {
+        observer = new MutationObserver(show);
+        observer.observe(list, { subtree: true, childList: true });
+      }
+      show();
+    });
+    const timeout = setTimeout(() => setLocate(undefined), 2000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timeout);
+      observer?.disconnect();
+      marker?.removeAttribute("data-collected");
+    };
+    // The marker is a one-off navigation, not a subscription to streaming tokens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locate, session.id]);
+
   // clear context index = context length + index in messages
   const clearContextIndex =
     (session.clearContextIndex ?? -1) >= 0
@@ -1688,7 +1848,7 @@ function _Chat() {
         const overflow = error;
         revisionText ??= error.revisionText;
         revisionPages ??= error.revisionPages;
-        signal.throwIfAborted();
+        checkAbort(signal);
         if (!error.pdf && !error.prefix.trim()) {
           throw new Error(
             attachmentOverflowLabel(
@@ -1707,7 +1867,7 @@ function _Chat() {
             alreadyAttached,
           });
         });
-        signal.throwIfAborted();
+        checkAbort(signal);
         if (!choice) return;
         if ("characters" in choice) {
           const text = validateAttachmentText(
@@ -1802,13 +1962,17 @@ function _Chat() {
               throw new Error("当前模型不支持图片，请先切换支持视觉的模型。");
             }
             nextImages.push(imageUrl);
-            nextOriginals.set(imageUrl, file);
+            if (
+              /^image\/(?:jpeg|png|webp)$/i.test(file.type) &&
+              file.size <= 10 * 1024 * 1024
+            )
+              nextOriginals.set(imageUrl, file);
             nextImageSources.push(null);
           } else {
             if (nextDocuments.length >= MAX_DOCUMENTS)
               throw new Error(`每条消息最多添加 ${MAX_DOCUMENTS} 份文档。`);
             const alreadyAttached = attachmentCharacters(nextDocuments);
-            const imported = await importDocument(
+            const data = await importDocument(
               file,
               budget,
               alreadyAttached,
@@ -1817,7 +1981,9 @@ function _Chat() {
               controller.signal,
             );
             if (!active()) return;
-            if (!imported) continue;
+            if (!data) continue;
+            const imported = reviewAttachment(data);
+            const protectedSource = imported !== data;
             const { text, images, imagePageNumbers, notice } = imported;
             const latestBudget = currentBudget();
             const count = attachmentCharacterCount(text);
@@ -1834,7 +2000,7 @@ function _Chat() {
             const id = crypto.randomUUID();
             nextDocuments.push({
               id,
-              name: file.name,
+              name: hideCredentials(file.name),
               text,
               pageCount: imported.pageCount,
               revision: {
@@ -1845,15 +2011,23 @@ function _Chat() {
                 selectedPages: imported.selectedText
                   ? imported.pageCount
                   : undefined,
-                ...(kind === "pptx" ? { presentationSource: file } : {}),
-                ...(kind === "docx" ? { wordSource: file } : {}),
+                ...(!protectedSource && kind === "pptx"
+                  ? { presentationSource: file }
+                  : {}),
+                ...(!protectedSource && kind === "docx"
+                  ? { wordSource: file }
+                  : {}),
                 unavailable:
                   imported.revisionUnavailable ??
-                  (["pdf", "docx", "text", "pptx"].includes(kind)
+                  (/\.(?:ipynb|srt|vtt)$/i.test(file.name)
+                    ? "已转换为阅读稿，请在预览中保存整理后的文字。"
+                    : ["pdf", "docx", "text", "pptx"].includes(kind)
                     ? undefined
                     : "此格式支持问答。请将需要修改的正文另存为 DOCX、文本或文字版 PDF 后再添加。"),
               },
-              ...(/\.(csv|xlsx)$/i.test(file.name) ? { labFile: file } : {}),
+              ...(!protectedSource && /\.(csv|xlsx)$/i.test(file.name)
+                ? { labFile: file }
+                : {}),
               imageUrls: images.length ? images : undefined,
               notice,
             });
@@ -2032,8 +2206,8 @@ function _Chat() {
           .filter((message) => message.role !== "user")
           .pop();
         if (lastNonUserMessage) {
-          const lastMessageContent = getMessageTextContent(lastNonUserMessage);
-          copyToClipboard(lastMessageContent);
+          const lastMessageContent = messageForReuse(lastNonUserMessage);
+          if (lastMessageContent) copyToClipboard(lastMessageContent);
         }
       }
       // 展示快捷键 command + /
@@ -2064,7 +2238,7 @@ function _Chat() {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [messages, chatStore, navigate, session]);
+  }, [messages, chatStore, navigate, session, messageForReuse]);
 
   const [showChatSidePanel, setShowChatSidePanel] = useState(false);
 
@@ -2115,6 +2289,51 @@ function _Chat() {
     } catch (error) {
       reportAttachmentError((error as Error).message);
     }
+  }
+  function launch(action: HomeAction) {
+    setMobilePanel(null);
+    if (action === "photo") setCameraOpen(true);
+    else if (action === "files") uploadImage();
+    else setStudio(action);
+  }
+  function acceptArt(revision: ImageRevision) {
+    if (
+      !mounted.current ||
+      useChatStore.getState().currentSession().id !== session.id
+    )
+      return;
+    chatStore.updateTargetSession(session, (s) => {
+      if (!s.messages.length && (!s.topic || s.topic === DEFAULT_TOPIC))
+        s.topic = Array.from(revision.prompt.trim()).slice(0, 22).join("");
+      s.messages = s.messages.concat(
+        createMessage({ role: "user", content: revision.prompt }),
+        createMessage({
+          role: "assistant",
+          content: revision.before
+            ? "修改完成，拖动滑块查看前后区别。"
+            : "配图已生成。",
+          model: revision.model,
+          imageRevision: revision,
+        }),
+      );
+      s.lastUpdate = Date.now();
+    });
+    if (
+      artDraft &&
+      userInput === artDraft.text &&
+      (artDraft.src ? revision.before === artDraft.src : !revision.before)
+    ) {
+      setUserInput("");
+      if (
+        artDraft.src &&
+        attachImages.length === 1 &&
+        attachImages[0] === artDraft.src
+      )
+        removeImage(0);
+    } else if (!revision.before && userInput.trim() === revision.prompt)
+      setUserInput("");
+    setAutoScroll(true);
+    requestAnimationFrame(() => scrollToBottom());
   }
   const imageEditTools = attachImages.length > 0 && (
     <>
@@ -2175,13 +2394,115 @@ function _Chat() {
 
   return (
     <>
-      <div className={styles.chat} key={session.id}>
+      <div
+        className={styles.chat}
+        key={session.id}
+        data-home={session.messages.length === 0}
+      >
+        {collectionOpen && (
+          <StudyCollection
+            fullText={collectionOpen === "history"}
+            onClose={() => setCollectionOpen(false)}
+            unsent={!!documents.length || !!attachImages.length || uploading}
+            onOpen={(item) => {
+              const state = useChatStore.getState();
+              const index = state.sessions.findIndex(
+                (s) => s.id === item.sessionId,
+              );
+              if (index < 0) {
+                showToast("原对话已不存在。");
+                return;
+              }
+              setCollectionOpen(false);
+              if (item.sessionId === session.id) setLocate(item);
+              else {
+                state.selectSession(index);
+                useCampusUI.getState().dispatch({
+                  kind: "locate",
+                  target: {
+                    sessionId: item.sessionId,
+                    messageId: item.messageId,
+                    kind: item.kind,
+                  },
+                });
+              }
+            }}
+          />
+        )}
+        {studio === "paper" && (
+          <PaperDesk
+            onClose={() => setStudio(null)}
+            onAttach={(file) => void addFiles([file])}
+          />
+        )}
+        {studio === "draft" && (
+          <CampusDialog title="展开输入" onClose={() => setStudio(null)}>
+            <div className={styles.largeDraft}>
+              <textarea
+                aria-label="完整草稿"
+                value={userInput}
+                onChange={(event) => onInput(event.currentTarget.value)}
+                placeholder="在这里编辑问题或粘贴长段内容…"
+              />
+              <div>
+                <span>
+                  {Array.from(userInput).length.toLocaleString()} 字符 ·
+                  仅编辑，不会自动发送
+                </span>
+                <button type="button" onClick={() => setStudio(null)}>
+                  完成
+                </button>
+              </div>
+            </div>
+          </CampusDialog>
+        )}
+        {studio === "image" && (
+          <ImageStudio
+            sessionId={session.id}
+            seed={artDraft?.text ?? (suggestsArt(userInput) ? userInput : "")}
+            images={attachImages}
+            onChat={artDraft ? chatInstead : undefined}
+            onClose={closeArt}
+            onComplete={acceptArt}
+            onEdit={(src) => {
+              setStudio(null);
+              setEditImage(src);
+            }}
+          />
+        )}
+        {studio === "slides" && (
+          <SlidePlanner
+            files={documents.map((doc) => doc.name)}
+            seed={userInput}
+            onClose={() => setStudio(null)}
+            onPrepare={(prompt) => {
+              setStudio(null);
+              insertTemplate(prompt);
+            }}
+            onAttach={uploadImage}
+          />
+        )}
+        {previewDocument && (
+          <SourceReader
+            file={previewDocument}
+            onClose={() => setPreviewId(undefined)}
+            onPrompt={(prompt) => {
+              setPreviewId(undefined);
+              insertTemplate(prompt);
+            }}
+            onDeck={() => {
+              setPreviewId(undefined);
+              setStudio("slides");
+            }}
+          />
+        )}
         {cameraOpen && (
           <PhotoCapture
             limit={Math.max(0, MAX_IMAGES - attachImages.length)}
             onClose={() => setCameraOpen(false)}
-            onConfirm={(files, preparedImages) => {
+            onConfirm={(files, preparedImages, prompt) => {
               setCameraOpen(false);
+              if (prompt) insertTemplate(prompt);
               void addFiles(files, preparedImages);
             }}
           />
@@ -2194,6 +2515,16 @@ function _Chat() {
           >
             <div className={mobileStyles.sheetGrid}>
               {outlineButton}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  setCollectionOpen("collection");
+                }}
+              >
+                <StudyIcon name="library" />
+                学习成果
+              </button>
               <button type="button" onClick={() => setMobilePanel("theme")}>
                 外观
               </button>
@@ -2285,6 +2616,33 @@ function _Chat() {
                 联网检索{session.webSearch ? " · 开" : ""}
               </button>
               {pythonToggle}
+              <button type="button" onClick={() => launch("slides")}>
+                <StudyIcon name="slides" />做 PPT
+              </button>
+              <button type="button" onClick={() => launch("image")}>
+                <StudyIcon name="art" />
+                画图改图
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  setStudio("paper");
+                }}
+              >
+                <StudyIcon name="combine" />
+                整理 PDF
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  setStudio("draft");
+                }}
+              >
+                <StudyIcon name="expand" />
+                展开输入
+              </button>
               {imageEditTools}
               <button
                 type="button"
@@ -2351,12 +2709,7 @@ function _Chat() {
             />
           </CampusDialog>
         )}
-        <SelectionActions
-          onPrompt={(text) => {
-            onInput(text);
-            inputRef.current?.focus();
-          }}
-        />
+        <SelectionActions onPrompt={insertTemplate} />
         {encoderOpen && <LocalEncoder onClose={() => setEncoderOpen(false)} />}
         {libraryOpen && (
           <ReferenceLibrary
@@ -2380,22 +2733,12 @@ function _Chat() {
         )}
         {editImage && (
           <ImageAnnotator
+            sessionId={session.id}
             src={editImage}
-            onClose={() => setEditImage("")}
-            onComplete={(revision) => {
-              chatStore.updateTargetSession(session, (s) => {
-                s.messages = s.messages.concat(
-                  createMessage({ role: "user", content: revision.prompt }),
-                  createMessage({
-                    role: "assistant",
-                    content: "图片微调已完成，可拖动滑块比较修改前后。",
-                    model: revision.model,
-                    imageRevision: revision,
-                  }),
-                );
-                s.lastUpdate = Date.now();
-              });
-            }}
+            seed={artDraft?.src === editImage ? artDraft.text : ""}
+            onChat={artDraft ? chatInstead : undefined}
+            onClose={closeArt}
+            onComplete={acceptArt}
           />
         )}
         <div
@@ -2425,9 +2768,23 @@ function _Chat() {
               )}
               onClickCapture={() => setIsEditingMessage(true)}
             >
-              {!session.topic ? DEFAULT_TOPIC : session.topic}
+              {session.messages.length === 0 &&
+              (!session.topic || session.topic === DEFAULT_TOPIC) ? (
+                isMobileScreen ? (
+                  <span className={styles.mobileBrand}>
+                    <TideMark />
+                    NextChat
+                  </span>
+                ) : (
+                  "新对话"
+                )
+              ) : !session.topic ? (
+                DEFAULT_TOPIC
+              ) : (
+                session.topic
+              )}
             </div>
-            {!isMobileScreen && (
+            {!isMobileScreen && session.messages.length > 0 && (
               <div className="window-header-sub-title">
                 {Locale.Chat.SubTitle(session.messages.length)}
               </div>
@@ -2442,17 +2799,20 @@ function _Chat() {
             </div>
           ) : (
             <div className="window-actions">
-              <div className="window-action-button">
-                <IconButton
-                  icon={<ReloadIcon />}
-                  bordered
-                  title={Locale.Chat.Actions.RefreshTitle}
-                  onClick={() => {
-                    showToast(Locale.Chat.Actions.RefreshToast);
-                    chatStore.summarizeSession(true, session);
-                  }}
-                />
-              </div>
+              {session.messages.length > 0 && (
+                <div className="window-action-button">
+                  <IconButton
+                    icon={<ReloadIcon />}
+                    bordered
+                    aria={Locale.Chat.Actions.RefreshTitle}
+                    title={Locale.Chat.Actions.RefreshTitle}
+                    onClick={() => {
+                      showToast(Locale.Chat.Actions.RefreshToast);
+                      chatStore.summarizeSession(true, session);
+                    }}
+                  />
+                </div>
+              )}
               {!isMobileScreen && (
                 <div className="window-action-button">
                   <IconButton
@@ -2464,16 +2824,19 @@ function _Chat() {
                   />
                 </div>
               )}
-              <div className="window-action-button">
-                <IconButton
-                  icon={<ExportIcon />}
-                  bordered
-                  title={Locale.Chat.Actions.Export}
-                  onClick={() => {
-                    setShowExport(true);
-                  }}
-                />
-              </div>
+              {session.messages.length > 0 && (
+                <div className="window-action-button">
+                  <IconButton
+                    icon={<ExportIcon />}
+                    bordered
+                    aria={Locale.Chat.Actions.Export}
+                    title={Locale.Chat.Actions.Export}
+                    onClick={() => {
+                      setShowExport(true);
+                    }}
+                  />
+                </div>
+              )}
               {showMaxIcon && (
                 <div className="window-action-button">
                   <IconButton
@@ -2504,7 +2867,7 @@ function _Chat() {
                   window.dispatchEvent(new Event("campus:commands"))
                 }
               >
-                ⌘ K
+                {commandKey} K
               </button>
               <button onClick={() => setLibraryOpen(true)}>本会话资料库</button>
               <button onClick={() => useFinale.getState().toggleZen()}>
@@ -2549,6 +2912,7 @@ function _Chat() {
               {session.messages.length === 0 && (
                 <WelcomeCard
                   compact
+                  onAction={launch}
                   onWorkflowSelect={(id, prompt, image) => {
                     chatStore.updateTargetSession(session, (s) => {
                       s.workflowId = id;
@@ -2572,11 +2936,27 @@ function _Chat() {
                   const request = parent
                     ? getMessageTextContent(parent).split("[附件：", 1)[0]
                     : "";
-                  const report =
+                  const slideReply =
                     reasoned && !message.isError
+                      ? readSlideReply(reasoned.answer, !!message.streaming)
+                      : undefined;
+                  const savePresentation = (draft?: PresentationDraft) => {
+                    const active = useChatStore.getState();
+                    if (active.currentSession().id !== session.id) return;
+                    active.updateTargetSession(session, (current) => {
+                      current.messages = current.messages.map((entry) =>
+                        entry.id === message.id
+                          ? { ...entry, presentationDraft: draft }
+                          : entry,
+                      );
+                    });
+                  };
+                  const report =
+                    reasoned && !slideReply && !message.isError
                       ? readExportReport(reasoned.answer, request)
                       : undefined;
                   const reportRetry =
+                    !slideReply &&
                     !report &&
                     !message.streaming &&
                     !message.isError &&
@@ -2620,6 +3000,11 @@ function _Chat() {
                                 <>
                                   {["system"].includes(message.role) ? (
                                     <Avatar avatar="2699-fe0f" />
+                                  ) : session.mask.avatar === "gpt-bot" &&
+                                    message.model?.startsWith("gpt-") ? (
+                                    <span className={styles.replyBrand}>
+                                      <TideMark />
+                                    </span>
                                   ) : (
                                     <MaskAvatar
                                       avatar={session.mask.avatar}
@@ -2634,7 +3019,9 @@ function _Chat() {
                             </div>
                             {!isUser && (
                               <div className={styles["chat-model-name"]}>
-                                {message.model}
+                                {message.model
+                                  ? modelLabel(message.model)
+                                  : "NextChat"}
                               </div>
                             )}
 
@@ -2675,7 +3062,7 @@ function _Chat() {
                                         icon={<CopyIcon />}
                                         onClick={() =>
                                           copyToClipboard(
-                                            getMessageTextContent(message),
+                                            messageForReuse(message),
                                           )
                                         }
                                       />
@@ -2695,7 +3082,7 @@ function _Chat() {
                                           }
                                           onClick={() =>
                                             openaiSpeech(
-                                              getMessageTextContent(message),
+                                              messageForReuse(message),
                                             )
                                           }
                                         />
@@ -2776,12 +3163,29 @@ function _Chat() {
                             {report ? (
                               <ReportReply
                                 report={report}
+                                draft={message.presentationDraft}
+                                onSave={savePresentation}
                                 messages={session.messages}
                                 messageId={message.id}
                                 user={parent}
                                 request={request}
                                 streaming={message.streaming}
                               />
+                            ) : slideReply ? (
+                              <>
+                                {slideReply.note && (
+                                  <Markdown content={slideReply.note} />
+                                )}
+                                {slideReply.loading && (
+                                  <div
+                                    className={styles.guideProgress}
+                                    role="status"
+                                  >
+                                    <StudyIcon name="slides" />
+                                    正在整理幻灯片和讲稿…
+                                  </div>
+                                )}
+                              </>
                             ) : reportRetry ? (
                               <div>
                                 <p>
@@ -2796,30 +3200,81 @@ function _Chat() {
                                 </button>
                               </div>
                             ) : (
-                              <Markdown
-                                foldAttachments={isUser && !message.preview}
-                                uploads={inlineUploads}
-                                streaming={message.streaming}
-                                content={
-                                  reasoned
-                                    ? reasoned.answer
-                                    : getMessageTextContent(message)
+                              <QuizTracker.Provider
+                                value={
+                                  !isUser && !message.preview
+                                    ? {
+                                        records: message.quizRecords,
+                                        prepare: insertTemplate,
+                                        record: (key, graded) => {
+                                          const current =
+                                            useChatStore.getState();
+                                          if (
+                                            current.currentSession().id !==
+                                            session.id
+                                          )
+                                            return;
+                                          setAutoScroll(false);
+                                          current.updateTargetSession(
+                                            session,
+                                            (target) => {
+                                              target.messages =
+                                                target.messages.map((m) =>
+                                                  m.id === message.id
+                                                    ? {
+                                                        ...m,
+                                                        quizRecords:
+                                                          applyGradeRecord(
+                                                            m.quizRecords,
+                                                            key,
+                                                            graded,
+                                                          ),
+                                                      }
+                                                    : m,
+                                                );
+                                            },
+                                          );
+                                        },
+                                      }
+                                    : null
                                 }
-                                loading={
-                                  (message.preview || message.streaming) &&
-                                  message.content.length === 0 &&
-                                  !isUser
-                                }
-                                //   onContextMenu={(e) => onRightClick(e, message)} // hard to use
-                                onDoubleClickCapture={() => {
-                                  if (!isMobileScreen) return;
-                                  setUserInput(getMessageTextContent(message));
-                                }}
-                                fontSize={isMobileScreen ? 15.5 : fontSize}
-                                fontFamily={fontFamily}
-                                parentRef={scrollRef}
-                                defaultShow={i >= messages.length - 6}
-                              />
+                              >
+                                <Markdown
+                                  foldAttachments={isUser && !message.preview}
+                                  uploads={inlineUploads}
+                                  streaming={message.streaming}
+                                  content={
+                                    reasoned
+                                      ? reasoned.answer
+                                      : getMessageTextContent(message)
+                                  }
+                                  loading={
+                                    (message.preview || message.streaming) &&
+                                    message.content.length === 0 &&
+                                    !isUser
+                                  }
+                                  //   onContextMenu={(e) => onRightClick(e, message)} // hard to use
+                                  onDoubleClickCapture={(event) => {
+                                    if (
+                                      !isMobileScreen ||
+                                      userInput.trim() ||
+                                      message.streaming
+                                    )
+                                      return;
+                                    if (
+                                      (event.target as HTMLElement).closest(
+                                        "button,a,input,summary,select,textarea,table,pre,[role=button]",
+                                      )
+                                    )
+                                      return;
+                                    setUserInput(messageForReuse(message));
+                                  }}
+                                  fontSize={isMobileScreen ? 15.5 : fontSize}
+                                  fontFamily={fontFamily}
+                                  parentRef={scrollRef}
+                                  defaultShow={i >= messages.length - 6}
+                                />
+                              </QuizTracker.Provider>
                             )}
                             {!isUser &&
                               message.streaming &&
@@ -2850,19 +3305,81 @@ function _Chat() {
                                     {message.searchNotice}
                                   </p>
                                 )}
+                                {!message.streaming &&
+                                  !message.isError &&
+                                  !slideReply &&
+                                  reasoned?.answer &&
+                                  originals
+                                    .get(message.id)
+                                    ?.includes("[附件：") &&
+                                  /第\s*\d|\bp(?:age)?\./i.test(
+                                    reasoned.answer,
+                                  ) && (
+                                    <LectureCheck
+                                      source={originals.get(message.id)!}
+                                      answer={reasoned.answer}
+                                      prepare={insertTemplate}
+                                    />
+                                  )}
                                 {message.imageRevision && (
                                   <ImageComparison
                                     revision={message.imageRevision}
+                                    onAttach={async (src) => {
+                                      try {
+                                        if (
+                                          !/^data:image\/(?:png|jpeg|webp);base64,/i.test(
+                                            src,
+                                          )
+                                        )
+                                          throw new Error(
+                                            "请先保存这张外部图片，再从文件上传。",
+                                          );
+                                        const owner = currentIdentity();
+                                        const asset = await (
+                                          await fetch(src)
+                                        ).blob();
+                                        if (
+                                          owner !== currentIdentity() ||
+                                          useChatStore
+                                            .getState()
+                                            .currentSession().id !== session.id
+                                        )
+                                          return;
+                                        await addFiles([
+                                          new File(
+                                            [asset],
+                                            "配图-" +
+                                              message.id.slice(0, 7) +
+                                              "." +
+                                              asset.type.split("/")[1],
+                                            { type: asset.type },
+                                          ),
+                                        ]);
+                                      } catch (error) {
+                                        reportAttachmentError(
+                                          (error as Error).message,
+                                        );
+                                      }
+                                    }}
                                     onEdit={() =>
                                       setEditImage(message.imageRevision!.after)
                                     }
                                   />
                                 )}
                                 {!report &&
+                                  !message.imageRevision &&
                                   !reportRetry &&
                                   !message.streaming &&
                                   !message.isError && (
                                     <AssistantExports
+                                      draft={message.presentationDraft}
+                                      onSave={savePresentation}
+                                      getImages={() =>
+                                        reportUploadMap(
+                                          session.messages,
+                                          message.id,
+                                        )
+                                      }
                                       uploads={inlineUploads}
                                       content={
                                         reasoned?.answer ??
@@ -2927,7 +3444,7 @@ function _Chat() {
                                     onClick={async () => {
                                       if (
                                         await copyToClipboard(
-                                          getMessageTextContent(message),
+                                          messageForReuse(message),
                                         )
                                       )
                                         setCopiedMessage(message.id);
@@ -3005,9 +3522,7 @@ function _Chat() {
                                     type="button"
                                     onClick={() => {
                                       setMessageMenu(undefined);
-                                      copyToClipboard(
-                                        getMessageTextContent(message),
-                                      );
+                                      copyToClipboard(messageForReuse(message));
                                     }}
                                   >
                                     复制提问
@@ -3018,9 +3533,7 @@ function _Chat() {
                                     type="button"
                                     onClick={() => {
                                       setMessageMenu(undefined);
-                                      openaiSpeech(
-                                        getMessageTextContent(message),
-                                      );
+                                      openaiSpeech(messageForReuse(message));
                                     }}
                                   >
                                     {speechStatus
@@ -3038,10 +3551,8 @@ function _Chat() {
                               {!message.isError && (
                                 <MessageActions
                                   messageId={message.id}
-                                  content={
-                                    reasoned?.answer ??
-                                    getMessageTextContent(message)
-                                  }
+                                  content={messageForReuse(message)}
+                                  onPrepare={insertTemplate}
                                   original={originals.get(message.id)}
                                   assistant={!isUser}
                                   onClose={() => setMessageMenu(undefined)}
@@ -3107,6 +3618,26 @@ function _Chat() {
                   {attachmentError}
                 </div>
               )}
+              {(pictureIntent ||
+                (suggestsArt(userInput) &&
+                  !attachImages.length &&
+                  !documents.length &&
+                  !pythonSimulation &&
+                  !isLoading)) && (
+                <button
+                  type="button"
+                  className={styles.artSuggestion}
+                  onClick={enterPicture}
+                >
+                  <StudyIcon name="art" />
+                  {pictureIntent === "edit"
+                    ? "按描述修改这张图"
+                    : "用这段描述生成图片"}{" "}
+                  <span>
+                    {pictureIntent === "edit" ? "圈选区域" : "选择画幅"}
+                  </span>
+                </button>
+              )}
               {documents.some((document) => document.notice) && (
                 <div className={styles["attachment-notice"]} role="status">
                   {documents
@@ -3125,13 +3656,17 @@ function _Chat() {
                 >
                   {documents.map((document) => (
                     <div key={document.id} className={styles["document-chip"]}>
-                      <span
+                      <button
+                        type="button"
                         className={styles["document-name"]}
-                        title={document.name}
+                        aria-label={"预览 " + document.name}
+                        title={"查看已选内容 · " + document.name}
+                        onClick={() => setPreviewId(document.id)}
                       >
                         <StudyIcon name="document" />
                         <span>{document.name}</span>
-                      </span>
+                        <small>预览</small>
+                      </button>
                       <button
                         type="button"
                         className={styles["document-remove"]}
@@ -3300,6 +3835,16 @@ function _Chat() {
                     fontFamily: config.fontFamily,
                   }}
                 />
+                {inputRows >= 5 && (
+                  <button
+                    className={styles.expandText}
+                    type="button"
+                    aria-label="展开编辑草稿"
+                    onClick={() => setStudio("draft")}
+                  >
+                    <StudyIcon name="expand" />
+                  </button>
+                )}
                 {attachImages.length != 0 && (
                   <div
                     className={styles["attach-images"]}
@@ -3358,7 +3903,7 @@ function _Chat() {
                   onClick={() => {
                     if (compactTools && stopMessage)
                       ChatControllerPool.stop(session.id, stopMessage.id);
-                    else doSubmit(userInput);
+                    else submitDraft();
                   }}
                   disabled={
                     !(compactTools && stopMessage) && (uploading || isLoading)

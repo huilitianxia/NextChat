@@ -5,7 +5,8 @@ import styles from "./home.module.scss";
 
 import { IconButton } from "./button";
 import SettingsIcon from "../icons/settings.svg";
-import NextChatIcon from "../icons/logo.svg";
+import { TideMark } from "./studio-symbol";
+import { useCampusUI } from "../store/campus";
 import { StudyIcon } from "./study-icon";
 import DeleteIcon from "../icons/delete.svg";
 import DragIcon from "../icons/drag.svg";
@@ -240,7 +241,7 @@ export function SideBar(props: { className?: string }) {
               onClick={() => navigate(Path.Chat)}
             />
           ) : (
-            <NextChatIcon />
+            <TideMark />
           )
         }
         shouldNarrow={shouldNarrow}
@@ -258,8 +259,38 @@ export function SideBar(props: { className?: string }) {
             }}
           />
         </div>
+        <button
+          type="button"
+          className={styles.shelf}
+          aria-label="学习成果"
+          title="回到以前做过的演示稿、报告、图片和自测"
+          onClick={() => {
+            useCampusUI.getState().dispatch({ kind: "collection" });
+            navigate(Path.Chat);
+          }}
+        >
+          <StudyIcon name="library" />
+          {!shouldNarrow && (
+            <>
+              学习成果<span aria-hidden="true">›</span>
+            </>
+          )}
+        </button>
         {!shouldNarrow && (
-          <div className={styles["history-label"]}>最近的对话</div>
+          <div className={styles["history-label"]}>
+            最近的对话
+            <button
+              type="button"
+              aria-label="搜索历史对话"
+              title="搜索提问、回复和附件文字"
+              onClick={() => {
+                useCampusUI.getState().dispatch({ kind: "history" });
+                navigate(Path.Chat);
+              }}
+            >
+              <StudyIcon name="find" />
+            </button>
+          </div>
         )}
       </SideBarHeader>
       <SideBarBody>

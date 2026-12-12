@@ -20,7 +20,6 @@ import {
 
 import CopyIcon from "../icons/copy.svg";
 import LoadingIcon from "../icons/three-dots.svg";
-import NextChatIcon from "../icons/nextchat-bot.png";
 
 import DownloadIcon from "../icons/download.svg";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -435,7 +434,7 @@ export function ImagePreviewer(props: {
         <div className={styles["chat-info"]}>
           <div className={clsx(styles["logo"], "no-dark")}>
             <NextImage
-              src={NextChatIcon.src}
+              src="/icons/campus-180.png"
               alt="logo"
               width={50}
               height={50}

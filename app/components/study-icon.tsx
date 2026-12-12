@@ -11,6 +11,7 @@ const strokes = {
     "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8M8 17h5",
   close: "m6 6 12 12M6 18 18 6",
   audio: "M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4",
+  find: "M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 5.5L21 21",
   search:
     "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM3 12h18M12 3c-5 5-5 13 0 18 5-5 5-13 0-18Z",
   formula: "M17 5a3 3 0 0 0-5 1l-3 12a3 3 0 0 1-5 1m3-9h8m-1 4 6 6m0-6-6 6",
@@ -20,6 +21,10 @@ const strokes = {
   library: "M4 4v16m4-16v16m4-15v15m3-16 5 15",
   tools: "M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zm11 3h7m-3.5-3.5v7",
   outline: "M4 6h1m-1 6h1m-1 6h1m5-12h10m-10 6h10m-10 6h10",
+  slides: "M3 4h18M5 4v12h14V4M12 16v5m-4 0h8M8 12V9m4 3V7m4 5v-2",
+  art: "M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M3 17l5-5 4 4 3-3 5 5M17 2v7m-3.5-3.5h7",
+  expand: "M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7",
+  combine: "M8 5V3h9l4 4v12h-3M4 6h8l4 4v11H4zM11 6v5h5M7 14h6m-6 3h4",
   reply: "M4 5h16v12H9l-5 4zM8 9h8m-8 4h5",
 };
 

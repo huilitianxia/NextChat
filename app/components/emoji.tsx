@@ -1,13 +1,14 @@
 import { useState } from "react";
-import EmojiPicker, {
-  Emoji,
-  EmojiStyle,
-  Theme as EmojiTheme,
-} from "emoji-picker-react";
+import dynamic from "next/dynamic";
+import type { EmojiStyle, Theme as EmojiTheme } from "emoji-picker-react";
+const EmojiPicker = dynamic(() => import("emoji-picker-react"), { ssr: false });
+const Emoji = dynamic(() => import("emoji-picker-react").then((m) => m.Emoji), {
+  ssr: false,
+});
 
 import { ModelType } from "../store";
 
-import BotIconDefault from "../icons/nextchat-bot.svg";
+import BotIconDefault from "./tide-mark";
 import BotIconGemini from "../icons/llm-icons/gemini.svg";
 import BotIconGemma from "../icons/llm-icons/gemma.svg";
 import BotIconClaude from "../icons/llm-icons/claude.svg";
@@ -36,7 +37,7 @@ export function AvatarPicker(props: {
     <EmojiPicker
       width={"100%"}
       lazyLoadEmojis
-      theme={EmojiTheme.AUTO}
+      theme={"auto" as EmojiTheme}
       getEmojiUrl={getEmojiUrl}
       onEmojiClick={(e) => {
         props.onEmojiClick(e.unified);

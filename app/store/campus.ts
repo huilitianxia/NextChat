@@ -3,7 +3,11 @@ import type { Artifact } from "../utils/campus-types";
 import { currentIdentity } from "../utils/identity-storage";
 export type WorkspaceCommand =
   | { kind: "draft" | "append"; text: string }
-  | { kind: "library" | "encoder" };
+  | {
+      kind: "locate";
+      target: import("../utils/study-collection").StudyLocation;
+    }
+  | { kind: "library" | "encoder" | "collection" | "history" };
 export const useCampusUI = create<{
   artifact: (Artifact & { owner: string }) | null;
   openArtifact: (value: Artifact) => void;

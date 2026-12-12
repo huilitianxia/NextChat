@@ -1,3 +1,4 @@
+import { checkAbort } from "./check-abort";
 import { getHeaders } from "../client/api";
 export const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 export const AUDIO_REQUEST_LIMIT = 4 * 1024 * 1024;
@@ -43,7 +44,7 @@ export async function transcribeAudio(
   const headers = new Headers(getHeaders());
   headers.delete("Content-Type");
   async function transcribe(blob: Blob, name: string) {
-    signal.throwIfAborted();
+    checkAbort(signal);
     if (blob.size > MAX_AUDIO_CHUNK) throw new Error(AUDIO_SPLIT_NOTICE);
     const form = new FormData();
     form.set("file", blob, name);
@@ -69,7 +70,7 @@ export async function transcribeAudio(
   const context = new AudioContext({ sampleRate: 16000 });
   try {
     const buffer = await context.decodeAudioData(await file.arrayBuffer());
-    signal.throwIfAborted();
+    checkAbort(signal);
     const segmentLength = Math.min(
         Math.floor(buffer.sampleRate * 100),
         (MAX_AUDIO_CHUNK - 44) / 2,
@@ -77,7 +78,7 @@ export async function transcribeAudio(
       count = Math.ceil(buffer.length / segmentLength),
       texts: string[] = [];
     for (let part = 0; part < count; part++) {
-      signal.throwIfAborted();
+      checkAbort(signal);
       progress(`正在转写第 ${part + 1} / ${count} 段…`);
       const start = part * segmentLength,
         end = Math.min(buffer.length, start + segmentLength);

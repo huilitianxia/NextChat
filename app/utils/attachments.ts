@@ -1,3 +1,4 @@
+import { checkAbort } from "./check-abort";
 import type { PDFPageProxy } from "pdfjs-dist";
 import {
   AttachmentTextBuffer,
@@ -118,7 +119,7 @@ const SHEET_MIME =
 const SLIDES_MIME =
   "application/vnd.openxmlformats-officedocument.presentationml.presentation";
 const TEXT_EXTENSIONS = new Set(
-  "txt md mdx csv tsv json jsonl js jsx ts tsx py java c cpp h hpp cs go rs rb php html css scss sql sh bash ps1 yaml yml toml xml svg log ini conf vue svelte kt swift r m dockerfile gitignore".split(
+  "txt md mdx tex bib ipynb srt vtt csv tsv json jsonl js jsx ts tsx py java c cpp h hpp cs go rs rb php html css scss sql sh bash ps1 yaml yml toml xml svg log ini conf vue svelte kt swift r m dockerfile gitignore".split(
     " ",
   ),
 );
@@ -131,6 +132,11 @@ export function attachmentLanguage(filename: string) {
   if (!TEXT_EXTENSIONS.has(ext)) return undefined;
   const aliases: Record<string, string> = {
     py: "python",
+    ipynb: "text",
+    tex: "latex",
+    bib: "bibtex",
+    srt: "text",
+    vtt: "text",
     h: "c",
     hpp: "cpp",
     js: "javascript",
@@ -149,15 +155,15 @@ export function attachmentLanguage(filename: string) {
 }
 
 export const ATTACHMENT_ACCEPT =
-  `image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif,application/pdf,.pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,${SHEET_MIME},${SLIDES_MIME},${WORD_MIME},application/msword,application/vnd.ms-powerpoint,application/vnd.ms-excel,text/plain,text/markdown,text/csv,application/json,` +
+  `image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif,.png,.jpg,.jpeg,.webp,.gif,.heif,.heic,.avif,application/pdf,.pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,${SHEET_MIME},${SLIDES_MIME},${WORD_MIME},application/msword,application/vnd.ms-powerpoint,application/vnd.ms-excel,text/plain,text/markdown,text/csv,application/json,` +
   Array.from(TEXT_EXTENSIONS, (extension) => `.${extension}`).join(",");
 
 export function attachmentKind(file: Pick<File, "name" | "type" | "size">) {
   if (!file.size) throw new Error("文件为空，无法读取。");
   const extension = file.name.split(".").at(-1)?.toLowerCase() ?? "";
   if (
-    /^image\/(png|jpeg|webp|gif)$/.test(file.type) ||
-    /^(png|jpe?g|webp|gif)$/.test(extension)
+    /^image\/(png|jpeg|webp|gif|avif|heif|heic)$/.test(file.type) ||
+    /^(png|jpe?g|webp|gif|avif|heif|heic)$/.test(extension)
   )
     return "image" as const;
   if (file.size > MAX_ATTACHMENT_BYTES)
@@ -355,11 +361,19 @@ export async function readDocumentAttachment(
   if (kind === "image") throw new Error("图片应通过图片附件添加。");
   if (kind === "ppt")
     throw new Error("旧版 .ppt 请另存为 .pptx 或 PDF 后添加。");
-  options.signal?.throwIfAborted();
+  checkAbort(options.signal);
   if (kind === "pdf") return readPdfAttachment(file, options);
-
+  const classroom =
+    kind === "text" &&
+    /\.(ipynb|srt|vtt)$/i.exec(file.name)?.[1]?.toLowerCase();
+  if (classroom === "ipynb" && file.size > 24 * 1024 * 1024)
+    throw new Error(
+      "当前笔记本 " +
+        fileSizeLabel(file.size) +
+        "，手机端笔记本解析上限为 24 MB。请在 Jupyter 中清除输出并另存副本后重试。",
+    );
   const bytes = await file.arrayBuffer();
-  options.signal?.throwIfAborted();
+  checkAbort(options.signal);
   const text = new AttachmentTextBuffer(
     Math.max(options.maxCharacters, options.maxRevisionCharacters ?? 0),
   );
@@ -370,7 +384,9 @@ export async function readDocumentAttachment(
   let revisionPages: number | undefined;
   let revisionUnavailable: string | undefined;
   const csv =
-    kind === "text" && (/\.csv$/i.test(file.name) || file.type === "text/csv");
+    kind === "text" &&
+    !classroom &&
+    (/\.csv$/i.test(file.name) || file.type === "text/csv");
   if (csv || kind === "xlsx") {
     const input = csv
       ? validateAttachmentText(decodeAttachmentText(bytes))
@@ -404,7 +420,17 @@ export async function readDocumentAttachment(
           "原 CSV 超过本地完整修订上限，请另存需要修改的行后上传。";
     }
   } else if (kind === "text") {
-    text.append(validateAttachmentText(decodeAttachmentText(bytes)));
+    const input = validateAttachmentText(decodeAttachmentText(bytes));
+    if (classroom) {
+      const { notebookView, subtitleView } = await import("./student-sources");
+      const result =
+        classroom === "ipynb"
+          ? notebookView(input)
+          : subtitleView(input, classroom === "vtt");
+      notice = result.notice;
+      revisionUnavailable = result.revisionUnavailable;
+      text.append(validateAttachmentText(result.text));
+    } else text.append(input);
   } else if (kind === "pptx") {
     const { extractPresentationText } = await import(
       "./presentation-attachment"
@@ -455,7 +481,7 @@ export async function readDocumentAttachment(
     text.append(selected);
     notice = result.notice;
   }
-  options.signal?.throwIfAborted();
+  checkAbort(options.signal);
   const pageCount = options.pdfRange
     ? options.pdfRange.end - options.pdfRange.start + 1
     : pages;
@@ -483,6 +509,7 @@ export async function readDocumentAttachment(
         : undefined,
       revisionText ??
         (kind === "text" &&
+        !classroom &&
         text.characterCount <= (options.maxRevisionCharacters ?? 0)
           ? text.text
           : undefined),
@@ -554,7 +581,7 @@ async function readPdfAttachment(
   const assets = `/pdfjs/${pdfjs.version}/`;
   pdfjs.GlobalWorkerOptions.workerSrc = `${assets}pdf.worker.min.mjs`;
   const data = new Uint8Array(await file.arrayBuffer());
-  options.signal?.throwIfAborted();
+  checkAbort(options.signal);
   const task = pdfjs.getDocument({
     data,
     isEvalSupported: false,
@@ -593,7 +620,7 @@ async function readPdfAttachment(
         ? "当前只导入了部分页码。请添加完整文档后再修改并导出。"
         : undefined;
     for (let i = range.start; i <= range.end; i++) {
-      options.signal?.throwIfAborted();
+      checkAbort(options.signal);
       const page = await pdf.getPage(i);
       try {
         const content = await page.getTextContent();
@@ -648,7 +675,7 @@ async function readPdfAttachment(
         page.cleanup();
       }
     }
-    options.signal?.throwIfAborted();
+    checkAbort(options.signal);
     const lowDensity =
       readableCharacters < PDF_SCAN_CHARACTERS_PER_PAGE * pageCount;
     const scanned = damagedText || (lowDensity && !allShortPagesHaveTextOnly);
@@ -664,7 +691,7 @@ async function readPdfAttachment(
         range,
         maxPages: options.supportsVision ? maxPages : 0,
       });
-      options.signal?.throwIfAborted();
+      checkAbort(options.signal);
       if (!selected || !options.supportsVision || maxPages < 1)
         throw new ScannedPdfError();
       imageRange =
@@ -746,7 +773,7 @@ async function readPdfAttachment(
       (_, index) => imageRange.start + index,
     );
     for (const i of imagePageNumbers) {
-      options.signal?.throwIfAborted();
+      checkAbort(options.signal);
       const page = await pdf.getPage(i);
       try {
         images.push(await renderPdfPage(page));

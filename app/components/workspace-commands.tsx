@@ -130,6 +130,15 @@ export default function WorkspaceCommands() {
         navigate(Path.Chat);
       },
     },
+    {
+      id: "collection",
+      title: "打开学习成果",
+      keywords: "查找 PPT 文件 错题 自测 图片 报告",
+      run: () => {
+        useCampusUI.getState().dispatch({ kind: "collection" });
+        navigate(Path.Chat);
+      },
+    },
     ...(["library", "encoder"] as const).map((kind) => ({
       id: kind,
       title: kind === "library" ? "打开本会话资料库" : "打开本地编码工具",

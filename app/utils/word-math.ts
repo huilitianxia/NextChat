@@ -1,3 +1,4 @@
+import { linearMathML } from "./mathml-text";
 import { normalizeMarkdownMath } from "./markdown-math";
 
 async function mathML(latex: string, displayMode: boolean) {
@@ -90,31 +91,9 @@ export async function readableEquation(latex: string) {
           markup,
           "application/xml",
         ).documentElement;
-        const linear = (el: Element): string => {
-          const a = Array.from(el.children, linear);
-          if (!a.length) return el.textContent || "";
-          switch (el.localName) {
-            case "mfrac":
-              return "(" + a[0] + ")/(" + a[1] + ")";
-            case "msqrt":
-              return "√(" + a.join("") + ")";
-            case "mroot":
-              return "root(" + a[0] + ", " + a[1] + ")";
-            case "msub":
-              return a[0] + "₍" + a[1] + "₎";
-            case "msup":
-              return a[0] + "^(" + a[1] + ")";
-            case "msubsup":
-              return a[0] + "₍" + a[1] + "₎^(" + a[2] + ")";
-            case "mtr":
-              return a.join(", ");
-            case "mtable":
-              return "[" + a.join("; ") + "]";
-            default:
-              return a.join("");
-          }
-        };
-        if (root.localName === "math") return "【公式线性表示】" + linear(root);
+
+        if (root.localName === "math")
+          return "【公式线性表示】" + linearMathML(root);
       }
     } catch {
       /* Invalid macro or delimiter. Keep its readable operands below. */

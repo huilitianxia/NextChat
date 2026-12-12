@@ -2,6 +2,7 @@ import { FormEvent, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Path } from "../constant";
 import { useAccessStore } from "../store";
+import { TideMark } from "./studio-symbol";
 import styles from "./auth.module.scss";
 
 export function AuthPage() {
@@ -11,6 +12,7 @@ export function AuthPage() {
     (state) => state.configReady && !state.needCode,
   );
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const submitting = useRef(false);
@@ -37,50 +39,83 @@ export function AuthPage() {
 
   return (
     <main className={styles["auth-page"]}>
-      <form className={styles["auth-card"]} onSubmit={signIn}>
-        <div className={styles["eyebrow"]}>NEXTCHAT · FRIENDS</div>
-        <div className={styles["mark"]} aria-hidden="true" />
-        <h1>为你留了一席</h1>
-        <p className={styles["intro"]}>输入访问密码，开启你的专属对话空间。</p>
-        <label htmlFor="friend-password">访问密码</label>
-        <input
-          id="friend-password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          placeholder="输入你的专属密码"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          autoFocus
-          disabled={pending}
-          required
-          maxLength={256}
-          aria-invalid={!!error}
-          aria-describedby={error ? "friend-auth-error" : undefined}
+      <div className={styles.gate}>
+        <div
+          className={styles.scene}
+          role="img"
+          aria-label="浮出书页、托起星光的小白鲸"
         />
-        {error && (
-          <p id="friend-auth-error" className={styles["error"]} role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          className={styles["submit"]}
-          type="submit"
-          disabled={pending || !password.trim()}
-        >
-          {pending ? "正在验证…" : "进入专属空间"}
-          {!pending && <span aria-hidden="true">↗</span>}
-        </button>
-        {allowAnonymous && (
+        <form className={styles["auth-card"]} onSubmit={signIn}>
+          <div className={styles.brand}>
+            <TideMark />
+            NextChat
+          </div>
+          <h1>为你留了一席</h1>
+          <p className={styles["intro"]}>用专属密码进入，继续今天的学习。</p>
+          <label htmlFor="friend-password">访问密码</label>
+          <div className={styles.password}>
+            <input
+              id="friend-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="输入你的专属密码"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              disabled={pending}
+              required
+              maxLength={256}
+              aria-invalid={!!error}
+              aria-describedby={error ? "friend-auth-error" : undefined}
+            />
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "隐藏密码" : "显示密码"}
+              aria-pressed={showPassword}
+            >
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3.1" />
+                {showPassword && <path d="m4 4 16 16" />}
+              </svg>
+            </button>
+          </div>
+          {error && (
+            <p id="friend-auth-error" className={styles["error"]} role="alert">
+              {error}
+            </p>
+          )}
           <button
-            className={styles["guest"]}
-            type="button"
-            onClick={() => navigate(Path.Chat, { replace: true })}
+            className={styles["submit"]}
+            type="submit"
+            disabled={pending || !password.trim()}
           >
-            无需密码，直接进入 →
+            {pending ? "正在验证…" : "进入专属空间"}
+            {!pending && <span aria-hidden="true">↗</span>}
           </button>
-        )}
-      </form>
+          {allowAnonymous && (
+            <button
+              className={styles["guest"]}
+              type="button"
+              onClick={() => navigate(Path.Chat, { replace: true })}
+            >
+              无需密码，直接进入 →
+            </button>
+          )}
+        </form>
+      </div>
     </main>
   );
 }

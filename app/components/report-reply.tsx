@@ -1,12 +1,17 @@
 "use client";
 
+import { LocalPicture } from "./local-picture";
 import { useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import type { DeckBinding } from "../utils/deck-schema";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 import { Markdown } from "./markdown";
+import MarkdownTable from "./markdown-table";
+import { presentationKey } from "../utils/deck-schema";
 import { normalizeMarkdownMath } from "../utils/markdown-math";
 import { printReport, reportWordBlob } from "../utils/report-export";
 import { reportUploadMap } from "../utils/report-uploads";
@@ -16,14 +21,17 @@ import type { ChatMessage } from "../store/chat";
 import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import styles from "./report-reply.module.scss";
 
+const SlidesPreview = dynamic(() => import("./slides-preview"), { ssr: false });
 export default function ReportReply({
+  draft,
+  onSave,
   report,
   messages,
   messageId,
   user,
   request,
   streaming,
-}: {
+}: DeckBinding & {
   report: ExportReport;
   messages: ChatMessage[];
   messageId: string;
@@ -34,14 +42,26 @@ export default function ReportReply({
   const preview = useRef<HTMLElement>(null);
   const [working, setWorking] = useState<"word" | "pdf" | null>(null);
   const [error, setError] = useState("");
+  const [deckOpen, setDeckOpen] = useState<boolean>();
+  // The current photo set may sit below unrelated pictures in the same chat.
+  const currentOnly =
+    !!user?.uploadImageIds?.length &&
+    /(?:本次|这一批|这次|这一轮|本轮|刚刚).{0,12}(?:图片|相片|照片|截图|题图)/.test(
+      request,
+    ) &&
+    !/(?:连同|包括|以及|加上).{0,8}(?:之前|上次|前面|历史)/.test(request);
   const wx = useWeChatDownload();
-  const images = useMemo(
-    () => reportUploadMap(messages, messageId),
-    [messages, messageId],
-  );
+  const images = useMemo(() => {
+    const visible = reportUploadMap(messages, messageId);
+    if (!currentOnly) return visible;
+    const allowed = new Set(
+      user?.uploadImageIds?.map((id) => "upload://img_" + id),
+    );
+    return new Map([...visible].filter(([key]) => allowed.has(key)));
+  }, [messages, messageId, user?.uploadImageIds, currentOnly]);
   const { body, problem } = useMemo(() => {
     let ids = (user?.uploadImageIds ?? []).map((id) => "upload://img_" + id);
-    if (/(?:全部|所有).{0,10}(?:图|照片)/.test(request)) {
+    if (!currentOnly && /(?:全部|所有).{0,10}(?:图|照片)/.test(request)) {
       const batch = messages.find((m) => m.id === messageId)?.reportUploadIds;
       ids = batch
         ? [...batch].sort((a, b) => a - b).map((n) => "upload://img_" + n)
@@ -66,9 +86,20 @@ export default function ReportReply({
       ids,
       renderedReportFigures,
     );
-  }, [report, request, user, images, messages, messageId, streaming]);
+  }, [
+    report,
+    request,
+    user,
+    images,
+    messages,
+    messageId,
+    streaming,
+    currentOnly,
+  ]);
   const printable = normalizeMarkdownMath(body);
   const complete = report.complete && !streaming;
+  const key = useMemo(() => presentationKey(body), [body]);
+  const showSlides = deckOpen ?? draft?.source === key;
   async function download(format: "word" | "pdf") {
     if (working || !complete || !preview.current) return;
     setError("");
@@ -113,11 +144,12 @@ export default function ReportReply({
           remarkPlugins={[remarkMath, remarkGfm]}
           rehypePlugins={[rehypeKatex]}
           components={{
+            table: complete ? MarkdownTable : undefined,
             img: ({ src, alt }) => {
               const url = images.get(src ?? "");
               return url ? (
                 <span className={styles.figure}>
-                  <img src={url} alt={alt || "上传图片"} />
+                  <LocalPicture src={url} alt={alt || "上传图片"} />
                   {alt && <span>{alt}</span>}
                 </span>
               ) : (
@@ -150,6 +182,18 @@ export default function ReportReply({
           >
             导出 PDF (.pdf)
           </button>
+          <button
+            type="button"
+            disabled={!!problem}
+            aria-expanded={showSlides}
+            onClick={() => setDeckOpen(!showSlides)}
+          >
+            {showSlides
+              ? "收起答辩 PPT"
+              : draft?.source === key
+              ? "查看答辩 PPT"
+              : "排成答辩 PPT"}
+          </button>
           {working && (
             <span role="status">
               {working === "pdf"
@@ -158,6 +202,18 @@ export default function ReportReply({
             </span>
           )}
         </div>
+      )}
+      {complete && body.trim() && !problem && showSlides && (
+        <SlidesPreview
+          key={key}
+          content={body}
+          title={report.title}
+          uploads={images}
+          convert
+          draft={draft}
+          onSave={onSave}
+          onClose={() => setDeckOpen(false)}
+        />
       )}
       {error && <p role="alert">{error}</p>}
       {wx.show && (

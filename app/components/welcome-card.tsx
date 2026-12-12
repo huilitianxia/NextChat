@@ -1,9 +1,11 @@
 import { studyPrompt } from "../utils/study-prompt";
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
+import { studyExamples } from "../config/study-examples";
 import { useAccessStore } from "../store";
 import styles from "./welcome-card.module.scss";
 import clsx from "clsx";
 import { WorkflowGrid } from "./workflow-grid";
+import { HOME_ACTIONS, StudioSymbol, type HomeAction } from "./studio-symbol";
 import { WorkspaceQuote } from "./workspace-quote";
 import type { Major } from "../config/user-profiles";
 
@@ -50,9 +52,18 @@ function studentTasks(major?: Major) {
 }
 
 function InspirationIcon(props: {
-  kind: (typeof INSPIRATIONS)[number]["kind"];
+  kind: (typeof INSPIRATIONS)[number]["kind"] | "cards" | "wave" | "slides";
 }) {
   const paths = {
+    slides: <path d="M3 4h18M5 4v12h14V4M12 16v5m-4 0h8M8 12V9m4 3V7m4 5v-2" />,
+    cards: (
+      <>
+        <path d="M6 7V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2" />
+        <rect x="3" y="7" width="13" height="14" rx="2" />
+        <path d="m6.5 14 2 2 4-4" />
+      </>
+    ),
+    wave: <path d="M3 5v15h18M4 12c3 0 3-7 6-7s3 12 6 12 3-7 5-7" />,
     code: (
       <>
         <path d="m7 8-4 4 4 4m10-8 4 4-4 4M14 5l-4 14" />
@@ -99,10 +110,12 @@ function InspirationIcon(props: {
 
 export function WelcomeCard(props: {
   compact?: boolean;
+  onAction?: (action: HomeAction) => void;
   children?: ReactNode;
   onPromptSelect?: (prompt: string) => void;
   onWorkflowSelect?: (id: string, prompt: string, image?: string) => void;
 }) {
+  const [example, setExample] = useState(false);
   const profile = useAccessStore((state) => state.friendProfile);
   return (
     <div className={clsx(styles.welcome, { [styles.compact]: props.compact })}>
@@ -124,7 +137,9 @@ export function WelcomeCard(props: {
             </svg>
             {profile?.badge || "好友专属空间"}
           </span>
-          <h1>你好 {profile?.name || "朋友"}</h1>
+          <h1 aria-label={"你好 " + (profile?.name || "朋友")}>
+            你好，<span>{profile?.name || "朋友"}</span>
+          </h1>
           <p className={styles.greeting}>
             {profile?.greeting || "很高兴见到你。有什么想法，我们一起聊聊。"}
           </p>
@@ -132,11 +147,58 @@ export function WelcomeCard(props: {
         <div aria-hidden="true" className={styles.artwork} />
         {props.children}
       </section>
+      {props.onAction && (
+        <section className={styles.launch} aria-label="学习与创作">
+          {HOME_ACTIONS.map(({ id, name, detail }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => props.onAction?.(id)}
+              aria-label={name}
+              title={detail}
+            >
+              <StudioSymbol kind={id} />
+              <span>
+                <strong>{name}</strong>
+                <small>{detail}</small>
+              </span>
+            </button>
+          ))}
+        </section>
+      )}
       {props.onPromptSelect && (
         <section className={styles.inspirations} aria-label="灵感起点">
-          {studentTasks(profile?.major).map((item) => (
+          <div className={styles.ideaHeader}>
+            <h2>{example ? "自带题目的示例" : "试试这样问"}</h2>
+            {props.onAction && (
+              <button
+                type="button"
+                aria-pressed={example}
+                onClick={() => setExample((v) => !v)}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M20 5v5h-5M4 19v-5h5M4.7 9A8 8 0 0 1 20 10M4 14a8 8 0 0 0 15.3 1" />
+                </svg>
+                {example ? "常用任务" : "体验示例"}
+              </button>
+            )}
+          </div>
+          {(example
+            ? studyExamples(profile?.major)
+            : studentTasks(profile?.major)
+          ).map((item) => (
             <button
-              key={item.kind}
+              key={item.title}
               type="button"
               className={styles.inspiration}
               onClick={() => props.onPromptSelect?.(item.prompt)}

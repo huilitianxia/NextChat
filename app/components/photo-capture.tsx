@@ -1,7 +1,10 @@
 "use client";
 
+import { LocalPicture } from "./local-picture";
 import { useEffect, useRef, useState } from "react";
 import { prepareImageAttachment } from "../utils/image-attachment";
+import PhotoAdjuster from "./photo-adjuster";
+import { PHOTO_PURPOSES, movePhoto } from "../utils/photo-adjust";
 import { CampusDialog } from "./campus-dialog";
 import styles from "./mobile-chat.module.scss";
 
@@ -82,12 +85,19 @@ export default function PhotoCapture({
 }: {
   limit: number;
   onClose: () => void;
-  onConfirm: (files: File[], preparedImages: ReadonlyMap<File, string>) => void;
+  onConfirm: (
+    files: File[],
+    preparedImages: ReadonlyMap<File, string>,
+    prompt?: string,
+  ) => void;
 }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [selected, select] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [adjustment, setAdjustment] = useState<"crop" | "privacy" | null>(null);
+  const [purpose, setPurpose] =
+    useState<keyof typeof PHOTO_PURPOSES>("只加图片");
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const operation = useRef<AbortController>();
@@ -170,6 +180,12 @@ export default function PhotoCapture({
     }
   }
 
+  function move(change: -1 | 1) {
+    if (!photo || busy || !photos[selected + change]) return;
+    setPhotos(movePhoto(photos, selected, change));
+    select(selected + change);
+  }
+
   function imageInput(ref: typeof camera, capture?: "environment") {
     return (
       <input
@@ -213,7 +229,7 @@ export default function PhotoCapture({
       </div>
       {photo && (
         <>
-          <img
+          <LocalPicture
             className={styles.photoPreview}
             src={photo.edited?.url ?? photo.preview}
             alt={"第 " + (selected + 1) + " 张题图预览"}
@@ -252,6 +268,61 @@ export default function PhotoCapture({
               移除此图
             </button>
           </div>
+          <div className={styles.photoToolbar}>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setAdjustment("crop")}
+            >
+              手动裁剪
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setAdjustment("privacy")}
+            >
+              隐私遮挡
+            </button>
+            {photos.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="当前图片前移"
+                  disabled={busy || !selected}
+                  onClick={() => move(-1)}
+                >
+                  前移
+                </button>
+                <button
+                  type="button"
+                  aria-label="当前图片后移"
+                  disabled={busy || selected === photos.length - 1}
+                  onClick={() => move(1)}
+                >
+                  后移
+                </button>
+              </>
+            )}
+          </div>
+          {adjustment && (
+            <PhotoAdjuster
+              src={photo.edited?.url ?? photo.preview}
+              crop={adjustment === "crop"}
+              onClose={() => setAdjustment(null)}
+              onApply={(file, preview) => {
+                release(photo);
+                setPhotos(
+                  photos.map((item, index) =>
+                    index === selected
+                      ? { file, preview, rotation: 0, crop: "none" }
+                      : item,
+                  ),
+                );
+                setError("");
+                setAdjustment(null);
+              }}
+            />
+          )}
           {photos.length > 1 && (
             <div className={styles.photoThumbnails} aria-label="选择预览图片">
               {photos.map((item, index) => (
@@ -263,7 +334,7 @@ export default function PhotoCapture({
                   aria-label={"第 " + (index + 1) + " 张图片"}
                   onClick={() => select(index)}
                 >
-                  <img src={item.edited?.url ?? item.preview} alt="" />
+                  <LocalPicture src={item.edited?.url ?? item.preview} alt="" />
                 </button>
               ))}
             </div>
@@ -277,6 +348,24 @@ export default function PhotoCapture({
         </p>
       )}
       <div className={styles.photoToolbar}>
+        {photos.length > 0 && (
+          <label>
+            用途
+            <select
+              value={purpose}
+              disabled={busy}
+              onChange={(event) =>
+                setPurpose(event.target.value as keyof typeof PHOTO_PURPOSES)
+              }
+            >
+              {Object.keys(PHOTO_PURPOSES).map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           type="button"
           className={styles.photoConfirm}
@@ -290,6 +379,7 @@ export default function PhotoCapture({
             onConfirm(
               photos.map((item) => item.edited?.file ?? item.file),
               preparedImages,
+              PHOTO_PURPOSES[purpose],
             );
           }}
         >

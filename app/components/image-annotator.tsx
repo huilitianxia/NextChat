@@ -1,7 +1,15 @@
 "use client";
+import { checkAbort } from "../utils/check-abort";
 import { useEffect, useRef, useState } from "react";
 import { CampusDialog } from "./campus-dialog";
+import { readArtResult, verifyArt } from "../utils/image-workspace";
+import { currentIdentity } from "../utils/identity-storage";
+import {
+  startSessionRequest,
+  type SessionRequest,
+} from "../utils/request-usage";
 import { getHeaders } from "../client/api";
+import { hideCredentials, privacyReview } from "../utils/local-privacy";
 import { assertSafePrompt } from "../utils/security-guard";
 import type { ImageRevision } from "../utils/campus-types";
 import styles from "./campus.module.scss";
@@ -17,23 +25,53 @@ const blobFrom = (
       quality,
     ),
   );
+type Point = { x: number; y: number };
+type Stroke = { brush: number; points: Point[] };
+function segment(
+  ctx: CanvasRenderingContext2D,
+  brush: number,
+  point: Point,
+  last?: Point,
+) {
+  ctx.strokeStyle = "rgba(31,171,147,.65)";
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = brush;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  if (last) {
+    ctx.moveTo(last.x, last.y);
+    ctx.lineTo(point.x, point.y);
+    ctx.stroke();
+  } else {
+    ctx.arc(point.x, point.y, brush / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
 export default function ImageAnnotator({
+  sessionId,
   src,
+  seed = "",
+  onChat,
   onClose,
   onComplete,
 }: {
+  sessionId: string;
   src: string;
+  seed?: string;
+  onChat?: () => void;
   onClose: () => void;
   onComplete: (revision: ImageRevision) => void;
 }) {
   const base = useRef<HTMLCanvasElement>(null),
     overlay = useRef<HTMLCanvasElement>(null),
-    drawing = useRef(false),
-    points = useRef<{ x: number; y: number } | null>(null),
-    history = useRef<ImageData[]>([]),
+    pointer = useRef<number | null>(null),
+    strokes = useRef<Stroke[]>([]),
+    history = useRef<Stroke[][]>([]),
     abort = useRef<AbortController>();
+  const [owner] = useState(currentIdentity);
   const [brush, setBrush] = useState(35),
-    [prompt, setPrompt] = useState(""),
+    [prompt, setPrompt] = useState(seed),
     [busy, setBusy] = useState(false),
     [ready, setReady] = useState(false),
     [painted, setPainted] = useState(false),
@@ -42,6 +80,9 @@ export default function ImageAnnotator({
     let active = true;
     let frame = 0;
     setReady(false);
+    strokes.current = [];
+    history.current = [];
+    setPainted(false);
     const image = new Image();
     image.onload = () => {
       if (!active || !base.current || !overlay.current) return;
@@ -72,37 +113,57 @@ export default function ImageAnnotator({
       abort.current?.abort();
     };
   }, [src]);
+  // Persist only vector paths. Eight snapshots of a 1536px square canvas can cost 72 MiB.
+  function remember() {
+    history.current.push(strokes.current.slice());
+    if (history.current.length > 40) history.current.shift();
+  }
+  function redraw(list: Stroke[]) {
+    const canvas = overlay.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d")!;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    list.forEach((stroke) =>
+      stroke.points.forEach((p, i) =>
+        segment(ctx, stroke.brush, p, stroke.points[i - 1]),
+      ),
+    );
+    strokes.current = list;
+    setPainted(list.length > 0);
+  }
   function draw(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (!drawing.current || busy) return;
+    if (pointer.current !== event.pointerId || busy) return;
     const canvas = overlay.current!,
-      rect = canvas.getBoundingClientRect(),
-      x = ((event.clientX - rect.left) * canvas.width) / rect.width,
-      y = ((event.clientY - rect.top) * canvas.height) / rect.height,
-      ctx = canvas.getContext("2d")!;
-    ctx.strokeStyle = "rgba(31,171,147,.65)";
-    ctx.fillStyle = ctx.strokeStyle;
-    ctx.lineWidth = brush;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    if (points.current) {
-      ctx.moveTo(points.current.x, points.current.y);
-      ctx.lineTo(x, y);
-      ctx.stroke();
-    } else {
-      ctx.arc(x, y, brush / 2, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-    points.current = { x, y };
+      rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const point = {
+      x: ((event.clientX - rect.left) * canvas.width) / rect.width,
+      y: ((event.clientY - rect.top) * canvas.height) / rect.height,
+    };
+    const stroke = strokes.current.at(-1)!;
+    const last = stroke.points.at(-1);
+    if (last && Math.hypot(last.x - point.x, last.y - point.y) < 0.7) return;
+    segment(canvas.getContext("2d")!, stroke.brush, point, last);
+    stroke.points.push(point);
     setPainted(true);
   }
+  function release(e: React.PointerEvent<HTMLCanvasElement>) {
+    if (pointer.current === e.pointerId) pointer.current = null;
+  }
   async function submit() {
-    if (!ready || busy) return;
+    if (!ready || busy || abort.current || owner !== currentIdentity()) return;
+    let ticket: SessionRequest | undefined;
     const controller = new AbortController();
     abort.current = controller;
     setBusy(true);
     setError("");
     try {
+      const safe = hideCredentials(prompt);
+      if (safe !== prompt) {
+        setPrompt(safe);
+        setError(privacyReview);
+        return;
+      }
       assertSafePrompt(prompt);
       if (!prompt.trim()) throw new Error("请先填写修改要求。");
       const original = base.current!,
@@ -143,56 +204,25 @@ export default function ImageAnnotator({
       form.set("prompt", prompt);
       const headers = new Headers(getHeaders());
       headers.delete("Content-Type");
+      checkAbort(controller.signal);
+      if (currentIdentity() !== owner) return;
+      ticket = startSessionRequest(owner, sessionId);
+      ticket.sent();
       const response = await fetch("/api/image-edit", {
         method: "POST",
         headers,
         body: form,
         signal: controller.signal,
       });
-      if (!response.ok)
-        throw new Error((await response.json()).error || "图像修改失败");
-      const reader = response.body?.getReader();
-      if (!reader) throw new Error("没有收到图像结果");
-      const decoder = new TextDecoder();
-      let buffer = "",
-        result: ImageRevision | null = null;
-      try {
-        while (true) {
-          const { value, done } = await reader.read();
-          buffer += decoder.decode(value, { stream: !done });
-          let split: number;
-          while ((split = buffer.indexOf("\n")) >= 0) {
-            const line = buffer.slice(0, split);
-            buffer = buffer.slice(split + 1);
-            if (!line.trim()) continue;
-            const event = JSON.parse(line);
-            if (event.type === "error") throw new Error(event.error);
-            if (
-              event.type === "result" &&
-              typeof event.image === "string" &&
-              event.image.startsWith("data:image/")
-            )
-              result = {
-                before: src,
-                after: event.image,
-                model: event.model,
-                prompt,
-              };
-          }
-          if (done) break;
-        }
-      } finally {
-        reader.releaseLock();
-      }
-      if (!result) throw new Error("图像服务没有返回完成结果，请重试。");
-      const decoded = new Image();
-      decoded.src = result.after;
-      try {
-        await decoded.decode();
-      } catch {
-        throw new Error("图像服务返回的图片无法读取，请重试。");
-      }
-      controller.signal.throwIfAborted();
+      const result = await readArtResult(
+        response,
+        prompt,
+        src,
+        controller.signal,
+      );
+      await verifyArt(result.after);
+      checkAbort(controller.signal);
+      if (currentIdentity() !== owner) return;
       onComplete(result);
       onClose();
     } catch (e) {
@@ -200,16 +230,18 @@ export default function ImageAnnotator({
         controller.signal.aborted ? "图片修改已停止。" : (e as Error).message,
       );
     } finally {
+      ticket?.release();
+      abort.current = undefined;
       setBusy(false);
     }
   }
   return (
     <CampusDialog title="图片精修模式 · Image-2.6" onClose={onClose}>
       <p className={styles.muted}>
-        涂抹需要修改的区域；留空则调整整张图。原图会保留在对话中。
+        涂抹需要修改的区域，留空则调整整张图。提交后会调用图片模型并消耗额度。
       </p>
       <label className={styles.field}>
-        画笔大小：{brush}
+        画笔大小 {brush}
         <input
           type="range"
           min="6"
@@ -221,30 +253,24 @@ export default function ImageAnnotator({
       </label>
       <div className={styles.toolbar}>
         <button
-          disabled={busy}
+          disabled={busy || !ready}
           onClick={() => {
-            const prior = history.current.pop();
-            if (prior) {
-              overlay.current!.getContext("2d")!.putImageData(prior, 0, 0);
-              setPainted(prior.data.some((v, i) => i % 4 === 3 && v > 0));
-            }
+            const previous = history.current.pop();
+            if (previous) redraw(previous);
           }}
         >
           撤销
         </button>
         <button
-          disabled={busy}
+          disabled={busy || !ready || !painted}
           onClick={() => {
-            const c = overlay.current!;
-            history.current.push(
-              c.getContext("2d")!.getImageData(0, 0, c.width, c.height),
-            );
-            c.getContext("2d")!.clearRect(0, 0, c.width, c.height);
-            setPainted(false);
+            remember();
+            redraw([]);
           }}
         >
           重置
         </button>
+        <small>{painted ? "已选中涂抹区域" : "将修改整张图"}</small>
       </div>
       <div
         className={styles.canvas}
@@ -255,35 +281,39 @@ export default function ImageAnnotator({
           ref={overlay}
           aria-label="图片修改区域画布"
           onPointerDown={(e) => {
-            if (!ready || busy) return;
-            const c = overlay.current!;
-            history.current.push(
-              c.getContext("2d")!.getImageData(0, 0, c.width, c.height),
-            );
-            if (history.current.length > 8) history.current.shift();
-            drawing.current = true;
-            points.current = null;
+            if (!ready || busy || pointer.current !== null || e.button !== 0)
+              return;
+            remember();
+            pointer.current = e.pointerId;
+            strokes.current.push({ brush, points: [] });
             e.currentTarget.setPointerCapture(e.pointerId);
             draw(e);
           }}
           onPointerMove={draw}
-          onPointerUp={() => {
-            drawing.current = false;
-            points.current = null;
-          }}
-          onPointerCancel={() => {
-            drawing.current = false;
-            points.current = null;
-          }}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
         />
       </div>
       <div className={styles.toolbar}>
-        {["改黄昏暮光", "替换中式立面", "丰富植被配景"].map((text) => (
+        {[
+          "清理杂乱背景",
+          "校正光线和透视",
+          "转成课件插画",
+          "改黄昏暮光",
+          "替换中式立面",
+          "丰富植被配景",
+        ].map((text) => (
           <button
             disabled={busy}
             key={text}
             onClick={() =>
-              setPrompt(`${text}，保留原有构图、建筑体量与未涂抹区域。`)
+              setPrompt((draft) =>
+                [draft.trim(), text + "，保留主体、关键文字和未涂抹区域。"]
+                  .filter(Boolean)
+                  .join("\n")
+                  .slice(0, 8000),
+              )
             }
           >
             {text}
@@ -303,6 +333,11 @@ export default function ImageAnnotator({
         <button disabled={busy || !ready || !prompt.trim()} onClick={submit}>
           图像微调 (Image-2.6)
         </button>
+        {!!onChat && !busy && (
+          <button type="button" onClick={onChat}>
+            按原话发给对话模型
+          </button>
+        )}
         {busy && <button onClick={() => abort.current?.abort()}>停止</button>}
       </div>
       {busy && <p role="status">正在生成修改图，请稍候…</p>}

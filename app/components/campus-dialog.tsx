@@ -7,11 +7,13 @@ export function CampusDialog({
   children,
   onClose,
   sheet = false,
+  wide = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   sheet?: boolean;
+  wide?: boolean;
 }) {
   const [mounted, setMounted] = useState(false),
     ref = useRef<HTMLDivElement>(null),
@@ -78,7 +80,7 @@ export function CampusDialog({
     >
       <div
         ref={ref}
-        className={styles.dialog}
+        className={wide ? styles.dialog + " " + styles.wide : styles.dialog}
         data-campus-dialog
         role="dialog"
         aria-modal="true"

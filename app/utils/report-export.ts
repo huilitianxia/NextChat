@@ -1,7 +1,7 @@
 import type { WordPicture } from "./doc-io";
 import { CACHE_URL_PREFIX } from "../constant";
 
-async function loadPicture(
+export async function loadPicture(
   reference: string,
   images: ReadonlyMap<string, string>,
 ): Promise<WordPicture> {

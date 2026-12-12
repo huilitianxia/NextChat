@@ -6,7 +6,7 @@ require("../polyfill");
 import { useEffect, useState } from "react";
 import styles from "./home.module.scss";
 
-import BotIcon from "../icons/nextchat-bot.svg";
+import BotIcon from "./tide-mark";
 import LoadingIcon from "../icons/three-dots.svg";
 
 import { useMobileScreen } from "../utils";

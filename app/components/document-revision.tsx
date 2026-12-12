@@ -1,4 +1,5 @@
 "use client";
+import { hideCredentials, privacyReview } from "../utils/local-privacy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getClientApi } from "../client/api";
 import { useChatStore } from "../store";
@@ -162,6 +163,16 @@ export default function DocumentRevision({
       sourceError
     )
       return;
+    const safe = hideCredentials(instruction);
+    if (safe !== instruction) {
+      setInstruction(safe);
+      setError(privacyReview);
+      return;
+    }
+    if (hideCredentials(source) !== source) {
+      setError("修订原文可能含有密钥，请在本机移除后重试。");
+      return;
+    }
     const request = ++generation.current;
     if (!current(request)) return;
     const session = useChatStore.getState().currentSession();

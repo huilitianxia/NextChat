@@ -1,3 +1,5 @@
+import { cleanQuizRecords } from "./quiz-progress";
+import { readDraft } from "./deck-schema";
 import { KnowledgeNote, validateNote } from "./knowledge-vault";
 import { PromptMacro, validateMacros } from "./slash-commands";
 import { specialistId } from "../config/workflow-specialists";
@@ -122,10 +124,11 @@ function portableMessage(m: any) {
     m.imageRevision &&
     ["before", "after"].every(
       (key) =>
-        typeof m.imageRevision[key] === "string" &&
-        /^(?:data:image\/(?:png|jpeg|webp);base64,|https?:\/\/)/i.test(
-          m.imageRevision[key],
-        ),
+        (key === "before" && m.imageRevision.before === "") ||
+        (typeof m.imageRevision[key] === "string" &&
+          /^(?:data:image\/(?:png|jpeg|webp);base64,|https?:\/\/)/i.test(
+            m.imageRevision[key],
+          )),
     )
   )
     message.imageRevision = {
@@ -134,6 +137,10 @@ function portableMessage(m: any) {
       prompt: String(m.imageRevision.prompt || ""),
       model: String(m.imageRevision.model || ""),
     };
+  const progress = cleanQuizRecords(m.quizRecords);
+  if (progress && m.role === "assistant") message.quizRecords = progress;
+  const deck = readDraft(m.presentationDraft);
+  if (deck && m.role === "assistant") message.presentationDraft = deck;
   return message;
 }
 export function validateStudyPayload(value: any): StudyPayload {

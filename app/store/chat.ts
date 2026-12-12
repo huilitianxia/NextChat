@@ -51,6 +51,8 @@ import {
   characterPrefix,
 } from "../utils/attachment-policy";
 import { ENGINEERING_PLOT_PROMPT } from "../utils/engineering-prompt";
+import { interactiveQuizGuide } from "../utils/study-prompt";
+import { DECK_GUIDANCE, wantsDeck } from "../utils/studio-intent";
 import { REPORT_PROMPT } from "../utils/report-protocol";
 import {
   currentIdentity,
@@ -98,6 +100,8 @@ export type ChatMessage = RequestMessage & {
   webSources?: WebSource[];
   searchNotice?: string;
   imageRevision?: ImageRevision;
+  quizRecords?: import("../utils/quiz-progress").QuizRecords;
+  presentationDraft?: import("../utils/deck-schema").PresentationDraft;
   date: string;
   streaming?: boolean;
   isError?: boolean;
@@ -509,9 +513,19 @@ export const useChatStore = createPersistStore(
         // get recent messages
         const systemSupplement =
           !isMcpResponse && !isDalle3(modelConfig.model)
-            ? [pythonSimulation ? "" : ENGINEERING_PLOT_PROMPT, REPORT_PROMPT]
-                .filter(Boolean)
-                .join("\n")
+            ? !pythonSimulation && wantsDeck(content)
+              ? DECK_GUIDANCE
+              : [
+                  pythonSimulation ? "" : ENGINEERING_PLOT_PROMPT,
+                  REPORT_PROMPT,
+                  interactiveQuizGuide(content),
+                  content.includes("[附件：") &&
+                  /^\[第 \d+ (?:页|张幻灯片)\]\r?$/m.test(content)
+                    ? "讨论课件时，关键结论后用第 N 页注明所依据的实际页码，多份资料还要注明文件名。仅采用本次可见的原始分页标记。未找到依据时直说，推断与原文分开。"
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join("\n")
             : "";
         const forRetry = (messages: ChatMessage[]) =>
           replaceIds

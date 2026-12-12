@@ -27,7 +27,9 @@ const studentIntake =
   args[2] === "--student-intake" ? require("./smoke-student-intake.cjs") : null;
 const imageReport =
   args[2] === "--image-report" ? require("./smoke-image-report.cjs") : null;
-if (studentTools || studentIntake || imageReport) args.pop();
+const studio =
+  args[2] === "--studio" ? require("./smoke-campus-studio.cjs") : null;
+if (studentTools || studentIntake || imageReport || studio) args.pop();
 if (args.length !== 2)
   throw new Error("Specify the standalone server.js and an output directory");
 const entry = path.resolve(args[0]);
@@ -205,6 +207,16 @@ async function main() {
   const intakeMessages = [];
   let browser, server;
   const upstream = http.createServer(async (req, res) => {
+    if (studio && /\/images\/(?:generations|edits)$/.test(req.url)) {
+      try {
+        await studio.image(req, res);
+      } catch (err) {
+        console.error(err);
+        res.statusCode = 400;
+        res.end("{}");
+      }
+      return;
+    }
     // Decode across chunk boundaries so a split Chinese character stays intact.
     req.setEncoding("utf8");
     let raw = "";
@@ -231,7 +243,9 @@ async function main() {
       unmatched: [{ page: 1, before: "此处原文没有这句话", after: "十点" }],
       "word-revision": [{ before: "已经传入", after: "已经校对" }],
     };
-    const reply = imageReport
+    const reply = studio
+      ? studio.reply(body)
+      : imageReport
       ? imageReport.forRequest(body)
       : studentTools
       ? studentTools.forRequest(body)
@@ -364,7 +378,7 @@ async function main() {
         : r.abort();
     });
     const pdf =
-      studentIntake || studentTools || imageReport
+      studentIntake || studentTools || imageReport || studio
         ? undefined
         : await createInput(ctx);
     const originals = pdf ? await parsePdf(pdf) : [];
@@ -399,6 +413,20 @@ async function main() {
       await (await chooser).setFiles(attachment);
     };
     const button = (name) => page.getByRole("button", { name, exact: true });
+    if (studio) {
+      await studio.exercise({
+        page,
+        ctx,
+        composer,
+        upload,
+        button,
+        download,
+        file,
+        parsePdf,
+        enableMobileWeChat: () => enableMobileWeChat(page, ctx, base),
+      });
+      return;
+    }
     if (imageReport) {
       await imageReport.exercise({
         page,

@@ -1,49 +1,77 @@
 .auth-page {
   width: 100%;
   height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 32px 20px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(20px, 5vw, 72px);
   box-sizing: border-box;
-  overflow-y: auto;
-  background: radial-gradient(
-    ellipse at 20% 20%,
-    var(--second),
-    transparent 65%
-  );
+  background: radial-gradient(ellipse at 6% 25%, var(--second), transparent 62%),
+    var(--surface-soft);
+}
+.gate {
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(345px, 1fr);
+  align-items: stretch;
+  isolation: isolate;
+  width: min(100%, 1030px);
+  background: var(--surface-raised);
+  border: var(--border-in-light);
+  border-radius: 32px;
+  overflow: hidden;
+  box-shadow:
+    0 25px 80px #172d3321,
+    0 2px 6px #19352a05;
+}
+.scene {
+  background: var(--second) url("/tidal-library.webp") 50% 52% / cover no-repeat;
+  min-height: clamp(400px, 60vh, 612px);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    700 19px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: -0.65px;
+  svg {
+    color: var(--primary);
+    width: 27px;
+    height: 27px;
+  }
 }
 .auth-card {
-  width: min(100%, 420px);
-  padding: clamp(26px, 5vw, 48px);
   box-sizing: border-box;
-  border: var(--border-in-light);
-  border-radius: 28px;
-  background: color-mix(in srgb, var(--white) 80%, transparent);
-  box-shadow: 0 24px 80px #0000000a;
-  backdrop-filter: blur(24px);
-  text-align: center;
+  padding: clamp(30px, 4.5vw, 62px);
+  align-self: center;
+  text-align: left;
   h1 {
-    font-size: 28px;
-    font-weight: 600;
-    letter-spacing: -0.8px;
-    margin: 22px 0 12px;
+    font-size: clamp(28px, 2.6vw, 35px);
+    letter-spacing: -0.035em;
+    line-height: 1.28;
+    margin: 42px 0 8px;
+    font-weight: 680;
   }
   label {
     display: block;
-    text-align: left;
-    margin: 32px 0 10px;
-    font-size: 13px;
+    margin: 32px 0 9px;
+    font-size: 14px;
     font-weight: 600;
   }
   input {
+    box-sizing: border-box;
     width: 100%;
     max-width: none;
-    height: 52px;
-    padding: 0 16px;
-    box-sizing: border-box;
+    height: 54px;
+    padding: 0 52px 0 16px;
     border: var(--border-in-light);
-    border-radius: 14px;
-    background: var(--white);
+    border-radius: 15px;
+    background: var(--surface-soft);
     color: var(--black);
     font-size: 16px;
     text-align: left;
@@ -51,80 +79,193 @@
   input:focus-visible,
   button:focus-visible {
     outline: 2px solid var(--primary);
-    outline-offset: 3px;
+    outline-offset: 2px;
+  }
+  button {
+    font-family: inherit;
   }
 }
-.eyebrow {
-  font-size: 10px;
-  letter-spacing: 2.6px;
-  opacity: 0.65;
-}
-.mark {
-  width: 128px;
-  height: 94px;
-  margin: 24px auto 0;
-  background: url("/study-desk.webp") center / contain no-repeat;
+.password {
+  position: relative;
+  button {
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+  }
+  button[aria-pressed="true"] {
+    color: var(--primary);
+  }
 }
 .intro {
   font-size: 14px;
-  line-height: 1.9;
-  opacity: 0.7;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin: 0;
 }
-.submit {
+.submit,
+.guest {
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  margin-top: 18px;
-  min-height: 50px;
+  gap: 10px;
+  margin-top: 16px;
+  min-height: 52px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 15px;
   background: var(--primary);
   color: var(--on-primary, #fff);
-  font: inherit;
-  font-size: 14px;
+  font-size: 16px;
+  font-weight: 600;
   cursor: pointer;
   transition:
-    transform 0.18s ease,
-    opacity 0.18s ease;
-  &:hover:not(:disabled) {
-    transform: translateY(-1px);
+    transform 0.2s,
+    opacity 0.2s;
+  span {
+    font-size: 20px;
+    font-weight: 400;
   }
   &:disabled {
-    opacity: 0.55;
-    cursor: wait;
+    opacity: 0.62;
+    cursor: default;
   }
+  &:not(:disabled):active {
+    transform: scale(0.98);
+  }
+}
+.guest {
+  background: transparent;
+  color: var(--primary);
+  margin-top: 4px;
+  font-size: 14px;
 }
 .error {
   color: var(--error-color);
-  text-align: left;
   font-size: 13px;
-  line-height: 1.7;
+  line-height: 1.6;
+  margin: 10px 0 0;
 }
-.guest {
-  border: 0;
-  background: none;
-  padding: 18px 0 0;
-  font-size: 12px;
-  color: var(--primary);
-  cursor: pointer;
-}
-@media (max-height: 540px) {
+@media (max-width: 800px) {
   .auth-page {
-    padding-block: 12px;
+    padding: 24px 20px;
+    background: var(--surface-soft);
+  }
+  .gate {
+    display: block;
+    max-width: 450px;
+    border-radius: 26px;
+  }
+  .scene {
+    min-height: 0;
+    height: clamp(160px, 33dvh, 295px);
+    background-position: 50% 53%;
   }
   .auth-card {
-    padding: 20px;
+    padding: 26px 30px 34px;
     h1 {
-      font-size: 22px;
-      margin: 10px 0;
+      margin-top: 18px;
+      font-size: 27px;
     }
     label {
-      margin-top: 12px;
+      margin-top: 22px;
     }
   }
-  .mark {
+  .brand {
+    font-size: 17px;
+    svg {
+      height: 24px;
+      width: 24px;
+    }
+  }
+}
+@media (max-width: 500px) {
+  .auth-page {
+    padding: 0;
+    background: var(--surface-raised);
+  }
+  .gate {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    max-width: none;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .scene {
+    height: clamp(188px, 38dvh, 74vw);
+  }
+  .auth-card {
+    position: relative;
+    margin-top: -23px;
+    background: var(--surface-raised);
+    border-radius: 26px 26px 0 0;
+    padding: 28px 7.5vw calc(24px + env(safe-area-inset-bottom));
+    h1 {
+      font-size: 29px;
+      margin-top: 24px;
+    }
+    label {
+      margin-top: 27px;
+    }
+  }
+}
+@media (max-height: 680px) {
+  .auth-card {
+    padding-block: 18px;
+    h1 {
+      margin-top: 10px;
+      font-size: 24px;
+    }
+    label {
+      margin-top: 15px;
+    }
+  }
+  .scene {
+    min-height: 280px;
+  }
+}
+@media (max-width: 800px) and (max-height: 680px) {
+  .scene {
+    height: 34dvh;
+    min-height: 152px;
+    background-position: 50% 49%;
+  }
+}
+@media (max-height: 495px) {
+  .scene {
     display: none;
+  }
+  .gate {
+    display: block;
+    max-width: 600px;
+  }
+  .auth-card {
+    margin: 0;
+    padding-block: 15px;
+    .brand {
+      display: none;
+    }
+    h1 {
+      margin: 0 0 6px;
+    }
+    label {
+      margin-top: 10px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .submit,
+  .guest {
+    transition: none;
   }
 }

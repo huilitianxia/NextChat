@@ -317,6 +317,7 @@
 }
 
 .photoToolbar {
+  font-size: 14px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -342,7 +343,16 @@
     align-items: center;
     gap: 5px;
   }
+  button:not(.photoConfirm) {
+    flex: 1 0 auto;
+  }
+  select {
+    min-width: 0;
+    padding-inline: 6px;
+  }
   .photoConfirm {
+    flex: 1 0 auto;
+    font-weight: 600;
     color: var(--on-primary);
     background: var(--primary);
   }
@@ -350,7 +360,7 @@
 .photoPreview {
   display: block;
   width: 100%;
-  max-height: 42dvh;
+  max-height: min(36dvh, 370px);
   object-fit: contain;
   background: var(--surface-soft);
   border-radius: 12px;
@@ -452,4 +462,32 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow-lift);
   font-size: 11px;
+}
+
+.coreActions {
+  gap: clamp(3px, 1vw, 9px);
+  padding-bottom: 4px;
+  button {
+    border-color: transparent;
+    border-radius: 14px;
+    background: var(--surface-soft);
+  }
+  button:first-child {
+    color: var(--primary);
+  }
+  .moreTools {
+    border-radius: 50%;
+  }
+  button[aria-expanded="true"] {
+    background: var(--second);
+  }
+}
+.sheetGrid button {
+  border-radius: 15px;
+  min-height: 54px;
+}
+@container conversation (max-width:359px) {
+  .coreActions button {
+    padding-inline: 4px;
+  }
 }

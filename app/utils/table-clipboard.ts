@@ -1,3 +1,4 @@
+import { linearMathML } from "./mathml-text";
 import { escapeHtml } from "./client-runtime";
 
 // Rebuild from text rather than copying the page's scripts, links, UI or attributes.
@@ -7,6 +8,10 @@ export function tableClipboard(table: HTMLTableElement) {
     const values: string[] = [];
     const cells = Array.from(row.cells, (cell) => {
       const content = cell.cloneNode(true) as HTMLTableCellElement;
+      for (const formula of content.querySelectorAll(".katex")) {
+        const math = formula.querySelector(".katex-mathml math");
+        if (math) formula.replaceWith(linearMathML(math));
+      }
       content
         .querySelectorAll(".katex-mathml")
         .forEach((node) => node.remove());

@@ -134,6 +134,21 @@
   white-space: pre-wrap;
 }
 .quote {
+  > svg {
+    flex: none;
+    color: var(--primary);
+  }
+  button {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  button:hover {
+    background: var(--second);
+  }
+  span {
+    text-wrap: pretty;
+  }
   display: flex;
   align-items: center;
   gap: 10px;
@@ -566,5 +581,109 @@
   }
   .workflows button:hover {
     transform: none;
+  }
+}
+
+.suggested .templateHeading + .workflows button {
+  border-radius: 15px;
+  background: transparent;
+  box-shadow: none;
+}
+.suggested .templateHeading + .workflows button small {
+  margin-top: 2px;
+}
+.suggested .templateHeading + .workflows button:hover {
+  background: var(--surface-soft);
+  border-color: color-mix(in srgb, var(--primary) 24%, transparent);
+}
+.dialog,
+.dialogBody {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.dialog > header {
+  flex-shrink: 0;
+  min-width: 0;
+  gap: 10px;
+  padding-block: 10px;
+}
+.dialog > header h2 {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.dialog > header button {
+  min-width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-soft);
+}
+.dialogBody {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+@media (max-width: 900px) {
+  .backdrop {
+    top: var(--mobile-viewport-top, 0px);
+    bottom: auto;
+    height: var(--mobile-viewport-height, 100dvh);
+    box-sizing: border-box;
+    padding: 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dialog {
+    max-height: calc(var(--mobile-viewport-height, 100dvh) - 24px);
+    max-width: 100%;
+    padding-bottom: 0;
+  }
+  .dialog > header {
+    padding: 7px 12px 7px 17px;
+  }
+  .dialog > header h2 {
+    font-size: 17px;
+  }
+  .dialogBody {
+    padding: 15px;
+    scroll-padding-bottom: 32px;
+  }
+  .sheetBackdrop {
+    padding: 0;
+  }
+  .sheetBackdrop .dialog {
+    max-height: calc(
+      var(--mobile-viewport-height, 100dvh) - env(safe-area-inset-top) - 10px
+    );
+  }
+  .suggested .templateHeading + .workflows button {
+    padding: 9px 11px;
+  }
+}
+@media (min-width: 901px) and (max-height: 840px) {
+  .suggested .templateHeading {
+    margin: 0;
+  }
+  .suggested .templateHeading + .workflows button {
+    padding: 8px 13px;
+  }
+  .quote button {
+    min-height: 32px;
+  }
+}
+@media (max-width: 360px) {
+  .suggested .workflows button small {
+    font-size: 11px;
+  }
+}
+.wide {
+  width: min(1240px, 100%);
+  max-height: calc(var(--mobile-viewport-height, 100dvh) - 36px);
+}
+@media (max-width: 900px) {
+  .wide {
+    max-height: calc(var(--mobile-viewport-height, 100dvh) - 24px);
+  }
+  .wide .dialogBody {
+    padding: 12px;
   }
 }

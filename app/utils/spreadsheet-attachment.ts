@@ -1,3 +1,4 @@
+import { checkAbort } from "./check-abort";
 import {
   attachmentCharacterCount,
   type AttachmentTextBuffer,
@@ -26,7 +27,7 @@ export async function spreadsheetText(
   csvName?: string,
 ) {
   const XLSX = await import("xlsx");
-  signal?.throwIfAborted();
+  checkAbort(signal);
   const workbook = XLSX.read(data, {
     type: typeof data === "string" ? "string" : "array",
     dense: false,
@@ -39,7 +40,7 @@ export async function spreadsheetText(
     omittedSheets = 0;
   let sawHeader = false;
   for (const name of workbook.SheetNames) {
-    signal?.throwIfAborted();
+    checkAbort(signal);
     const sheet = workbook.Sheets[name];
     const ref = sheet?.["!ref"];
     if (!ref) continue;

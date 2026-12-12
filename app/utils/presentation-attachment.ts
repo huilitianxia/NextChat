@@ -1,3 +1,4 @@
+import { checkAbort } from "./check-abort";
 import {
   AttachmentTextBuffer,
   attachmentCharacterCount,
@@ -116,7 +117,7 @@ export async function extractPresentationText(
     )
       throw new Error(READ_ERROR);
     const readXml = async (path: string) => {
-      signal?.throwIfAborted();
+      checkAbort(signal);
       const source = await zip.file(path)?.async("string");
       if (!source || /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source))
         throw new Error(READ_ERROR);
@@ -196,7 +197,7 @@ export async function extractPresentationText(
     }
     return { pages: slides.length, pageStarts };
   } catch {
-    signal?.throwIfAborted();
+    checkAbort(signal);
     throw new Error(READ_ERROR);
   }
 }

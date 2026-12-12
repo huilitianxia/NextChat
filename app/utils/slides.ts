@@ -1,64 +1,42 @@
+import { displayDeck } from "./deck-math";
+import { chartTable, chartLimits } from "./lesson-chart";
 import { codeBlocks } from "./doc-io";
-export type SlideLayout = "title" | "bullets" | "two-column";
-export type CampusSlide = {
-  title: string;
-  subtitle: string;
-  bullets: string[];
-  notes: string;
-  layout: SlideLayout;
-};
-export type CampusDeck = { title: string; slides: CampusSlide[] };
-export type SlideTheme = "academic" | "tech";
-const string = (value: unknown, max = 4000) =>
-  typeof value === "string" ? value.trim().slice(0, max) : "";
-export function parseSlides(value: unknown): CampusDeck {
-  const raw = Array.isArray(value) ? value : (value as any)?.slides;
-  if (!Array.isArray(raw) || !raw.length || raw.length > 40)
-    throw new Error("演示文稿需要 1–40 张幻灯片。");
-  const slides = raw.map((slide: any, index: number): CampusSlide => {
-    if (!slide || typeof slide.title !== "string" || !slide.title.trim())
-      throw new Error(`第 ${index + 1} 页缺少标题。`);
-    const bullets = slide.bullets ?? slide.bullet_points ?? [];
-    if (
-      !Array.isArray(bullets) ||
-      bullets.some((item: unknown) => typeof item !== "string") ||
-      bullets.length > 40
-    )
-      throw new Error(`第 ${index + 1} 页要点格式无效。`);
-    if (
-      slide.title.length > 200 ||
-      bullets.some((item: string) => item.length > 4000)
-    )
-      throw new Error("单页文字过长，请拆分内容。");
-    return {
-      title: slide.title.trim(),
-      subtitle: string(slide.subtitle, 800),
-      bullets: bullets.map((item: string) => item.trim()).filter(Boolean),
-      notes: string(slide.notes ?? slide.speaker_notes, 20000),
-      layout: ["title", "bullets", "two-column"].includes(
-        slide.layout ?? slide.layout_hint,
-      )
-        ? slide.layout ?? slide.layout_hint
-        : "bullets",
-    };
-  });
-  return {
-    title: string((value as any)?.title, 160) || slides[0].title,
-    slides,
-  };
-}
+import {
+  composeSlide,
+  THEMES,
+  containImage,
+  textWidth,
+  type SlideLayer,
+} from "./deck-scene";
+import {
+  parseSlides,
+  type CampusSlide,
+  type CampusDeck,
+  type SlideTheme,
+} from "./deck-schema";
+export { parseSlides } from "./deck-schema";
+export type {
+  SlideLayout,
+  CampusDeck,
+  CampusSlide,
+  SlideTheme,
+} from "./deck-schema";
 export function detectSlides(markdown: string): CampusDeck | null {
   if (markdown.length > 200000) return null;
-  const block = codeBlocks(markdown).find((item) => item.language === "slides");
+  const fences = codeBlocks(markdown);
+  const block = fences.find(
+    (item) =>
+      item.language === "slides" ||
+      (item.language === "json" && /"slides"\s*:\s*\[/.test(item.code)),
+  );
   if (block) {
     try {
-      return parseSlides(JSON.parse(block.code));
+      return parseSlides(JSON.parse(block.code.trim().replace(/^\uFEFF/, "")));
     } catch {
       return null;
     }
   }
-  if (codeBlocks(markdown).length || !/^\s*---\s*$/m.test(markdown))
-    return null;
+  if (fences.length || !/^\s*---\s*$/m.test(markdown)) return null;
   const parts = markdown
     .split(/^\s*---\s*$/m)
     .map((part) => part.trim())
@@ -96,58 +74,214 @@ export function detectSlides(markdown: string): CampusDeck | null {
     return null;
   }
 }
-const units = (text: string) =>
-  [...text].reduce((sum, c) => sum + (c.charCodeAt(0) > 255 ? 2 : 1), 0);
-export function paginateSlides(deck: CampusDeck): CampusDeck {
-  const slides: CampusSlide[] = [];
-  for (const slide of deck.slides) {
-    const items = slide.bullets.flatMap((bullet) => {
-      const result: string[] = [];
-      let line = "";
-      for (const char of bullet) {
-        if (units(line + char) > 230) {
-          result.push(line);
-          line = "";
-        }
-        line += char;
-      }
-      if (line) result.push(line);
-      return result;
-    });
+export type DeckPage = CampusSlide & { origin: number };
+export function paginateSlides(deck: CampusDeck): {
+  title: string;
+  slides: DeckPage[];
+} {
+  const slides: DeckPage[] = [];
+  for (const [origin, slide] of deck.slides.entries()) {
+    const narrow =
+      !!slide.chart ||
+      !!slide.image ||
+      slide.layout === "two-column" ||
+      slide.layout === "steps";
+    const limit =
+      slide.layout === "steps" && !slide.image ? 36 : narrow ? 56 : 84;
+    const longSubtitle =
+      textWidth(slide.subtitle) > (slide.layout === "title" ? 108 : 86);
+    const lines = [...(longSubtitle ? [slide.subtitle] : []), ...slide.bullets];
     let group: string[] = [],
       weight = 0,
-      page = 0;
-    const flush = () => {
+      part = 0;
+    function flush() {
+      if (slides.length >= 160)
+        throw new Error("内容过长，请拆成多份演示文稿。");
       slides.push({
         ...slide,
-        title: slide.title + (page ? ` · 续 ${page + 1}` : ""),
+        origin,
+        subtitle: longSubtitle ? "" : slide.subtitle,
+        title: slide.title + (part ? " · 续 " + (part + 1) : ""),
         bullets: group,
         layout:
-          slide.layout === "title" && items.length ? "bullets" : slide.layout,
+          slide.layout === "title" && group.length ? "bullets" : slide.layout,
       });
-      page++;
+      part++;
       group = [];
       weight = 0;
-    };
-    for (const item of items) {
-      const cost =
-        Math.max(
-          1,
-          Math.ceil(units(item) / (slide.layout === "two-column" ? 34 : 74)),
-        ) + 0.5;
-      if (group.length && (weight + cost > 8 || group.length >= 5)) flush();
-      group.push(item);
-      weight += cost;
     }
-    if (group.length || !page) flush();
+    for (const raw of lines) {
+      let segment = "",
+        width = 0;
+      function append() {
+        if (!segment) return;
+        const cost = Math.ceil(width / (narrow ? 19 : 36)) + 0.45;
+        if (
+          group.length &&
+          (weight + cost > (narrow ? 7.8 : 8.5) ||
+            group.length >=
+              (slide.layout === "steps" || slide.layout === "two-column"
+                ? 4
+                : 5))
+        )
+          flush();
+        weight += cost;
+        group.push(segment);
+        segment = "";
+        width = 0;
+      }
+      for (const c of raw) {
+        const w = textWidth(c);
+        if (width + w > limit) append();
+        segment += c;
+        width += w;
+      }
+      append();
+    }
+    if (group.length || !part) flush();
   }
-  if (slides.length > 160) throw new Error("内容过长，请拆成多份演示文稿。");
-  return { ...deck, slides };
+  return { title: deck.title, slides };
 }
-export async function presentationBlob(
-  input: CampusDeck,
-  theme: SlideTheme = "academic",
-): Promise<Blob> {
+
+export function deckOutline(deck: CampusDeck) {
+  return deck.slides
+    .map((s) =>
+      [
+        "# " + s.title,
+        s.subtitle,
+        s.bullets.map((b) => "- " + b).join("\n"),
+        s.chart ? chartTable(s.chart) : "",
+        s.image ? "![配图](" + s.image + ")" : "",
+        s.notes ? "演讲备注：" + s.notes : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    )
+    .join("\n\n---\n\n");
+}
+
+export function shortSlideText(source: string) {
+  return source
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^(?:>{1,3}\s*|[-*+]\s+|\d+[.)、]\s*)/, "")
+    .replace(/\*\*|__|\x60/g, "")
+    .trim();
+}
+
+// A deterministic local conversion for any reply. Never invent measurements or add citations.
+export function fromReply(markdown: string, titleHint = ""): CampusDeck {
+  const slides: CampusSlide[] = [];
+  let heading = "",
+    points: string[] = [],
+    page = 0,
+    image = "";
+  const header = markdown.match(/^#{1,2}\s+(.+)$/m)?.[1];
+  const title = shortSlideText(titleHint || header || "课堂汇报").slice(0, 100);
+  const push = (force = false) => {
+    if (!points.length && !image && !force) return;
+    const layout =
+      points.length === 1 && textWidth(points[0]) < 55
+        ? "focus"
+        : points.length === 2 && points.every((x) => textWidth(x) < 37)
+        ? "two-column"
+        : "bullets";
+    slides.push({
+      title: (heading || title) + (page ? " · 续 " + (page + 1) : ""),
+      subtitle: "",
+      bullets: points,
+      notes: "",
+      layout,
+      ...(image ? { image } : {}),
+    });
+    if (slides.length > 39)
+      throw new Error("内容超过 40 张幻灯片，请先选取重点或按章节分别制作。");
+    points = [];
+    image = "";
+    page++;
+  };
+  let code = false;
+  // Keep a display equation together when turning a multi-line reply into bullets.
+  const source = markdown
+    .replace(/\r\n?/g, "\n")
+    .replace(
+      /^(?:\x60{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^(?:\x60{3,}|~{3,})[ \t]*$|(?![\s\S]))|\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]/gm,
+      (block) =>
+        /^(?:\$\$|\\\[)/.test(block) ? block.replace(/\s*\n\s*/g, " ") : block,
+    );
+  for (const line of source.split("\n")) {
+    const value = line.trim();
+    if (
+      !value ||
+      /^([-*_=])\1{2,}$/.test(value) ||
+      /^\|?[\s\-:|]+\|$/.test(value)
+    )
+      continue;
+    if (/^(?:\x60{3,}|~{3,})/.test(value)) {
+      code = !code;
+      continue;
+    }
+    const next = !code && /^#{1,6}\s+(.+)$/.exec(value);
+    if (next) {
+      push(!!heading && !page && heading !== title);
+      heading = shortSlideText(next[1]).slice(0, 145);
+      page = 0;
+      continue;
+    }
+    const figure =
+      !code && /^!\[[^\]]*\]\((upload:\/\/img_[1-9]\d*)\)$/.exec(value);
+    if (figure) {
+      if (image) push();
+      image = figure[1];
+      continue;
+    }
+    const text = code
+      ? line
+      : shortSlideText(value)
+          .replace(/^\||\|$/g, "")
+          .replace(/\s*\|\s*/g, " · ");
+    if (!text) continue;
+    if (text.length > 4000)
+      throw new Error("一段文字过长，请先按章节精简后排版。");
+    if (points.length >= 4) push();
+    points.push(text);
+  }
+  push(!!heading && !page && heading !== title);
+  if (!slides.length)
+    throw new Error("没有可排版的正文，请先生成包含要点的回复。");
+  return parseSlides({
+    title,
+    slides: [{ title, layout: "title", subtitle: "" }, ...slides],
+  });
+}
+export function deckPictures(uploads: ReadonlyMap<string, string>) {
+  const assets = new Map<
+    string,
+    { data: string; width: number; height: number }
+  >();
+  async function picture(id: string) {
+    const cached = assets.get(id);
+    if (cached) return cached;
+    const { loadPicture } = await import("./report-export");
+    const p = await loadPicture(id, uploads);
+    const contents = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error("幻灯片配图读取失败。"));
+      reader.readAsDataURL(
+        new Blob([new Uint8Array(p.data)], {
+          type: p.type === "jpg" ? "image/jpeg" : "image/png",
+        }),
+      );
+    });
+    const result = { data: contents, width: p.width, height: p.height };
+    assets.set(id, result);
+    return result;
+  }
+  return picture;
+}
+
+export async function createPresentation(title: string) {
   if (typeof window === "undefined") throw new Error("请在浏览器中导出 PPT。");
   const runtime = window as unknown as {
     PptxGenJS?: typeof import("pptxgenjs").default;
@@ -158,123 +292,121 @@ export async function presentationBlob(
   }
   const PptxGenJS = runtime.PptxGenJS;
   if (!PptxGenJS) throw new Error("PPT 工具未能加载，请重试。");
-  const deck = paginateSlides(parseSlides(input)),
-    pptx = new PptxGenJS();
+  const pptx = new PptxGenJS();
   pptx.layout = "LAYOUT_WIDE";
   pptx.author = "Campus Workspace";
-  pptx.subject = input.title;
-  pptx.title = input.title;
+  pptx.subject = title;
+  pptx.title = title;
   pptx.theme = {
     headFontFace: "Microsoft YaHei",
     bodyFontFace: "Microsoft YaHei",
   };
-  const color =
-    theme === "tech"
-      ? {
-          bg: "0D1A2C",
-          fg: "EAF4FF",
-          muted: "A7BCD4",
-          accent: "6EDBD5",
-          line: "29415A",
-        }
-      : {
-          bg: "FFFFFF",
-          fg: "20343C",
-          muted: "627580",
-          accent: "367F73",
-          line: "DDE8E5",
-        };
-  deck.slides.forEach((item, index) => {
-    const slide = pptx.addSlide();
-    slide.background = { color: color.bg };
-    slide.addShape(pptx.ShapeType.rect, {
-      x: 0.55,
-      y: 0.62,
-      w: 0.07,
-      h: 0.48,
-      line: { color: color.accent },
-      fill: { color: color.accent },
-    });
-    slide.addText(item.title, {
-      x: 0.82,
-      y: 0.5,
-      w: 11.85,
-      h: 1,
-      fontSize: item.layout === "title" ? 36 : 28,
-      bold: true,
-      color: color.fg,
-      margin: 0,
-      fit: "shrink",
-      valign: "middle",
-    });
-    if (item.subtitle)
-      slide.addText(item.subtitle, {
-        x: 0.82,
-        y: 1.55,
-        w: 11.6,
-        h: 0.7,
-        fontSize: 16,
-        color: color.muted,
-        margin: 0,
-        fit: "shrink",
-      });
-    const columns = item.layout === "two-column" ? 2 : 1,
-      mid = Math.ceil(item.bullets.length / columns);
-    for (let col = 0; col < columns; col++) {
-      const bullets = item.bullets.slice(col * mid, (col + 1) * mid);
-      if (!bullets.length) continue;
-      slide.addText(
-        bullets.map((text) => ({
-          text,
-          options: {
-            bullet: { indent: 20 },
-            hanging: 4,
-            breakLine: true,
-            paraSpaceAfterPt: 16,
-          },
-        })),
-        {
-          x: 0.95 + col * 6,
-          y: item.subtitle ? 2.5 : 1.9,
-          w: columns === 2 ? 5.45 : 11.4,
-          h: item.subtitle ? 3.95 : 4.55,
-          fontSize: 22,
-          color: color.fg,
-          margin: 0,
-          valign: "top",
-          fit: "shrink",
-          lineSpacingMultiple: 1.15,
-        },
-      );
-    }
-    slide.addShape(pptx.ShapeType.line, {
-      x: 0.8,
-      y: 6.85,
-      w: 11.75,
-      h: 0,
-      line: { color: color.line, width: 0.6 },
-    });
-    slide.addText(deck.title, {
-      x: 0.8,
-      y: 7,
-      w: 10.8,
-      h: 0.22,
-      fontSize: 9,
-      color: color.muted,
-      margin: 0,
-      fit: "shrink",
-    });
-    slide.addText(String(index + 1).padStart(2, "0"), {
-      x: 11.8,
-      y: 6.97,
-      w: 0.75,
-      h: 0.28,
-      fontSize: 11,
-      color: color.accent,
-      align: "right",
-      margin: 0,
-    });
-    slide.addNotes(item.notes || "");
+  return pptx;
+}
+export async function presentationBlob(
+  input: CampusDeck,
+  theme: SlideTheme = "academic",
+  uploads: ReadonlyMap<string, string> = new Map(),
+): Promise<Blob> {
+  const deck = paginateSlides(await displayDeck(parseSlides(input)));
+  const pptx = await createPresentation(deck.title);
+  const picture = deckPictures(uploads);
+  const position = ({
+    x,
+    y,
+    w,
+    h,
+  }: Pick<SlideLayer, "x" | "y" | "w" | "h">) => ({
+    x: x / 96,
+    y: y / 96,
+    w: w / 96,
+    h: h / 96,
   });
+  for (const [index, item] of deck.slides.entries()) {
+    const slide = pptx.addSlide();
+    const layers = composeSlide(
+      item,
+      index,
+      deck.slides.length,
+      deck.title,
+      theme,
+    );
+    for (const layer of layers) {
+      if (layer.kind === "chart") {
+        const chart = layer.data;
+        const colors = THEMES[theme];
+        const limits = chartLimits(chart.values);
+        const labels = chart.labels.map((l) =>
+          l.replace(/[\u0000-\u001f]/g, " "),
+        );
+        slide.addChart(
+          pptx.ChartType[chart.type],
+          [{ name: chart.name, labels, values: chart.values }],
+          {
+            ...position(layer),
+            showLegend: false,
+            barDir: "col",
+            showTitle: true,
+            title: chart.name,
+            titleFontFace: "Microsoft YaHei",
+            titleFontSize: 16,
+            titleColor: colors.ink,
+            chartColors: [colors.accent],
+            catAxisLabelColor: colors.muted,
+            catAxisLabelFontFace: "Microsoft YaHei",
+            catAxisLabelFontSize: chart.labels.length > 10 ? 9 : 11,
+            catAxisLabelPos: "low",
+            catAxisLineColor: colors.soft,
+            valAxisLabelColor: colors.muted,
+            valAxisLabelFontSize: 10,
+            valAxisMinVal: limits.min,
+            valAxisMaxVal: limits.max,
+            valAxisMajorUnit: limits.step,
+            valGridLine: { color: colors.soft, size: 0.7 },
+            showValue: chart.labels.length <= 10,
+            dataLabelColor: colors.ink,
+            dataLabelFontSize: 10,
+            dataLabelPosition: chart.type === "line" ? "t" : "outEnd",
+            lineSize: 3,
+          },
+        );
+      } else if (layer.kind === "image") {
+        const img = await picture(layer.id);
+        slide.addImage({
+          ...position(containImage(layer, img.width, img.height)),
+          data: img.data,
+          altText: "配图 " + layer.id.slice(9),
+        });
+      } else if (layer.kind === "text") {
+        slide.addText(layer.text, {
+          ...position(layer),
+          fontSize: layer.size * 0.75,
+          color: layer.color,
+          bold: layer.bold,
+          fontFace: "Microsoft YaHei",
+          lang: "zh-CN",
+          margin: 0,
+          paraSpaceBefore: 0,
+          paraSpaceAfter: 0,
+          align: layer.align,
+          fit: "shrink",
+          valign: "middle",
+          wrap: true,
+          objectName: "可编辑文字",
+        });
+      } else {
+        slide.addShape(
+          layer.kind === "rect" ? pptx.ShapeType.rect : pptx.ShapeType.ellipse,
+          {
+            ...position(layer),
+            line: { transparency: 100 },
+            fill: { color: layer.color },
+            objectName: "版式",
+          },
+        );
+      }
+    }
+    slide.addNotes(item.notes || "");
+  }
   return (await pptx.write({ outputType: "blob", compression: true })) as Blob;
 }

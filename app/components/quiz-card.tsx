@@ -1,5 +1,13 @@
 "use client";
 
+import { useContext } from "react";
+import { QuizTracker } from "./quiz-tracker";
+import {
+  drillPrompt,
+  quizKey,
+  validGrades,
+  type Graded,
+} from "../utils/quiz-progress";
 import { ReactNode, useId, useMemo, useState } from "react";
 import {
   parseQuiz,
@@ -27,7 +35,13 @@ export default function QuizCard({
       return null;
     }
   }, [code]);
-  const [graded, setGraded] = useState<Record<string, QuizResponse>>({});
+  const tracker = useContext(QuizTracker);
+  const key = useMemo(() => quizKey(code), [code]);
+  const [graded, setGraded] = useState<Graded>(() =>
+    validGrades(quiz, tracker?.records?.[key]),
+  );
+  const [single, setSingle] = useState(false);
+  const [step, setStep] = useState(0);
   const [chosen, setChosen] = useState<Record<string, number[]>>({});
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
@@ -52,10 +66,16 @@ export default function QuizCard({
     .filter((q) => !gradeQuestion(q, graded[q.id]))
     .map((q) => q.id);
   const answered = gradedQuestions.length;
-  const submit = (id: string, value: QuizResponse) =>
-    setGraded((state) =>
-      Object.hasOwn(state, id) ? state : { ...state, [id]: value },
-    );
+  const visible = quiz.questions.filter(
+    (q) => !subset || subset.includes(q.id),
+  );
+  const selected = visible[Math.min(step, visible.length - 1)];
+  const submit = (id: string, value: QuizResponse) => {
+    if (Object.hasOwn(graded, id)) return;
+    const next = { ...graded, [id]: value };
+    setGraded(next);
+    tracker?.record(key, next);
+  };
   function restart() {
     function keepOther<T>(state: Record<string, T>) {
       return subset
@@ -64,7 +84,10 @@ export default function QuizCard({
           )
         : {};
     }
-    setGraded(keepOther);
+    const next = keepOther(graded);
+    setGraded(next);
+    tracker?.record(key, next);
+    setStep(0);
     setFlipped(keepOther);
     setChosen(keepOther);
     setTyped(keepOther);
@@ -73,7 +96,7 @@ export default function QuizCard({
     if (busy || !quiz) return;
     setBusy(true);
     setError("");
-    if (kind === "word") wx.onAttempt();
+    wx.onAttempt();
     try {
       const { wordBlob, saveFile } = await import("../utils/doc-io");
       const name = quiz.title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_");
@@ -84,10 +107,10 @@ export default function QuizCard({
         await saveFile(blob, file);
       } else {
         const { ankiBlob } = await import("../utils/anki-export");
-        await saveFile(
-          await ankiBlob(wrongAnswerDeck(quiz, graded)),
-          name + "-错题.apkg",
-        );
+        const blob = await ankiBlob(wrongAnswerDeck(quiz, graded));
+        const filename = name + "-错题.apkg";
+        wx.onReady(blob, filename);
+        await saveFile(blob, filename);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "导出失败，请重试。");
@@ -98,6 +121,12 @@ export default function QuizCard({
   return (
     <section className={styles.quiz} aria-label={quiz.title}>
       <h3>{quiz.title}</h3>
+      <progress
+        className={styles.quizProgress}
+        value={answered}
+        max={quiz.questions.length}
+        aria-label="答题进度"
+      />
       <div className={styles.toolbar}>
         <span aria-live="polite">
           已做 {answered}/{quiz.questions.length} · 正确率{" "}
@@ -109,7 +138,10 @@ export default function QuizCard({
           type="button"
           aria-pressed={subset !== null}
           disabled={!subset && !wrong.length}
-          onClick={() => setSubset(subset ? null : wrong)}
+          onClick={() => {
+            setSubset(subset ? null : wrong);
+            setStep(0);
+          }}
         >
           {subset ? "查看全部题目" : "仅看错题"}
         </button>
@@ -117,9 +149,53 @@ export default function QuizCard({
           重新练习
         </button>
       </div>
+      {quiz.questions.length > 1 && (
+        <div className={styles.quizNav}>
+          <button
+            type="button"
+            aria-pressed={single}
+            onClick={() => {
+              setStep(
+                Math.max(
+                  0,
+                  visible.findIndex((q) => !Object.hasOwn(graded, q.id)),
+                ),
+              );
+              setSingle(!single);
+            }}
+          >
+            {single ? "查看整套" : "逐题练习"}
+          </button>
+          {single ? (
+            <>
+              <button
+                type="button"
+                disabled={step <= 0}
+                onClick={() => setStep(step - 1)}
+              >
+                上一题
+              </button>
+              <span>
+                {step + 1} / {visible.length}
+              </span>
+              <button
+                type="button"
+                disabled={step >= visible.length - 1}
+                onClick={() => setStep(step + 1)}
+              >
+                下一题
+              </button>
+            </>
+          ) : (
+            tracker && answered > 0 && <small>进度随本条回复保存</small>
+          )}
+        </div>
+      )}
       {quiz.questions.map((q, i) => {
+        if (single && selected !== q) return null;
         if (subset && !subset.includes(q.id)) return null;
         const done = Object.hasOwn(graded, q.id);
+        const savedAnswer = graded[q.id];
         return (
           <fieldset key={q.id}>
             <legend>
@@ -131,13 +207,22 @@ export default function QuizCard({
                   <label
                     key={index}
                     data-answer={
-                      done && q.answer.includes(index) ? "correct" : undefined
+                      done && q.answer.includes(index)
+                        ? "correct"
+                        : done &&
+                          Array.isArray(savedAnswer) &&
+                          savedAnswer.includes(index)
+                        ? "wrong"
+                        : undefined
                     }
                   >
                     <input
                       type={q.type === "single" ? "radio" : "checkbox"}
                       name={quizId + q.id}
-                      checked={(chosen[q.id] || []).includes(index)}
+                      checked={(Array.isArray(savedAnswer)
+                        ? savedAnswer
+                        : chosen[q.id] || []
+                      ).includes(index)}
                       disabled={done}
                       onChange={() => {
                         const prev = chosen[q.id] ?? [];
@@ -203,7 +288,12 @@ export default function QuizCard({
               <div className={styles.toolbar}>
                 <input
                   aria-label={"第 " + (i + 1) + " 题填空答案"}
-                  value={typed[q.id] ?? ""}
+                  maxLength={3000}
+                  value={
+                    typeof savedAnswer === "string"
+                      ? savedAnswer
+                      : typed[q.id] ?? ""
+                  }
                   disabled={done}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -259,6 +349,14 @@ export default function QuizCard({
         );
       })}
       <div className={styles.toolbar} data-export-hide>
+        {!!wrong.length && tracker && (
+          <button
+            type="button"
+            onClick={() => tracker.prepare(drillPrompt(quiz, graded))}
+          >
+            围绕错题再出一组
+          </button>
+        )}
         <button
           type="button"
           disabled={busy}

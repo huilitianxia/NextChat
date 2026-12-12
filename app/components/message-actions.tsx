@@ -1,4 +1,6 @@
 "use client";
+import { followUpDraft, followUps } from "../utils/study-export";
+import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useChatStore } from "../store/chat";
@@ -16,18 +18,21 @@ export default function MessageActions({
   content,
   original,
   assistant,
+  onPrepare,
   onClose,
 }: {
   messageId: string;
   content: string;
   original?: string;
   assistant: boolean;
+  onPrepare?: (text: string) => void;
   onClose: () => void;
 }) {
   const [busy, setBusy] = useState(""),
     [status, setStatus] = useState(""),
     [manualLink, setManualLink] = useState(""),
     [error, setError] = useState("");
+  const wx = useWeChatDownload();
   async function run(kind: string) {
     setBusy(kind);
     setError("");
@@ -53,9 +58,15 @@ export default function MessageActions({
           `[data-assistant-message="${CSS.escape(messageId)}"]`,
         );
         if (!node) throw new Error("未找到回复内容。");
+        wx.onAttempt();
         const image = await renderedPng(node);
-        if (owner === currentIdentity())
-          await saveFile(image, `${session.topic}-长图.png`);
+        if (owner === currentIdentity()) {
+          const name =
+            session.topic.replace(/[\\/:*?"<>|]/g, "_").slice(0, 80) +
+            "-长图.png";
+          wx.onReady(image, name);
+          await saveFile(image, name);
+        }
       }
     } catch (e) {
       setError((e as Error).message);
@@ -65,6 +76,27 @@ export default function MessageActions({
   }
   return (
     <div data-export-hide>
+      {assistant && onPrepare && content.trim() && (
+        <section className={styles.follow} aria-label="继续追问">
+          <strong>接着问</strong>
+          <div className={styles.messageActions}>
+            {(Object.keys(followUps) as (keyof typeof followUps)[]).map(
+              (kind) => (
+                <button
+                  type="button"
+                  key={kind}
+                  onClick={() => {
+                    onClose();
+                    onPrepare(followUpDraft(kind, content));
+                  }}
+                >
+                  {kind}
+                </button>
+              ),
+            )}
+          </div>
+        </section>
+      )}
       {assistant && original && (
         <RevisionDiff prompt={original} answer={content} />
       )}
@@ -116,6 +148,7 @@ export default function MessageActions({
           {status}
         </p>
       )}
+      {wx.show && <WeChatDownloadHint text={content} file={wx.file} />}
       {manualLink && (
         <textarea
           aria-label="分享链接"

@@ -1,3 +1,5 @@
+import { checkAbort } from "./check-abort";
+import { isHeic, heicJpeg } from "./heic-photo";
 import { INLINE_IMAGE_LIMIT, fileSizeLabel } from "./attachment-policy";
 
 export const MAX_IMAGE_EDGE = 2048;
@@ -73,8 +75,11 @@ function imageDataUrl(file: Blob) {
   });
 }
 
-export async function prepareImageAttachment(file: File, signal?: AbortSignal) {
-  signal?.throwIfAborted();
+export async function prepareImageAttachment(
+  file: File,
+  signal?: AbortSignal,
+): Promise<string> {
+  checkAbort(signal);
   let objectUrl: string | undefined;
   let bitmap: ImageBitmap | undefined;
   let canvas: HTMLCanvasElement | undefined;
@@ -85,7 +90,7 @@ export async function prepareImageAttachment(file: File, signal?: AbortSignal) {
       : 0;
     const scale =
       originalEdge > MAX_IMAGE_EDGE ? MAX_IMAGE_EDGE / originalEdge : 1;
-    signal?.throwIfAborted();
+    checkAbort(signal);
     if (typeof createImageBitmap === "function") {
       try {
         bitmap = await createImageBitmap(file, {
@@ -115,12 +120,21 @@ export async function prepareImageAttachment(file: File, signal?: AbortSignal) {
       objectUrl = URL.createObjectURL(file);
       const image = new Image();
       image.src = objectUrl;
-      await image.decode();
+      try {
+        await image.decode();
+      } catch (error) {
+        if (!isHeic(file)) throw error;
+        const jpeg = await heicJpeg(file, signal);
+        return await prepareImageAttachment(
+          new File([jpeg], "已转换.jpg", { type: "image/jpeg" }),
+          signal,
+        );
+      }
       source = image;
       width = image.naturalWidth;
       height = image.naturalHeight;
     }
-    signal?.throwIfAborted();
+    checkAbort(signal);
     if (width < 1 || height < 1) throw new Error("invalid image dimensions");
     const edge = Math.max(width, height);
     if (
@@ -138,7 +152,7 @@ export async function prepareImageAttachment(file: File, signal?: AbortSignal) {
     if (!context) throw new Error("no canvas context");
     let targetEdge = Math.min(MAX_IMAGE_EDGE, edge);
     while (targetEdge >= 1) {
-      signal?.throwIfAborted();
+      checkAbort(signal);
       canvas.width = Math.max(1, Math.round((width * targetEdge) / edge));
       canvas.height = Math.max(1, Math.round((height * targetEdge) / edge));
       context.imageSmoothingQuality = "high";
@@ -165,7 +179,14 @@ export async function prepareImageAttachment(file: File, signal?: AbortSignal) {
     }
     throw new Error("unable to encode image");
   } catch {
-    signal?.throwIfAborted();
+    checkAbort(signal);
+    if (
+      /\.(?:heic|heif)$/i.test(file.name) ||
+      /image\/(?:heic|heif)/i.test(file.type)
+    )
+      throw new Error(
+        "当前浏览器无法处理这张 HEIC 照片。可在相册中导出为 JPEG，或截屏后重新添加。",
+      );
     throw new Error(
       `当前图片 ${fileSizeLabel(
         file.size,

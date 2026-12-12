@@ -45,3 +45,30 @@
     min-height: 44px;
   }
 }
+
+.printActions {
+  position: sticky;
+  top: 0;
+  background: var(--surface-raised);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  z-index: 1;
+  padding-bottom: 10px;
+  button {
+    min-height: 44px;
+    cursor: pointer;
+    border-radius: 12px;
+    color: var(--on-primary, #fff);
+    font-size: 14px;
+    font-weight: 550;
+    background: var(--primary);
+    border: 0;
+    padding: 9px 15px;
+  }
+  small {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+}

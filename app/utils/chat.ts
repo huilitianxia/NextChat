@@ -1,3 +1,4 @@
+import { isHeic, heicJpeg } from "./heic-photo";
 import {
   EFFORTS,
   isReasoningModel,
@@ -68,21 +69,12 @@ export function compressImage(file: Blob, maxSize: number): Promise<string> {
     };
     reader.onerror = reject;
 
-    if (file.type.includes("heic")) {
-      try {
-        const heic2any = require("heic2any");
-        heic2any({ blob: file, toType: "image/jpeg" })
-          .then((blob: Blob) => {
-            reader.readAsDataURL(blob);
-          })
-          .catch((e: any) => {
-            reject(e);
-          });
-      } catch (e) {
-        reject(e);
-      }
+    if (isHeic(file)) {
+      void heicJpeg(file)
+        .then((image) => reader.readAsDataURL(image))
+        .catch(reject);
+      return;
     }
-
     reader.readAsDataURL(file);
   });
 }

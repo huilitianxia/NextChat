@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import {
@@ -10,77 +10,194 @@ import {
   excelBlob,
   codeZipBlob,
 } from "../utils/doc-io";
-import styles from "./campus.module.scss";
+import { readableReply, studyName, studyTextFile } from "../utils/study-export";
+import { detectSlides } from "../utils/slides";
+import {
+  readSlideReply,
+  presentationKey,
+  type DeckBinding,
+} from "../utils/deck-schema";
+import { StudyIcon } from "./study-icon";
+import styles from "./reply-exports.module.scss";
 const ChemViewer = dynamic(() => import("./chem-viewer"), { ssr: false });
 const SlidesPreview = dynamic(() => import("./slides-preview"), { ssr: false });
+const AnswerPaper = dynamic(() => import("./answer-paper"), { ssr: false });
+type Format = "docx" | "xlsx" | "zip" | "md" | "txt" | "pdf" | "slides";
+
 export default function AssistantExports({
   content,
   uploads,
-}: {
-  content: string;
-  uploads?: ReadonlyMap<string, string>;
-}) {
-  const wx = useWeChatDownload();
+  draft,
+  onSave,
+  getImages,
+}: DeckBinding & { content: string; uploads?: ReadonlyMap<string, string> }) {
+  const wx = useWeChatDownload(),
+    area = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(""),
     [error, setError] = useState("");
-  async function download(kind: string) {
-    if (kind === "docx") wx.onAttempt();
+  const [expanded, setExpanded] = useState(false);
+  const [paper, setPaper] = useState("");
+  const [converted, setConverted] = useState("");
+  const [copyText, setCopyText] = useState("");
+  const key = useMemo(() => presentationKey(content), [content]);
+  const saved = draft?.source === key ? draft : undefined;
+  const deckOutput = useMemo(
+    () =>
+      !!readSlideReply(content)?.deck ||
+      (/^\s*---\s*$/m.test(content) && !!detectSlides(content)),
+    [content],
+  );
+  const codes = useMemo(() => codeBlocks(content), [content]);
+  const hasSheet = useMemo(() => hasTables(content), [content]);
+  const tags = [
+    ...content.matchAll(/<smiles>\s*([^<>\n]+)\s*<\/smiles>/gi),
+  ].slice(0, 5);
+  async function download(kind: Format) {
+    if (busy) return;
+    if (!["pdf", "slides"].includes(kind)) wx.onAttempt();
     setBusy(kind);
     setError("");
     try {
+      const readable = await readableReply(content, saved);
+      if (kind === "pdf") {
+        setPaper(readable);
+        return;
+      }
+      if (kind === "slides") {
+        const { linearSlideMath } = await import("../utils/deck-math");
+        setConverted(await linearSlideMath(readable));
+        setExpanded(false);
+        requestAnimationFrame(
+          () => area.current?.scrollIntoView({ block: "nearest" }),
+        );
+        return;
+      }
+      const title = studyName(readable);
       const blob =
         kind === "docx"
           ? uploads
             ? await (
                 await import("../utils/report-export")
-              ).reportWordBlob(content, "NextChat 学习笔记", uploads)
-            : await wordBlob(content)
+              ).reportWordBlob(readable, title, uploads)
+            : await wordBlob(readable, title)
           : kind === "xlsx"
           ? await excelBlob(content)
-          : await codeZipBlob(content);
-      const filename = `NextChat-${new Date()
-        .toISOString()
-        .slice(0, 10)}.${kind}`;
-      if (kind === "docx") wx.onReady(blob, filename);
+          : kind === "zip"
+          ? await codeZipBlob(content)
+          : await studyTextFile(readable, kind === "txt");
+      const filename = title + "." + kind;
+      setCopyText(readable);
+      wx.onReady(blob, filename);
       await saveFile(blob, filename);
     } catch (e) {
-      setError((e as Error).message);
+      setError(e instanceof Error ? e.message : "导出未完成，请稍后重试。");
     } finally {
       setBusy("");
     }
   }
-  const tags = [
-    ...content.matchAll(/<smiles>\s*([^<>\n]+)\s*<\/smiles>/gi),
-  ].slice(0, 5);
   if (!content.trim()) return null;
   return (
-    <>
-      <SlidesPreview content={content} />
+    <div ref={area} className={styles.group} data-export-hide>
+      {(converted || deckOutput || saved) && (
+        <SlidesPreview
+          key={key}
+          content={converted || content}
+          sourceId={key}
+          convert={!!converted}
+          uploads={uploads}
+          draft={saved}
+          getImages={getImages}
+          onSave={onSave}
+          onClose={() => setConverted("")}
+        />
+      )}
       {tags.map((tag, i) => (
         <ChemViewer key={i} code={tag[1]} />
       ))}
-      <div className={styles.exportBar} aria-label="回复导出">
-        <button disabled={!!busy} onClick={() => download("docx")}>
+      <div className={styles.toolbar} aria-label="回复导出">
+        <button
+          type="button"
+          disabled={!!busy}
+          onClick={() => download("docx")}
+        >
+          <StudyIcon name="document" />
           导出本条回复为 Word
         </button>
-        {hasTables(content) && (
-          <button disabled={!!busy} onClick={() => download("xlsx")}>
-            导出 Excel (.xlsx)
-          </button>
-        )}
-        {codeBlocks(content).length >= 2 && (
-          <button disabled={!!busy} onClick={() => download("zip")}>
-            打包下载 (.zip)
-          </button>
-        )}
-        {busy && <span role="status">正在导出…</span>}
+        <button type="button" disabled={!!busy} onClick={() => download("pdf")}>
+          PDF
+        </button>
+        <button
+          type="button"
+          disabled={!!busy}
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          更多格式
+          <StudyIcon name="down" />
+        </button>
       </div>
-      {wx.show && <WeChatDownloadHint text={content} file={wx.file} />}
+      {expanded && (
+        <div role="group" aria-label="更多文件格式" className={styles.formats}>
+          {!deckOutput && !converted && !saved && (
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => download("slides")}
+            >
+              <StudyIcon name="slides" />
+              排成 PPT
+            </button>
+          )}
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => download("md")}
+          >
+            Markdown (.md)
+          </button>
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => download("txt")}
+          >
+            纯文本 (.txt)
+          </button>
+          {hasSheet && (
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => download("xlsx")}
+            >
+              导出 Excel (.xlsx)
+            </button>
+          )}
+          {codes.length >= 2 && (
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() => download("zip")}
+            >
+              打包下载 (.zip)
+            </button>
+          )}
+        </div>
+      )}
+      {busy && <span role="status">正在准备文件…</span>}
+      {paper && (
+        <AnswerPaper
+          source={paper}
+          images={uploads}
+          onClose={() => setPaper("")}
+        />
+      )}
+      {wx.show && (
+        <WeChatDownloadHint text={copyText || content} file={wx.file} />
+      )}
       {error && (
         <p role="alert" className={styles.error}>
           {error}
         </p>
       )}
-    </>
+    </div>
   );
 }
