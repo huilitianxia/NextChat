@@ -1,6 +1,10 @@
 import type { NextRequest } from "next/server";
 import { getServerSideConfig } from "../../config/server";
-import { isReasoningModel, normalizeEffort } from "../../utils/reasoning";
+import {
+  fetchWithEffortFallback,
+  isReasoningModel,
+  normalizeEffort,
+} from "../../utils/reasoning";
 import {
   readPythonEvents,
   record,
@@ -159,10 +163,20 @@ export async function POST(req: NextRequest) {
     const input = toResponsesInput(body.messages);
     access.headers.set("Content-Type", "application/json");
     access.headers.set("Accept", "text/event-stream");
-    const upstream = await fetch(upstreamUrl("responses"), {
-      method: "POST",
-      headers: access.headers,
-      body: JSON.stringify({
+    const {
+      response: upstream,
+      effective,
+      fallback,
+    } = await fetchWithEffortFallback(
+      upstreamUrl("responses"),
+      {
+        method: "POST",
+        headers: access.headers,
+        redirect: "error",
+        cache: "no-store",
+        signal: combinedSignal(req.signal, timeout, abort.signal),
+      },
+      {
         model: modelId,
         ...(typeof modelId === "string" && isReasoningModel(modelId)
           ? { reasoning: { effort: normalizeEffort(body.reasoning_effort) } }
@@ -173,11 +187,9 @@ export async function POST(req: NextRequest) {
         store: false,
         tools: [{ type: "code_interpreter", container: { type: "auto" } }],
         tool_choice: "auto",
-      }),
-      redirect: "error",
-      cache: "no-store",
-      signal: combinedSignal(req.signal, timeout, abort.signal),
-    });
+      },
+      true,
+    );
     if (
       !upstream.ok ||
       !upstream.body ||
@@ -199,6 +211,8 @@ export async function POST(req: NextRequest) {
           "Content-Type": "text/event-stream; charset=utf-8",
           "Cache-Control": "no-cache, no-store, no-transform",
           "X-Accel-Buffering": "no",
+          ...(effective ? { "x-nextchat-reasoning-effort": effective } : {}),
+          ...(fallback ? { "x-nextchat-reasoning-fallback": "true" } : {}),
         },
       },
     );

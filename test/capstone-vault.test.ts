@@ -56,6 +56,24 @@ beforeEach(async () => {
   db.clear();
   await activateIdentity("capstone-a");
 });
+test("portable history keeps MAX and explicit fallback, ignoring unknown effort values", () => {
+  const messages = ["max", "high", "unknown"].map((reasoningEffort, i) => ({
+    ...session().messages[0],
+    id: "msg-" + i,
+    reasoningEffort,
+    reasoningFallback: true,
+  }));
+  const roundTrip = payload({ sessions: [{ ...session(), messages }] });
+  const [maximum, lowered, invalid] = roundTrip.sessions[0].messages;
+  expect(maximum.reasoningEffort).toBe("max");
+  expect(maximum).not.toHaveProperty("reasoningFallback");
+  expect(lowered).toMatchObject({
+    reasoningEffort: "high",
+    reasoningFallback: true,
+  });
+  expect(invalid).not.toHaveProperty("reasoningEffort");
+  expect(invalid).not.toHaveProperty("reasoningFallback");
+});
 test("tags trimmed, deduplicated, split and bounded", () => {
   expect(normalizeTags(" #药理,#算法 药理；#有机")).toEqual([
     "药理",

@@ -2740,6 +2740,16 @@ function _Chat() {
                               !isUser ? message.id : undefined
                             }
                           >
+                            {!isUser &&
+                              message.reasoningFallback &&
+                              !message.isError && (
+                                <p
+                                  className={campusStyles.notice}
+                                  role="status"
+                                >
+                                  当前接口不支持所选强度，本条回复已切换为深度（high）。
+                                </p>
+                              )}
                             {reasoned &&
                               (reasoned.reasoning || reasoned.thinking) &&
                               (isMobileScreen ? (
@@ -2750,7 +2760,6 @@ function _Chat() {
                                   }
                                   startedAt={message.reasoningStartedAt}
                                   durationMs={message.reasoningDurationMs}
-                                  fallback={message.reasoningFallback}
                                 />
                               ) : (
                                 <ReasoningCapsule
@@ -2761,7 +2770,6 @@ function _Chat() {
                                   startedAt={message.reasoningStartedAt}
                                   durationMs={message.reasoningDurationMs}
                                   effort={message.reasoningEffort}
-                                  fallback={message.reasoningFallback}
                                   model={message.model}
                                 />
                               ))}

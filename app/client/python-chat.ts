@@ -2,7 +2,7 @@ import { getHeaders, type ChatOptions } from "./api";
 import { loadSimulationImage } from "./simulation-image";
 import { preProcessImageContent } from "../utils/chat";
 import { currentIdentity } from "../utils/identity-storage";
-import { effortPayload } from "../utils/reasoning";
+import { effortPayload, reportEffort } from "../utils/reasoning";
 import {
   GATEWAY_TIMEOUT_MESSAGE,
   isGatewayTimeout,
@@ -55,6 +55,7 @@ export async function requestPythonChat(options: ChatOptions) {
       }
       throw new Error(message);
     }
+    reportEffort(response, options.onEffort);
     for await (const event of readPythonEvents(response.body)) {
       if (event.type === "done") {
         options.onFinish(answer, response);

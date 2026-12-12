@@ -3,6 +3,7 @@ import { PromptMacro, validateMacros } from "./slash-commands";
 import { specialistId } from "../config/workflow-specialists";
 import { ContextSummary, normalizeSummary } from "./context-compaction";
 import { validUploadNumber } from "./report-uploads";
+import { EFFORTS } from "./reasoning";
 export type PortableSession = {
   lastUploadNumber?: number;
   workflowId?: string;
@@ -111,8 +112,10 @@ function portableMessage(m: any) {
         url: s.url.slice(0, 4000),
         title: String(s.title || "").slice(0, 300),
       }));
-  if (["low", "medium", "high", "xhigh"].includes(m.reasoningEffort))
+  if (EFFORTS.includes(m.reasoningEffort))
     message.reasoningEffort = m.reasoningEffort;
+  if (message.reasoningEffort === "high" && m.reasoningFallback === true)
+    message.reasoningFallback = true;
   if (Number.isFinite(m.reasoningDurationMs))
     message.reasoningDurationMs = m.reasoningDurationMs;
   if (

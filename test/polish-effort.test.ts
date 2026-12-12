@@ -69,6 +69,68 @@ test("invalid saved effort is balanced, and only explicit xhigh value errors qua
     }),
   ).toBe(false);
 });
+test("explicit MAX rejection retries at high only once and keeps the original selection", async () => {
+  const mock = global.fetch as jest.Mock<typeof fetch>;
+  const payload = {
+    model: "gpt-6.2-sol",
+    reasoning_effort: "max",
+    stream: true,
+  };
+  mock
+    .mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          error: {
+            param: "reasoning_effort",
+            message:
+              "Unsupported value: 'max'. Supported values: low, medium, high.",
+          },
+        }),
+        { status: 400 },
+      ),
+    )
+    .mockResolvedValueOnce(ok());
+  const result = await fetchWithEffortFallback(
+    "https://upstream.test",
+    {},
+    payload,
+  );
+  expect(result).toMatchObject({ fallback: true, effective: "high" });
+  expect(mock).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(String(mock.mock.calls[1][1]?.body))).toEqual({
+    ...payload,
+    reasoning_effort: "high",
+  });
+  expect(payload.reasoning_effort).toBe("max");
+});
+
+test.each([
+  [429, "reasoning_effort", "Unsupported value 'max'"],
+  [400, "max_tokens", "Invalid max for this reasoning effort"],
+  [400, "reasoning_effort", "Invalid max_tokens"],
+  [
+    400,
+    "reasoning_effort",
+    "Invalid value 'bad'. Supported values: high, max.",
+  ],
+  [422, "reasoning.effort", "Unsupported value 'xhigh'"],
+] as const)(
+  "MAX does not retry unrelated errors %s %s %s",
+  async (status, param, message) => {
+    const mock = global.fetch as jest.Mock<typeof fetch>;
+    mock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: { param, message } }), { status }),
+    );
+    const result = await fetchWithEffortFallback(
+      "https://upstream.test",
+      {},
+      { reasoning_effort: "max" },
+    );
+    expect(result).toMatchObject({ fallback: false, effective: "max" });
+    expect(await result.response.json()).toEqual({ error: { param, message } });
+    expect(mock).toHaveBeenCalledTimes(1);
+  },
+);
 test("chat server retries exactly once at high, preserving model/history and removing GPT-6 temperature", async () => {
   const mock = global.fetch as jest.Mock<typeof fetch>;
   mock

@@ -16,12 +16,25 @@ export const isReasoningModel = (model: string) =>
 export const effortPayload = (model: string, value: unknown) =>
   isReasoningModel(model) ? { reasoning_effort: normalizeEffort(value) } : {};
 export function xhighUnsupported(status: number, data: any): boolean {
+  return unsupportedEffort(status, data, "xhigh");
+}
+function unsupportedEffort(
+  status: number,
+  data: any,
+  requested: "xhigh" | "max",
+) {
   if (![400, 422].includes(status)) return false;
   const error = data?.error || data;
   const message = String(error?.message || "");
   const param = String(error?.param || "");
+  if (param && !/^reasoning(?:[_. ]?effort)?$/i.test(param)) return false;
+  // Do not confuse a token limit or a list of valid settings with the rejected value.
+  const reason = message.split(
+    /\b(?:supported|allowed|valid) values?(?: are)?\s*:/i,
+    1,
+  )[0];
   return (
-    /xhigh/i.test(message) &&
+    (requested === "max" ? /\bmax\b/i : /\bxhigh\b/i).test(reason) &&
     /unsupported|not supported|invalid|must be|supported values|allowed values|not one of/i.test(
       message,
     ) &&
@@ -41,14 +54,16 @@ export async function fetchWithEffortFallback(
   let response = await fetch(url, { ...init, body: JSON.stringify(payload) });
   let effective = selected;
   if (
-    selected === "xhigh" &&
+    (selected === "xhigh" || selected === "max") &&
     !response.ok &&
-    xhighUnsupported(
+    (response.status === 400 || response.status === 422) &&
+    unsupportedEffort(
       response.status,
       await response
         .clone()
         .json()
         .catch(() => null),
+      selected,
     )
   ) {
     await response.body?.cancel();
@@ -64,7 +79,7 @@ export async function fetchWithEffortFallback(
   return {
     response,
     effective: effective as ReasoningEffort | undefined,
-    fallback: selected === "xhigh" && effective === "high",
+    fallback: selected !== effective && effective === "high",
   };
 }
 export function reportEffort(

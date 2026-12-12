@@ -241,6 +241,31 @@ test("preserves partial output and reports an interrupted upstream without a fal
   );
 });
 
+test("Python retries an explicitly rejected MAX on the same model and reports actual effort", async () => {
+  upstream.mockResolvedValueOnce(
+    new Response(
+      JSON.stringify({
+        error: {
+          param: "reasoning.effort",
+          message: "Unsupported value 'max' for reasoning.effort.",
+        },
+      }),
+      { status: 422 },
+    ),
+  );
+  mockStream({ type: "response.completed", response: { output: [] } });
+  const response = await POST(
+    chatRequest({ model: "gpt-6.3-astra", reasoning_effort: "max" }),
+  );
+  expect(await eventsFrom(response)).toEqual([{ type: "done" }]);
+  expect(response.headers.get("x-nextchat-reasoning-effort")).toBe("high");
+  expect(response.headers.get("x-nextchat-reasoning-fallback")).toBe("true");
+  const bodies = upstream.mock.calls.map((call) =>
+    JSON.parse(String(call[1]?.body)),
+  );
+  expect(bodies).toHaveLength(2);
+  expect(bodies[1]).toEqual({ ...bodies[0], reasoning: { effort: "high" } });
+});
 test.each(["medium", "high", "max"])(
   "GPT-6.3 Python forwards %s to the Responses API",
   async (effort) => {
