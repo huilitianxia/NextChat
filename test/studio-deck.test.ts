@@ -26,6 +26,7 @@ import {
   parseReading,
   extractSeries,
   chartLimits,
+  initialChartColumns,
 } from "../app/utils/lesson-chart";
 import {
   readableReply,
@@ -429,4 +430,42 @@ test("table, Excel and PowerPoint keep KaTeX fractions instead of concatenating 
   expect(cells.tsv).not.toContain("frac");
   expect(cells.html).not.toContain("katex");
   expect(t.querySelector(".katex-mathml")).toBeTruthy();
+});
+test("default chart shows a changing measured column rather than a fixed control variable", () => {
+  expect(
+    initialChartColumns([
+      ["电阻", "电容", "时间常数"],
+      ["10 kΩ", "10 μF", "0.10 s"],
+      ["20 kΩ", "10 μF", "0.20 s"],
+    ]),
+  ).toEqual({ x: 0, y: 2 });
+});
+test("chart selection skips a mixed-unit series without interpolating its values", () => {
+  expect(
+    initialChartColumns([
+      ["项目", "未校正", "功耗"],
+      ["A", "1 s", "5 W"],
+      ["B", "3 W", "4 W"],
+    ]),
+  ).toEqual({ x: 0, y: 2 });
+  expect(
+    initialChartColumns([
+      ["项目", "恒定", "其他"],
+      ["A", "0", "未知"],
+      ["B", "0", "—"],
+    ]),
+  ).toEqual({ x: 0, y: 1 });
+});
+test("a one-column reading list or incomplete labels can use original row numbers", () => {
+  expect(initialChartColumns([["电压"], ["12 V"], ["13 V"]])).toEqual({
+    x: -1,
+    y: 0,
+  });
+  expect(
+    initialChartColumns([
+      ["标签", "耗电"],
+      ["", "0"],
+      ["B", "3"],
+    ]),
+  ).toEqual({ x: -1, y: 1 });
 });

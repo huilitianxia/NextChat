@@ -5,7 +5,7 @@ import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import {
   chartTable,
   extractSeries,
-  parseReading,
+  initialChartColumns,
   type LessonChart,
 } from "../utils/lesson-chart";
 import { saveFile } from "../utils/doc-io";
@@ -27,13 +27,9 @@ export default function QuickChart({
   onClose: () => void;
 }) {
   const header = rows[0] || [];
-  const [left, setLeft] = useState(0),
-    [right, setRight] = useState(() => {
-      const auto = header.findIndex(
-        (_, i) => i !== 0 && parseReading(rows[1]?.[i] || ""),
-      );
-      return auto >= 0 ? auto : header.length > 1 ? 1 : 0;
-    });
+  const [initial] = useState(() => initialChartColumns(rows));
+  const [left, setLeft] = useState(initial.x),
+    [right, setRight] = useState(initial.y);
   const [first, setFirst] = useState("1"),
     [last, setLast] = useState(String(Math.min(12, rows.length - 1)));
   const [type, setType] = useState<LessonChart["type"]>("bar");

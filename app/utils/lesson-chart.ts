@@ -101,6 +101,31 @@ export function extractSeries(
   });
 }
 
+// Prefer an actual measurement over constant control parameters in the initial
+// range. Keep the chosen labels and all rows intact. Manual choices always win.
+export function initialChartColumns(rows: readonly string[][]) {
+  const count = rows[0]?.length ?? 0;
+  if (count < 2) return { x: -1, y: 0 };
+  const last = Math.min(12, rows.length - 1);
+  const x = rows
+    .slice(1, last + 1)
+    .every((row) => !!row[0]?.trim() && row[0].trim().length <= 80)
+    ? 0
+    : -1;
+  let constant: number | undefined;
+  for (let y = 1; y < count; y++) {
+    if (!parseReading(rows[1]?.[y] ?? "")) continue;
+    try {
+      const series = extractSeries(rows, x, y, 1, last, "bar");
+      if (series.values.some((v) => v !== series.values[0])) return { x, y };
+      constant ??= y;
+    } catch {
+      // A column with gaps or unlike units is still available for manual review.
+    }
+  }
+  return { x, y: constant ?? 1 };
+}
+
 export function chartLimits(values: number[]) {
   const bottom = Math.min(0, ...values),
     top = Math.max(0, ...values);
