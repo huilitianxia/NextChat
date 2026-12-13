@@ -1,5 +1,5 @@
 "use client";
-import { useState, useMemo, useRef } from "react";
+import { type ReactNode, useState, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import {
@@ -30,7 +30,12 @@ export default function AssistantExports({
   draft,
   onSave,
   getImages,
-}: DeckBinding & { content: string; uploads?: ReadonlyMap<string, string> }) {
+  actions,
+}: DeckBinding & {
+  actions?: ReactNode;
+  content: string;
+  uploads?: ReadonlyMap<string, string>;
+}) {
   const wx = useWeChatDownload(),
     area = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(""),
@@ -114,27 +119,37 @@ export default function AssistantExports({
       {tags.map((tag, i) => (
         <ChemViewer key={i} code={tag[1]} />
       ))}
-      <div className={styles.toolbar} aria-label="回复导出">
-        <button
-          type="button"
-          disabled={!!busy}
-          onClick={() => download("docx")}
-        >
-          <StudyIcon name="document" />
-          导出本条回复为 Word
-        </button>
-        <button type="button" disabled={!!busy} onClick={() => download("pdf")}>
-          PDF
-        </button>
-        <button
-          type="button"
-          disabled={!!busy}
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          更多格式
-          <StudyIcon name="down" />
-        </button>
+      <div className={styles.actionLine}>
+        <div className={styles.toolbar} aria-label="回复导出">
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => download("docx")}
+          >
+            <StudyIcon name="document" />
+            导出本条回复为 Word
+          </button>
+          <button
+            type="button"
+            disabled={!!busy}
+            onClick={() => download("pdf")}
+          >
+            PDF
+          </button>
+          <button
+            type="button"
+            disabled={!!busy}
+            aria-expanded={expanded}
+            aria-label="更多格式"
+            onClick={() => setExpanded(!expanded)}
+          >
+            <span>
+              <span className={styles.morePrefix}>更多</span>格式
+            </span>
+            <StudyIcon name="down" />
+          </button>
+        </div>
+        {actions}
       </div>
       {expanded && (
         <div role="group" aria-label="更多文件格式" className={styles.formats}>

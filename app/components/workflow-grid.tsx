@@ -8,10 +8,12 @@ export function WorkflowGrid({
   major,
   onSelect,
   suggested = false,
+  catalog = false,
 }: {
   major?: Major;
   onSelect: (id: string, prompt: string, image?: string) => void;
   suggested?: boolean;
+  catalog?: boolean;
 }) {
   const [filter, setFilter] = useState<Major | "all">("all");
   const [expanded, setExpanded] = useState(false);
@@ -34,7 +36,7 @@ export function WorkflowGrid({
       (a, b) => Number(b.major === major) - Number(a.major === major),
     );
   const visible =
-    expanded || filter !== "all"
+    catalog || expanded || filter !== "all"
       ? matching
       : matching.slice(0, suggested ? 2 : 6);
   return (
@@ -141,7 +143,7 @@ export function WorkflowGrid({
           </button>
         ))}
       </div>
-      {!suggested && filter === "all" && matching.length > 6 && (
+      {!catalog && !suggested && filter === "all" && matching.length > 6 && (
         <button
           type="button"
           className={styles.workflowToggle}

@@ -55,6 +55,9 @@ export default function MarkdownTable({ children }: { children?: ReactNode }) {
   }
   return (
     <div className={styles.wrap}>
+      <div className={styles.scroll}>
+        <table ref={ref}>{children}</table>
+      </div>
       <div className={styles.tools} data-export-hide="true">
         <span role="status">{status}</span>
         <button
@@ -82,9 +85,6 @@ export default function MarkdownTable({ children }: { children?: ReactNode }) {
         >
           导出 Excel (.xlsx)
         </button>
-      </div>
-      <div className={styles.scroll}>
-        <table ref={ref}>{children}</table>
       </div>
       {plot && <QuickChart rows={plot} onClose={() => setPlot(undefined)} />}
       {wx.show && (

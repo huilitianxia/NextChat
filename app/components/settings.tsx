@@ -6,7 +6,8 @@ import {
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Path, DEFAULT_CHAT_MODEL } from "../constant";
-import { Theme, useAccessStore, useChatStore } from "../store";
+import { modelLabel } from "../utils/model-label";
+import { Theme, useAccessStore, useAppConfig, useChatStore } from "../store";
 import { downloadAs } from "../utils";
 import { cacheImageToBase64Image } from "../utils/chat";
 import { buildConversationExport } from "../utils/friend-export";
@@ -28,6 +29,8 @@ export function Settings() {
   const navigate = useNavigate();
   const access = useAccessStore();
   const chatStore = useChatStore();
+  const model =
+    useAppConfig((state) => state.modelConfig.model) || DEFAULT_CHAT_MODEL;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const themeNames = {
@@ -85,37 +88,39 @@ export function Settings() {
   return (
     <main className={styles.settings}>
       <header className={styles.header}>
-        <div>
-          <span className={styles.eyebrow}>MAKE IT YOURS</span>
-          <h1>偏好设置</h1>
-        </div>
         <IconButton
           icon={<LeftIcon />}
           text="返回对话"
+          aria="返回对话"
           onClick={() => navigate(Path.Chat)}
         />
+        <h1>偏好设置</h1>
       </header>
       <section className={styles.card} aria-label="当前身份">
-        <span className={styles.badge}>
-          {access.friendProfile?.badge || "好友专属空间"}
-        </span>
-        <h2>{access.friendProfile?.name || "朋友"}的空间</h2>
-        <p>对话保存在当前浏览器。切换身份不会删除本机历史。</p>
-        <button
-          className={styles.link}
-          onClick={() => {
-            access.clearIdentity();
-            navigate(Path.Auth, { replace: true });
-          }}
-        >
-          切换访问身份 ↗
-        </button>
+        <div className={styles.profile}>
+          <div>
+            <h2>{access.friendProfile?.name || "朋友"}</h2>
+            <span className={styles.badge}>
+              {access.friendProfile?.badge || "好友专属空间"}
+            </span>
+          </div>
+          <button
+            className={styles.link}
+            onClick={() => {
+              access.clearIdentity();
+              navigate(Path.Auth, { replace: true });
+            }}
+          >
+            切换访问身份
+          </button>
+        </div>
+        <p>对话保存在当前浏览器，切换身份会保留本机历史。</p>
       </section>
       <section className={styles.card} aria-label="显示与模型">
         <div className={styles.row}>
           <label htmlFor="friend-theme">
             <strong>外观</strong>
-            <span>选择让你舒适的明暗</span>
+            <span>浅色、深色或跟随系统</span>
           </label>
           <select
             id="friend-theme"
@@ -136,17 +141,21 @@ export function Settings() {
         <div className={styles.row}>
           <label htmlFor="friend-default-model">
             <strong>默认模型</strong>
-            <span>新会话固定使用 6.1 Sol；会话内可选择允许的模型</span>
+            <span>在对话里换模型只影响当次会话。</span>
           </label>
-          <select id="friend-default-model" value={DEFAULT_CHAT_MODEL} disabled>
-            <option value={DEFAULT_CHAT_MODEL}>{DEFAULT_CHAT_MODEL}</option>
-          </select>
+          <output id="friend-default-model" title={model}>
+            {modelLabel(model)}
+          </output>
         </div>
       </section>
-      <CapabilityCheck />
       <section className={styles.card} aria-label="本地数据">
+        <h2>本地数据</h2>
         <LegacyData />
-        <VaultBackup />
+        <div className={styles.transfer}>
+          <strong>跨设备迁移</strong>
+          <span>用加密漫游包转移对话、手账和外观偏好。</span>
+          <VaultBackup />
+        </div>
         <div className={styles.row}>
           <div>
             <strong>导出对话</strong>
@@ -182,7 +191,12 @@ export function Settings() {
           {status}
         </p>
       )}
-      <p className={styles.footnote}>留一点空间，给下一次灵感。</p>
+      <details className={styles.diagnostics}>
+        <summary>
+          连接诊断 <span>测试会消耗 API 额度</span>
+        </summary>
+        <CapabilityCheck />
+      </details>
     </main>
   );
 }

@@ -3,96 +3,135 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  gap: 3px;
-  background: var(--surface-raised);
-  color: var(--black);
+  border: 0;
+  gap: 4px;
+  border-radius: 10px;
+  padding: 0 7px;
+  min-height: 36px;
   font: inherit;
-  font-size: 13px;
-  padding: 0 9px;
-  height: 36px;
-  border: var(--border-in-light);
-  border-radius: 11px;
+  font-size: 14px;
+  color: var(--text-secondary);
   cursor: pointer;
+  background: none;
+  white-space: nowrap;
+  &:hover,
+  &[aria-expanded="true"] {
+    color: var(--primary);
+    background: var(--second);
+  }
 }
 .coreActions {
-  width: 100%;
   display: grid;
+  flex: 1;
+  min-width: 0;
   grid-template-columns: auto auto minmax(0, 1fr) auto;
-  gap: clamp(4px, 1.3vw, 9px);
   align-items: center;
-  padding-bottom: 6px;
-
   button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    height: 44px;
+    box-sizing: border-box;
     min-width: 0;
-    padding: 0 clamp(5px, 2vw, 14px);
-    border: var(--border-in-light);
-    border-radius: 14px;
-    background: var(--surface-raised);
-    color: var(--black);
-    font: inherit;
-    font-size: clamp(12px, 3.5vw, 14px);
-    font-weight: 500;
-    white-space: nowrap;
+    min-height: 44px;
+    padding: 0 9px;
     cursor: pointer;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: var(--black);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    border-radius: 14px;
+    white-space: nowrap;
     svg {
-      flex-shrink: 0;
-      color: var(--primary);
-    }
-    &:first-child {
-      color: var(--primary);
-      background: var(--second);
-      font-weight: 600;
+      flex: none;
+      width: 20px;
+      height: 20px;
     }
     &:active,
     &[aria-expanded="true"] {
-      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--second);
     }
     &:disabled {
       opacity: 0.5;
     }
   }
   .modelPicker {
-    padding-inline: 5px;
+    position: relative;
+    justify-self: start;
+    padding-inline: 10px;
+    max-width: 100%;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
     span:first-child {
       overflow: hidden;
       text-overflow: ellipsis;
     }
     span:nth-child(2) {
+      &::before {
+        content: "·";
+        margin-inline-end: 3px;
+      }
+      font-weight: 450;
       color: var(--text-secondary);
     }
     svg {
       width: 14px;
     }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 5px 0;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--primary) 7%, transparent);
+    }
   }
 }
-
-@container conversation (max-width: 490px) {
-  .coreActions .moreTools {
-    width: 44px;
-    span:first-of-type {
+@container conversation (max-width: 594px) {
+  .coreActions {
+    grid-template-columns: 44px 44px minmax(0, 1fr) 44px;
+    .moreTools span:first-of-type,
+    .toolText {
       display: none;
     }
+    .modelPicker {
+      font-size: clamp(12px, 3.2vw, 13px);
+      gap: 3px;
+      padding-inline: 5px;
+      justify-self: center;
+    }
+  }
+}
+@container conversation (max-width: 388px) {
+  .coreActions .modelPicker {
+    gap: 2px;
+    padding-inline: 4px;
     svg {
-      width: 22px;
-      height: 22px;
+      width: 12px;
     }
   }
 }
 @container conversation (max-width: 359px) {
-  .coreActions {
-    button {
-      gap: 3px;
-      padding-inline: 5px;
-      svg {
-        width: 16px;
-      }
+  .coreActions .modelPicker {
+    font-size: 12px;
+    flex-direction: column;
+    span:nth-child(2)::before {
+      content: none;
     }
-    .modelPicker svg {
+    gap: 0;
+    width: 100%;
+    span:first-child {
+      max-width: 100%;
+    }
+    &::before {
+      inset: 2px 0;
+      border-radius: 10px;
+    }
+    svg {
       display: none;
     }
   }
@@ -116,7 +155,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 52px;
+    min-height: 54px;
     min-width: 0;
     border-radius: 13px;
     border: var(--border-in-light);
@@ -394,9 +433,7 @@
 }
 
 .voiceButton {
-  position: absolute;
-  inset-inline-end: 88px;
-  inset-block-end: 8px;
+  flex: 0 0 44px;
   display: grid;
   place-items: center;
   width: 44px;
@@ -412,11 +449,8 @@
     background: var(--surface-soft);
   }
 }
-@media (max-width: 900px) {
-  .voiceButton {
-    inset-inline-end: 50px;
-    inset-block-end: 4px;
-  }
+.voiceButton:hover {
+  background: var(--surface-soft);
 }
 .micIcon {
   display: block;
@@ -463,31 +497,18 @@
   box-shadow: var(--shadow-lift);
   font-size: 11px;
 }
-
-.coreActions {
-  gap: clamp(3px, 1vw, 9px);
-  padding-bottom: 4px;
-  button {
-    border-color: transparent;
-    border-radius: 14px;
-    background: var(--surface-soft);
-  }
-  button:first-child {
-    color: var(--primary);
-  }
-  .moreTools {
-    border-radius: 50%;
-  }
-  button[aria-expanded="true"] {
-    background: var(--second);
-  }
-}
-.sheetGrid button {
-  border-radius: 15px;
-  min-height: 54px;
-}
-@container conversation (max-width:359px) {
-  .coreActions button {
-    padding-inline: 4px;
+@media (min-width: 550px) and (max-width: 900px) and (max-height: 460px) {
+  .coreActions {
+    grid-template-columns: 44px 44px minmax(104px, auto) 44px;
+    min-width: 0;
+    .modelPicker {
+      font-size: 12px;
+      gap: 3px;
+      padding-inline: 5px;
+    }
+    .moreTools span:first-of-type,
+    .toolText {
+      display: none;
+    }
   }
 }

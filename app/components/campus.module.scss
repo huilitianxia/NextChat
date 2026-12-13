@@ -38,6 +38,9 @@
     }
   }
 }
+.dialog[data-compact] {
+  max-width: min(100%, 490px);
+}
 .dialogBody {
   padding: 22px;
   overflow: auto;

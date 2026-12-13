@@ -8,12 +8,14 @@ export function CampusDialog({
   onClose,
   sheet = false,
   wide = false,
+  compact = false,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   sheet?: boolean;
   wide?: boolean;
+  compact?: boolean;
 }) {
   const [mounted, setMounted] = useState(false),
     ref = useRef<HTMLDivElement>(null),
@@ -81,6 +83,7 @@ export function CampusDialog({
       <div
         ref={ref}
         className={wide ? styles.dialog + " " + styles.wide : styles.dialog}
+        data-compact={compact || undefined}
         data-campus-dialog
         role="dialog"
         aria-modal="true"

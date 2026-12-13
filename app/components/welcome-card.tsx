@@ -5,7 +5,9 @@ import { useAccessStore } from "../store";
 import styles from "./welcome-card.module.scss";
 import clsx from "clsx";
 import { WorkflowGrid } from "./workflow-grid";
-import { HOME_ACTIONS, StudioSymbol, type HomeAction } from "./studio-symbol";
+import { HOME_ACTIONS, type HomeAction } from "./studio-symbol";
+import { StudyIcon } from "./study-icon";
+import { WORKFLOWS } from "../config/workflow-templates";
 import { WorkspaceQuote } from "./workspace-quote";
 import type { Major } from "../config/user-profiles";
 
@@ -108,6 +110,13 @@ function InspirationIcon(props: {
   );
 }
 
+const shortcuts = {
+  photo: "camera",
+  files: "document",
+  slides: "slides",
+  image: "art",
+} as const;
+
 export function WelcomeCard(props: {
   compact?: boolean;
   onAction?: (action: HomeAction) => void;
@@ -115,36 +124,23 @@ export function WelcomeCard(props: {
   onPromptSelect?: (prompt: string) => void;
   onWorkflowSelect?: (id: string, prompt: string, image?: string) => void;
 }) {
-  const [example, setExample] = useState(false);
+  const [tab, setTab] = useState<"tasks" | "examples" | "catalog">("tasks");
   const profile = useAccessStore((state) => state.friendProfile);
+  const onWorkflow = props.onWorkflowSelect;
   return (
     <div className={clsx(styles.welcome, { [styles.compact]: props.compact })}>
-      <section className={styles.card} aria-label="专属欢迎卡片">
-        <div className={styles.intro}>
-          <span className={styles.badge}>
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="m8 1.5 1.7 4.8L14.5 8l-4.8 1.7L8 14.5 6.3 9.7 1.5 8l4.8-1.7L8 1.5Z" />
-            </svg>
-            {profile?.badge || "好友专属空间"}
-          </span>
+      <section className={styles.intro} aria-label="专属欢迎卡片">
+        <div className={styles.heading}>
           <h1 aria-label={"你好 " + (profile?.name || "朋友")}>
             你好，<span>{profile?.name || "朋友"}</span>
           </h1>
-          <p className={styles.greeting}>
-            {profile?.greeting || "很高兴见到你。有什么想法，我们一起聊聊。"}
-          </p>
+          <span className={styles.badge}>
+            {profile?.badge || "好友专属空间"}
+          </span>
         </div>
-        <div aria-hidden="true" className={styles.artwork} />
+        <p className={styles.greeting}>
+          {profile?.greeting || "很高兴见到你。有什么想法，我们一起聊聊。"}
+        </p>
         {props.children}
       </section>
       {props.onAction && (
@@ -156,96 +152,117 @@ export function WelcomeCard(props: {
               onClick={() => props.onAction?.(id)}
               aria-label={name}
               title={detail}
+              data-action={id}
             >
-              <StudioSymbol kind={id} />
               <span>
-                <strong>{name}</strong>
-                <small>{detail}</small>
+                <StudyIcon name={shortcuts[id]} />
               </span>
+              {name}
             </button>
           ))}
         </section>
       )}
       {props.onPromptSelect && (
         <section className={styles.inspirations} aria-label="灵感起点">
-          <div className={styles.ideaHeader}>
-            <h2>{example ? "自带题目的示例" : "试试这样问"}</h2>
+          <div
+            className={styles.ideaHeader}
+            role="group"
+            aria-label="选择提问方式"
+          >
+            <button
+              type="button"
+              aria-pressed={tab === "tasks"}
+              onClick={() => setTab("tasks")}
+            >
+              常用任务
+            </button>
             {props.onAction && (
               <button
                 type="button"
-                aria-pressed={example}
-                onClick={() => setExample((v) => !v)}
+                aria-pressed={tab === "examples"}
+                onClick={() => setTab("examples")}
               >
-                <svg
-                  aria-hidden="true"
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20 5v5h-5M4 19v-5h5M4.7 9A8 8 0 0 1 20 10M4 14a8 8 0 0 0 15.3 1" />
-                </svg>
-                {example ? "常用任务" : "体验示例"}
+                体验示例
+              </button>
+            )}
+            {onWorkflow && (
+              <button
+                type="button"
+                aria-pressed={tab === "catalog"}
+                aria-label={
+                  tab === "catalog"
+                    ? "收起模板"
+                    : `全部 ${WORKFLOWS.length} 个模板`
+                }
+                onClick={() => setTab(tab === "catalog" ? "tasks" : "catalog")}
+              >
+                专业模板
+                <StudyIcon name="down" />
               </button>
             )}
           </div>
-          {(example
-            ? studyExamples(profile?.major)
-            : studentTasks(profile?.major)
-          ).map((item) => (
-            <button
-              key={item.title}
-              type="button"
-              className={styles.inspiration}
-              onClick={() => props.onPromptSelect?.(item.prompt)}
-            >
-              <span
-                className={clsx(styles["inspiration-icon"], styles[item.kind])}
-              >
-                <InspirationIcon kind={item.kind} />
-              </span>
-              <span className={styles["inspiration-copy"]}>
-                <strong>{item.title}</strong>
-                <span>{item.subtitle}</span>
-              </span>
-              <svg
-                className={styles.arrow}
-                width="15"
-                height="15"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-                focusable="false"
-              >
-                <path d="M4 12 12 4M4 4h8v8" />
-              </svg>
-            </button>
-          ))}
+          {tab === "catalog" && onWorkflow ? (
+            <>
+              <WorkflowGrid
+                catalog
+                major={profile?.major}
+                onSelect={onWorkflow}
+              />
+              <WorkspaceQuote major={profile?.major} />
+            </>
+          ) : (
+            <div className={styles.suggestions}>
+              {(tab === "examples"
+                ? studyExamples(profile?.major)
+                : studentTasks(profile?.major)
+              ).map((item) => (
+                <button
+                  key={item.title}
+                  type="button"
+                  className={styles.inspiration}
+                  onClick={() => props.onPromptSelect?.(item.prompt)}
+                >
+                  <span className={styles["inspiration-icon"]}>
+                    <InspirationIcon kind={item.kind} />
+                  </span>
+                  <span className={styles["inspiration-copy"]}>
+                    <strong>{item.title}</strong>
+                    <span>{item.subtitle}</span>
+                  </span>
+                  <svg
+                    className={styles.arrow}
+                    width="15"
+                    height="15"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d="M4 12 12 4M4 4h8v8" />
+                  </svg>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
-      {props.onWorkflowSelect && (
-        <WorkflowGrid
-          major={profile?.major}
-          suggested={props.compact}
-          onSelect={props.onWorkflowSelect}
-        />
-      )}
-      <WorkspaceQuote major={profile?.major} />
       {!props.onPromptSelect && (
-        <div className={styles.features}>
-          <span title="支持 PPT、PDF、Word、Excel、CSV、源码与日志">
-            图片、PDF、Word、文本与代码
-          </span>
-          <span>回复与代码，一键复制</span>
-        </div>
+        <>
+          {onWorkflow && (
+            <WorkflowGrid major={profile?.major} onSelect={onWorkflow} />
+          )}
+          <div className={styles.features}>
+            <span title="支持 PPT、PDF、Word、Excel、CSV、源码与日志">
+              图片、PDF、Word、文本与代码
+            </span>
+            <span>回复与代码，一键复制</span>
+          </div>
+          <WorkspaceQuote major={profile?.major} />
+        </>
       )}
     </div>
   );

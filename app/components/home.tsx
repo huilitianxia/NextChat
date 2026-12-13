@@ -3,7 +3,7 @@ import { lazyModal } from "./lazy-modal";
 
 require("../polyfill");
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "./home.module.scss";
 
 import BotIcon from "./tide-mark";
@@ -134,9 +134,16 @@ const useHasHydrated = () => {
   return hasHydrated;
 };
 
-export function WindowContent(props: { children: React.ReactNode }) {
+export function WindowContent(props: {
+  children: React.ReactNode;
+  inactive?: boolean;
+}) {
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (content.current) content.current.inert = !!props.inactive;
+  }, [props.inactive]);
   return (
-    <div className={styles["window-content"]} id={SlotID.AppBody}>
+    <div className={styles["window-content"]} id={SlotID.AppBody} ref={content}>
       {props?.children}
     </div>
   );
@@ -164,6 +171,7 @@ function Screen() {
   }, [isShare, location.pathname]);
 
   const isMobileScreen = useMobileScreen();
+  const drawer = isMobileScreen && isHome && !zen;
   const shouldTightBorder =
     getClientConfig()?.isApp || (config.tightBorder && !isMobileScreen);
   if (isShare) return null;
@@ -192,12 +200,14 @@ function Screen() {
       <>
         {!zen && (
           <SideBar
+            drawer={drawer}
             className={clsx({
               [styles["sidebar-show"]]: isHome,
             })}
           />
         )}
         <WindowContent
+          inactive={drawer}
           key={`workspace-${access.friendProfile?.identityId || "public"}`}
         >
           <Routes>

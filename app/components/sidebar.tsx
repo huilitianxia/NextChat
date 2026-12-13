@@ -1,5 +1,6 @@
 import { lazyModal } from "./lazy-modal";
 import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { CampusDialog } from "./campus-dialog";
 
 import styles from "./home.module.scss";
 
@@ -122,6 +123,7 @@ export function useDragSideBar() {
   }, [config.sidebarWidth, isMobileScreen, shouldNarrow]);
 
   return {
+    toggleSideBar,
     onDragStart,
     shouldNarrow,
   };
@@ -132,31 +134,70 @@ export function SideBarContainer(props: {
   onDragStart: (e: MouseEvent) => void;
   shouldNarrow: boolean;
   className?: string;
+  onDismiss?: () => void;
 }) {
   const isMobileScreen = useMobileScreen();
   const isIOSMobile = useMemo(
     () => isIOS() && isMobileScreen,
     [isMobileScreen],
   );
-  const { children, className, onDragStart, shouldNarrow } = props;
+  const { children, className, onDragStart, shouldNarrow, onDismiss } = props;
+  const panel = useRef<HTMLDivElement>(null);
+  const open = !!onDismiss;
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement as HTMLElement | null;
+    panel.current?.querySelector("button")?.focus({ preventScroll: true });
+    return () => {
+      if (previous?.isConnected && previous.tagName !== "TEXTAREA")
+        previous.focus({ preventScroll: true });
+    };
+  }, [open]);
   return (
-    <div
-      className={clsx(styles.sidebar, className, {
-        [styles["narrow-sidebar"]]: shouldNarrow,
-      })}
-      style={{
-        // #3016 disable transition on ios mobile screen
-        transition: isMobileScreen && isIOSMobile ? "none" : undefined,
-      }}
-    >
-      {children}
+    <>
+      {onDismiss && (
+        <button
+          type="button"
+          tabIndex={-1}
+          className={styles.drawerBackdrop}
+          aria-label="收起会话侧边栏"
+          onClick={onDismiss}
+        />
+      )}
       <div
-        className={styles["sidebar-drag"]}
-        onPointerDown={(e) => onDragStart(e as any)}
+        ref={panel}
+        role={open ? "dialog" : undefined}
+        aria-modal={open || undefined}
+        aria-label={open ? "会话侧边栏" : undefined}
+        onKeyDown={(event) => {
+          // Portalled tool sheets handle their own Escape key.
+          if (
+            onDismiss &&
+            event.key === "Escape" &&
+            !event.defaultPrevented &&
+            event.currentTarget.contains(event.target as Node)
+          ) {
+            event.preventDefault();
+            onDismiss();
+          }
+        }}
+        className={clsx(styles.sidebar, className, {
+          [styles["narrow-sidebar"]]: shouldNarrow,
+        })}
+        style={{
+          // #3016 disable transition on ios mobile screen
+          transition: isMobileScreen && isIOSMobile ? "none" : undefined,
+        }}
       >
-        <DragIcon />
+        {children}
+        <div
+          className={styles["sidebar-drag"]}
+          onPointerDown={(e) => onDragStart(e as any)}
+        >
+          <DragIcon />
+        </div>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -164,6 +205,7 @@ export function SideBarHeader(props: {
   title?: string | React.ReactNode;
   subTitle?: string | React.ReactNode;
   logo?: React.ReactNode;
+  action?: React.ReactNode;
   children?: React.ReactNode;
   shouldNarrow?: boolean;
 }) {
@@ -176,6 +218,7 @@ export function SideBarHeader(props: {
         })}
         data-tauri-drag-region
       >
+        {props.action}
         <div className={styles["sidebar-title-container"]}>
           <div className={styles["sidebar-title"]} data-tauri-drag-region>
             {title}
@@ -215,31 +258,59 @@ export function SideBarTail(props: {
   );
 }
 
-export function SideBar(props: { className?: string }) {
+export function SideBar(props: { className?: string; drawer?: boolean }) {
   useHotKey();
-  const { onDragStart, shouldNarrow } = useDragSideBar();
+  const { onDragStart, shouldNarrow, toggleSideBar } = useDragSideBar();
   const navigate = useNavigate();
   const chatStore = useChatStore();
   const profile = useAccessStore((state) => state.friendProfile);
   const [encoder, setEncoder] = useState(false);
+  const [showTools, setShowTools] = useState(false);
   const mobile = useMobileScreen();
 
   return (
     <SideBarContainer
       onDragStart={onDragStart}
       shouldNarrow={shouldNarrow}
-      {...props}
+      className={props.className}
+      onDismiss={
+        props.drawer ? () => navigate(Path.Chat, { replace: true }) : undefined
+      }
     >
       <SideBarHeader
         title="NextChat"
-        subTitle={profile ? `${profile.name}的灵感空间` : "你的灵感空间"}
+        subTitle={mobile ? profile?.name : undefined}
+        action={
+          !mobile &&
+          !shouldNarrow && (
+            <button
+              className={styles.collapse}
+              type="button"
+              aria-label="收起侧边栏"
+              title="收起侧边栏"
+              onClick={toggleSideBar}
+            >
+              <StudyIcon name="menu" />
+            </button>
+          )
+        }
         logo={
           mobile ? (
             <IconButton
               aria="返回当前对话"
               icon={<StudyIcon name="close" />}
-              onClick={() => navigate(Path.Chat)}
+              onClick={() => navigate(Path.Chat, { replace: true })}
             />
+          ) : shouldNarrow ? (
+            <button
+              className={styles.collapse}
+              type="button"
+              aria-label="展开侧边栏"
+              title="展开侧边栏"
+              onClick={toggleSideBar}
+            >
+              <StudyIcon name="menu" />
+            </button>
           ) : (
             <TideMark />
           )
@@ -296,6 +367,22 @@ export function SideBar(props: { className?: string }) {
       <SideBarBody>
         <ChatList narrow={shouldNarrow} />
       </SideBarBody>
+      <button
+        type="button"
+        aria-label="学习工具"
+        aria-haspopup="dialog"
+        aria-expanded={showTools}
+        className={styles.toolbox}
+        onClick={() => setShowTools(true)}
+      >
+        <StudyIcon name="tools" />
+        {!shouldNarrow && (
+          <>
+            学习工具
+            <StudyIcon name="expand" />
+          </>
+        )}
+      </button>
       <SideBarTail
         primaryAction={
           <IconButton
@@ -320,59 +407,75 @@ export function SideBar(props: { className?: string }) {
           </div>
         }
       />
-      <nav className={styles["study-tools"]} aria-label="学习工具">
-        <IconButton
-          icon={<StudyIcon name="code" />}
-          text={shouldNarrow ? undefined : "本地编码工具"}
-          title="本地编码工具"
-          aria="本地编码工具"
-          onClick={() => setEncoder(true)}
-        />
-        <IconButton
-          icon={<StudyIcon name="library" />}
-          text={shouldNarrow ? undefined : "参考文献格式化器"}
-          title="参考文献格式化器"
-          aria="参考文献格式化器"
-          onClick={() => {
-            void import("../store/finale").then(({ useFinale }) =>
-              useFinale.getState().open("citations"),
-            );
-          }}
-        />
-        <IconButton
-          icon={<StudyIcon name="notebook" />}
-          text={shouldNarrow ? undefined : "知识手账"}
-          title="知识手账"
-          aria="知识手账"
-          onClick={() => {
-            void import("../store/finale").then(({ useFinale }) =>
-              useFinale.getState().open("vault"),
-            );
-          }}
-        />
-        <IconButton
-          icon={<StudyIcon name="tools" />}
-          text={shouldNarrow ? undefined : "专业百宝箱"}
-          title="专业百宝箱"
-          aria="专业百宝箱"
-          onClick={() => {
-            void import("../store/finale").then(({ useFinale }) =>
-              useFinale.getState().open("toolbox"),
-            );
-          }}
-        />
-        <IconButton
-          icon={<StudyIcon name="reply" />}
-          text={shouldNarrow ? undefined : "个人快捷指令库"}
-          title="个人快捷指令库"
-          aria="个人快捷指令库"
-          onClick={() => {
-            void import("../store/finale").then(({ useFinale }) =>
-              useFinale.getState().open("macros"),
-            );
-          }}
-        />
-      </nav>
+      {showTools && (
+        <CampusDialog
+          title="学习工具"
+          compact
+          sheet={mobile}
+          onClose={() => setShowTools(false)}
+        >
+          <nav className={styles["study-tools"]} aria-label="学习工具">
+            <IconButton
+              icon={<StudyIcon name="code" />}
+              text="本地编码工具"
+              title="本地编码工具"
+              aria="本地编码工具"
+              onClick={() => {
+                setShowTools(false);
+                setEncoder(true);
+              }}
+            />
+            <IconButton
+              icon={<StudyIcon name="library" />}
+              text="参考文献格式化器"
+              title="参考文献格式化器"
+              aria="参考文献格式化器"
+              onClick={() => {
+                setShowTools(false);
+                void import("../store/finale").then(({ useFinale }) =>
+                  useFinale.getState().open("citations"),
+                );
+              }}
+            />
+            <IconButton
+              icon={<StudyIcon name="notebook" />}
+              text="知识手账"
+              title="知识手账"
+              aria="知识手账"
+              onClick={() => {
+                setShowTools(false);
+                void import("../store/finale").then(({ useFinale }) =>
+                  useFinale.getState().open("vault"),
+                );
+              }}
+            />
+            <IconButton
+              icon={<StudyIcon name="tools" />}
+              text="专业百宝箱"
+              title="专业百宝箱"
+              aria="专业百宝箱"
+              onClick={() => {
+                setShowTools(false);
+                void import("../store/finale").then(({ useFinale }) =>
+                  useFinale.getState().open("toolbox"),
+                );
+              }}
+            />
+            <IconButton
+              icon={<StudyIcon name="reply" />}
+              text="个人快捷指令库"
+              title="个人快捷指令库"
+              aria="个人快捷指令库"
+              onClick={() => {
+                setShowTools(false);
+                void import("../store/finale").then(({ useFinale }) =>
+                  useFinale.getState().open("macros"),
+                );
+              }}
+            />
+          </nav>
+        </CampusDialog>
+      )}
       {encoder && <LocalEncoder onClose={() => setEncoder(false)} />}
     </SideBarContainer>
   );

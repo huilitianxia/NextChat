@@ -214,6 +214,110 @@ async function sampleRecord(ctx) {
     await source.close();
   }
 }
+async function verifyWorkspaceLayout({ page, composer, button, snap }) {
+  const viewport = async (width, height) => {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      (phone) =>
+        Boolean(document.querySelector('[aria-label="打开会话侧边栏"]')) ===
+        phone,
+      width <= 900,
+    );
+    await page.evaluate(() => document.fonts.ready);
+  };
+  await viewport(1366, 768);
+  await button("切换模型").waitFor();
+  const currentModel = await button("切换模型").getAttribute("title");
+  await button("设置与数据").click();
+  await page.getByRole("heading", { name: "偏好设置" }).waitFor();
+  assert.equal(
+    await page.locator("#friend-default-model").innerText(),
+    currentModel,
+  );
+  assert(!(await page.locator("main").innerText()).includes("新会话固定使用"));
+  await button("返回对话").click();
+  await composer.waitFor();
+  const original = await composer.elementHandle();
+  const welcome = await page
+    .getByRole("region", { name: "专属欢迎卡片" })
+    .boundingBox();
+  const box = await composer.boundingBox();
+  const shortcuts = await page
+    .getByRole("region", { name: "学习与创作" })
+    .boundingBox();
+  assert(
+    welcome.y + welcome.height <= box.y && box.y + box.height < shortcuts.y,
+    "desktop composer must sit between the greeting and study shortcuts",
+  );
+  assert.equal(
+    await page.getByRole("region", { name: "工作流模板" }).count(),
+    0,
+  );
+  await snap("desktop-start");
+  const note = "请核对 **时间常数** 与单位，保留公式 $\\tau=RC$。";
+  await composer.fill(note);
+  await composer.evaluate((el) => el.setSelectionRange(2, 4));
+  for (const [width, height] of [
+    [667, 375],
+    [320, 568],
+    [375, 812],
+  ]) {
+    await viewport(width, height);
+    assert(
+      await original.evaluate(
+        (el) => el === document.querySelector("#chat-input"),
+      ),
+    );
+    assert.equal(await composer.inputValue(), note);
+    assert.deepEqual(
+      await composer.evaluate((el) => [el.selectionStart, el.selectionEnd]),
+      [2, 4],
+    );
+    const send = await button("发送消息").boundingBox();
+    assert(
+      send.y > height * 0.7 && send.y + send.height <= height,
+      "mobile send target is in the bottom dock",
+    );
+    assert.equal(
+      await page.locator('[id^="turn-"]').count(),
+      0,
+      "unsent draft appeared as a message",
+    );
+  }
+  await button("打开会话侧边栏").click();
+  const drawer = page.getByRole("dialog", { name: "会话侧边栏" });
+  await drawer.waitFor();
+  assert((await drawer.boundingBox()).width < 375);
+  await drawer.getByRole("button", { name: "学习工具" }).click();
+  await page.getByRole("navigation", { name: "学习工具" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("dialog", { name: "学习工具" })
+    .waitFor({ state: "hidden" });
+  await snap("history-drawer");
+  await button("返回当前对话").click();
+  await composer.waitFor();
+  assert.equal(await composer.inputValue(), note);
+  await button("+ 更多工具").click();
+  await button("展开输入").click();
+  await button("预览排版").click();
+  const preview = page.getByRole("region", { name: "草稿预览" });
+  await preview.locator(".katex").first().waitFor();
+  assert.equal(
+    await preview.locator("strong").first().textContent(),
+    "时间常数",
+  );
+  await button("继续编辑").click();
+  assert.equal(await page.getByLabel("完整草稿").inputValue(), note);
+  await button("完成").click();
+  await composer.fill("");
+  await snap("mobile-start");
+  assert.equal(chats.length, 0, "preview or navigation called a model");
+  console.log(
+    "PASS centered desktop input, one mounted mobile draft, keyboard selection, drawer and local math preview",
+  );
+}
+
 async function exercise({
   page,
   ctx,
@@ -270,6 +374,7 @@ async function exercise({
     await button("体验示例").waitFor();
   };
   try {
+    await verifyWorkspaceLayout({ page, composer, button, snap });
     await page.setViewportSize({ width: 375, height: 812 });
     await button("体验示例").click();
     await page.getByRole("button", { name: /做一份答辩 PPT/ }).click();
@@ -486,6 +591,28 @@ async function exercise({
     await newChat();
     await composer.fill("帮我整理时间常数复习笔记。");
     await button("发送消息").click();
+    await button("导出本条回复为 Word").waitFor();
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      const centers = await Promise.all(
+        [
+          "导出本条回复为 Word",
+          "PDF",
+          "更多格式",
+          "复制回复",
+          "更多回复操作",
+        ].map(async (name) => {
+          const rect = await button(name).boundingBox();
+          assert(rect.x >= 0 && rect.x + rect.width <= width + 1);
+          return rect.y + rect.height / 2;
+        }),
+      );
+      assert(
+        Math.max(...centers) - Math.min(...centers) < 2,
+        "reply buttons wrapped at " + width,
+      );
+    }
+    await snap("mobile-answer");
     const tableFile = await download(
       page,
       button("表格转 PPT"),

@@ -40,18 +40,13 @@ export function AuthPage() {
   return (
     <main className={styles["auth-page"]}>
       <div className={styles.gate}>
-        <div
-          className={styles.scene}
-          role="img"
-          aria-label="浮出书页、托起星光的小白鲸"
-        />
         <form className={styles["auth-card"]} onSubmit={signIn}>
           <div className={styles.brand}>
             <TideMark />
             NextChat
           </div>
-          <h1>为你留了一席</h1>
-          <p className={styles["intro"]}>用专属密码进入，继续今天的学习。</p>
+          <h1>欢迎回来</h1>
+          <p className={styles["intro"]}>输入访问密码，进入你的学习空间。</p>
           <label htmlFor="friend-password">访问密码</label>
           <div className={styles.password}>
             <input
@@ -59,7 +54,7 @@ export function AuthPage() {
               name="password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
-              placeholder="输入你的专属密码"
+              placeholder="请输入密码"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={pending}
@@ -103,7 +98,7 @@ export function AuthPage() {
             disabled={pending || !password.trim()}
           >
             {pending ? "正在验证…" : "进入专属空间"}
-            {!pending && <span aria-hidden="true">↗</span>}
+            {!pending && <span aria-hidden="true">→</span>}
           </button>
           {allowAnonymous && (
             <button

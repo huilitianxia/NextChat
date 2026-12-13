@@ -8,29 +8,44 @@ import {
   OnDragEndResponder,
 } from "@hello-pangea/dnd";
 
-import { useChatStore } from "../store";
+import { useChatStore, DEFAULT_TOPIC } from "../store";
 
 import Locale from "../locales";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Path } from "../constant";
-import { MaskAvatar } from "./mask";
-import { Mask } from "../store/mask";
+import { StudyIcon } from "./study-icon";
 import { useRef, useEffect } from "react";
 import { showConfirm } from "./ui-lib";
 import { useMobileScreen } from "../utils";
 import clsx from "clsx";
+
+function shortTime(timestamp: number) {
+  const date = new Date(timestamp);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString())
+    return [date.getHours(), date.getMinutes()]
+      .map((v) => String(v).padStart(2, "0"))
+      .join(":");
+  return (
+    (today.getFullYear() === date.getFullYear()
+      ? ""
+      : date.getFullYear() + "/") +
+    (date.getMonth() + 1) +
+    "/" +
+    date.getDate()
+  );
+}
 
 export function ChatItem(props: {
   onClick?: () => void;
   onDelete?: () => void;
   title: string;
   count: number;
-  time: string;
+  time: number;
   selected: boolean;
   id: string;
   index: number;
   narrow?: boolean;
-  mask: Mask;
 }) {
   const draggableRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -58,35 +73,42 @@ export function ChatItem(props: {
           }}
           {...provided.draggableProps}
           {...provided.dragHandleProps}
+          aria-label={props.title}
           title={`${props.title}\n${Locale.ChatItem.ChatItemCount(
             props.count,
-          )}`}
+          )}\n${new Date(props.time).toLocaleString()}`}
         >
           {props.narrow ? (
             <div className={styles["chat-item-narrow"]}>
-              <div className={clsx(styles["chat-item-avatar"], "no-dark")}>
-                <MaskAvatar
-                  avatar={props.mask.avatar}
-                  model={props.mask.modelConfig.model}
-                />
-              </div>
-              <div className={styles["chat-item-narrow-count"]}>
-                {props.count}
-              </div>
+              {props.title !== DEFAULT_TOPIC && props.title.trim() ? (
+                <strong>
+                  {Array.from(props.title.trim()).slice(0, 2).join("")}
+                </strong>
+              ) : (
+                <StudyIcon name="reply" />
+              )}
+              {props.count > 0 && (
+                <small>{props.count > 99 ? "99+" : props.count}</small>
+              )}
             </div>
           ) : (
             <>
-              <div className={styles["chat-item-title"]}>{props.title}</div>
-              <div className={styles["chat-item-info"]}>
-                <div className={styles["chat-item-count"]}>
-                  {Locale.ChatItem.ChatItemCount(props.count)}
-                </div>
-                <div className={styles["chat-item-date"]}>{props.time}</div>
+              <div className={styles["chat-item-title"]}>
+                {!props.count && props.selected && props.title === DEFAULT_TOPIC
+                  ? "当前对话"
+                  : props.title}
               </div>
+              {props.count > 0 && (
+                <time className={styles["chat-item-date"]}>
+                  {shortTime(props.time)}
+                </time>
+              )}
             </>
           )}
 
-          <div
+          <button
+            type="button"
+            aria-label={`删除对话 ${props.title}`}
             className={styles["chat-item-delete"]}
             onClickCapture={(e) => {
               props.onDelete?.();
@@ -95,7 +117,7 @@ export function ChatItem(props: {
             }}
           >
             <DeleteIcon />
-          </div>
+          </button>
         </div>
       )}
     </Draggable>
@@ -143,7 +165,7 @@ export function ChatList(props: { narrow?: boolean }) {
             {sessions.map((item, i) => (
               <ChatItem
                 title={item.topic}
-                time={new Date(item.lastUpdate).toLocaleString()}
+                time={item.lastUpdate}
                 count={item.messages.length}
                 key={item.id}
                 id={item.id}
@@ -162,7 +184,6 @@ export function ChatList(props: { narrow?: boolean }) {
                   }
                 }}
                 narrow={props.narrow}
-                mask={item.mask}
               />
             ))}
             {provided.placeholder}

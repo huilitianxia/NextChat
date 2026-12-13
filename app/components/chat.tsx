@@ -30,22 +30,14 @@ import React, {
 } from "react";
 import { createPortal } from "react-dom";
 
-import SendWhiteIcon from "../icons/send-white.svg";
 import BrainIcon from "../icons/brain.svg";
-import RenameIcon from "../icons/rename.svg";
-import EditIcon from "../icons/rename.svg";
-import ExportIcon from "../icons/share.svg";
+import { DEFAULT_CONFIG } from "../store/config";
+import { modelLabel } from "../utils/model-label";
 import CopyIcon from "../icons/copy.svg";
-import SpeakIcon from "../icons/speak.svg";
-import SpeakStopIcon from "../icons/speak-stop.svg";
 import LoadingIcon from "../icons/three-dots.svg";
 import LoadingButtonIcon from "../icons/loading.svg";
-import MaxIcon from "../icons/max.svg";
-import MinIcon from "../icons/min.svg";
 import ResetIcon from "../icons/reload.svg";
-import ReloadIcon from "../icons/reload.svg";
 import DeleteIcon from "../icons/clear.svg";
-import PinIcon from "../icons/pin.svg";
 import ConfirmIcon from "../icons/confirm.svg";
 import CloseIcon from "../icons/close.svg";
 import CancelIcon from "../icons/cancel.svg";
@@ -556,17 +548,58 @@ function useScrollToBottom(
   return { setAutoScroll, scrollDomToBottom, pinnedTop };
 }
 
-export function ChatActions(props: {
-  compact: boolean;
-  uploadImage: () => void;
-  openCamera: () => void;
-  openTools: () => void;
-  toolsOpen: boolean;
-  uploading: boolean;
-  pythonSimulation?: boolean;
+function DraftEditor({
+  value,
+  change,
+  canPreview,
+  onClose,
+}: {
+  value: string;
+  change: (text: string) => void;
+  canPreview: boolean;
+  onClose: () => void;
 }) {
+  const [preview, setPreview] = useState(false);
+  return (
+    <CampusDialog title="展开输入" onClose={onClose}>
+      <div className={styles.largeDraft}>
+        <textarea
+          aria-label="完整草稿"
+          value={value}
+          hidden={preview}
+          onChange={(event) => change(event.currentTarget.value)}
+          placeholder="在这里编辑问题或粘贴长段内容…"
+        />
+        {preview && (
+          <section className={styles.draftPreview} aria-label="草稿预览">
+            <Markdown content={value} fontSize={16} defaultShow />
+          </section>
+        )}
+        <footer>
+          <span>{Array.from(value).length.toLocaleString()} 字符</span>
+          {canPreview && (
+            <button
+              type="button"
+              aria-pressed={preview}
+              disabled={!value.trim()}
+              onClick={() => setPreview(!preview)}
+            >
+              {preview ? "继续编辑" : "预览排版"}
+            </button>
+          )}
+          <button type="button" onClick={onClose}>
+            完成
+          </button>
+        </footer>
+      </div>
+    </CampusDialog>
+  );
+}
+
+function ConversationModel({ compact = false }: { compact?: boolean }) {
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
+
   const allModels = useAllModels();
   const models = useMemo(
     () =>
@@ -594,6 +627,102 @@ export function ChatActions(props: {
       target.mask.syncGlobalConfig = false;
     });
   };
+  if (!compact)
+    return (
+      <div className={styles.modelControl}>
+        <button
+          type="button"
+          aria-label="切换模型"
+          aria-haspopup="dialog"
+          aria-expanded={showModelSelector}
+          title={label}
+          onClick={() => setShowModelSelector(true)}
+        >
+          <span>{label}</span>
+          <StudyIcon name="down" />
+        </button>
+        {reasoning && <ReasoningEffortControl />}
+        {showModelSelector && (
+          <Selector
+            title="切换模型"
+            defaultSelectedValue={currentModel}
+            items={models.map((m) => ({
+              title: m.displayName || m.name,
+              value: m.name,
+            }))}
+            onClose={() => setShowModelSelector(false)}
+            onSelection={(selected) => {
+              if (selected.length) changeModel(selected[0]);
+            }}
+          />
+        )}
+      </div>
+    );
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={
+          "模型与推理档位，" +
+          label +
+          (reasoning ? " · " + EFFORT_LABELS[effort] : "")
+        }
+        aria-expanded={showModelSelector}
+        aria-haspopup="dialog"
+        className={mobileStyles.modelPicker}
+        onClick={() => setShowModelSelector(true)}
+      >
+        <span>{label}</span>
+        {reasoning && <span>{EFFORT_LABELS[effort]}</span>}
+        <StudyIcon name="down" />
+      </button>
+      {showModelSelector && (
+        <CampusDialog
+          title="模型与推理档位"
+          sheet
+          onClose={() => setShowModelSelector(false)}
+        >
+          {reasoning && (
+            <div className={mobileStyles.sheetEffort}>
+              <span>思考强度 · {effort}</span>
+              <ReasoningEffortControl />
+            </div>
+          )}
+          <div
+            className={mobileStyles.sheetGrid}
+            role="group"
+            aria-label="可用模型"
+          >
+            {models.map((model) => (
+              <button
+                key={model.name}
+                type="button"
+                aria-pressed={currentModel === model.name}
+                onClick={() => changeModel(model.name)}
+              >
+                {currentModel === model.name && <TideMark size={20} />}
+                {modelLabel(model.name, model.displayName)}
+              </button>
+            ))}
+          </div>
+        </CampusDialog>
+      )}
+    </>
+  );
+}
+
+export function ChatActions(props: {
+  compact: boolean;
+  uploadImage: () => void;
+  openCamera: () => void;
+  openTools: () => void;
+  toolsOpen: boolean;
+  uploading: boolean;
+  pythonSimulation?: boolean;
+}) {
+  const chatStore = useChatStore();
+  const session = chatStore.currentSession();
+  const currentModel = session.mask.modelConfig.model;
 
   const activeTools = [
     session.webSearch && "联网已开启",
@@ -633,70 +762,33 @@ export function ChatActions(props: {
         >
           <button
             type="button"
+            aria-label="拍照识题"
+            title="拍照识题"
             onClick={props.openCamera}
             disabled={props.uploading}
           >
             <StudyIcon name="camera" />
-            拍照识题
+            <span className={mobileStyles.toolText}>拍照识题</span>
           </button>
           <button
             type="button"
             onClick={props.uploadImage}
             disabled={props.uploading}
             aria-label="添加图片、PDF、Word 或文本文件"
+            title="添加文件或图片"
           >
-            <StudyIcon name="attach" />
-            {props.uploading ? "读取中" : "文件"}
+            {props.uploading ? (
+              <LoadingButtonIcon />
+            ) : (
+              <StudyIcon name="attach" />
+            )}
+            <span className={mobileStyles.toolText}>
+              {props.uploading ? "读取中" : "文件"}
+            </span>
           </button>
-          <button
-            type="button"
-            aria-label={
-              "模型与推理档位，" +
-              label +
-              (reasoning ? " · " + EFFORT_LABELS[effort] : "")
-            }
-            aria-expanded={showModelSelector}
-            aria-haspopup="dialog"
-            className={mobileStyles.modelPicker}
-            onClick={() => setShowModelSelector(true)}
-          >
-            <span>{label}</span>
-            {reasoning && <span>· {EFFORT_LABELS[effort]}</span>}
-            <StudyIcon name="down" />
-          </button>
+          <ConversationModel compact />
           {moreTools}
         </div>
-        {showModelSelector && (
-          <CampusDialog
-            title="模型与推理档位"
-            sheet
-            onClose={() => setShowModelSelector(false)}
-          >
-            {reasoning && (
-              <div className={mobileStyles.sheetEffort}>
-                <span>思考强度 · {effort}</span>
-                <ReasoningEffortControl />
-              </div>
-            )}
-            <div
-              className={mobileStyles.sheetGrid}
-              role="group"
-              aria-label="可用模型"
-            >
-              {models.map((model) => (
-                <button
-                  key={model.name}
-                  type="button"
-                  aria-pressed={currentModel === model.name}
-                  onClick={() => changeModel(model.name)}
-                >
-                  {currentModel === model.name && <TideMark size={20} />}
-                  {modelLabel(model.name, model.displayName)}
-                </button>
-              ))}
-            </div>
-          </CampusDialog>
-        )}
       </>
     );
   }
@@ -715,33 +807,12 @@ export function ChatActions(props: {
         onClick={props.uploadImage}
         disabled={props.uploading}
       />
-      <IconButton
-        icon={<TideMark size={19} />}
-        text={label}
-        aria="切换模型"
-        onClick={() => setShowModelSelector(true)}
-      />
-      {reasoning && <ReasoningEffortControl />}
       {moreTools}
       {ChatControllerPool.hasPending() && (
         <IconButton
           icon={<StopIcon />}
           text="停止生成"
           onClick={() => ChatControllerPool.stopAll()}
-        />
-      )}
-      {showModelSelector && (
-        <Selector
-          title="切换模型"
-          defaultSelectedValue={currentModel}
-          items={models.map((m) => ({
-            title: m.displayName || m.name,
-            value: m.name,
-          }))}
-          onClose={() => setShowModelSelector(false)}
-          onSelection={(selected) => {
-            if (selected.length) changeModel(selected[0]);
-          }}
         />
       )}
     </div>
@@ -927,16 +998,6 @@ const SlashAutocomplete = dynamic(
 );
 const LocalEncoder = lazyModal(() => import("./local-encoder"), "本地编码工具");
 
-const modelLabel = (name: string, displayName?: string) => {
-  const match = /^gpt-(\d+(?:\.\d+)?)-(sol|astra|luna|terra)$/i.exec(name);
-  return match
-    ? match[1] +
-        " " +
-        match[2][0].toUpperCase() +
-        match[2].slice(1).toLowerCase()
-    : displayName || name;
-};
-
 function _Chat() {
   type RenderMessage = ChatMessage & { preview?: boolean };
 
@@ -962,7 +1023,8 @@ function _Chat() {
   const originalImages = useRef(new Map<string, File>());
   const [editSelection, setEditSelection] = useState(0);
   const config = useAppConfig();
-  const fontSize = config.fontSize;
+  const fontSize =
+    config.fontSize === DEFAULT_CONFIG.fontSize ? 16 : config.fontSize;
   const fontFamily = config.fontFamily;
 
   const [showExport, setShowExport] = useState(false);
@@ -1031,20 +1093,22 @@ function _Chat() {
   // The PDF and diagram panes can also leave a phone-sized chat on desktop.
   const [narrowPane, setNarrowPane] = useState(false);
   useEffect(() => {
-    const pane = scrollRef.current;
+    // The empty desktop chat shares its grid with the still-mounted composer.
+    const pane = scrollRef.current?.parentElement;
     if (!pane || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      setNarrowPane(entry.contentRect.width < 750);
+      setNarrowPane(entry.target.clientWidth < 668);
     });
     observer.observe(pane);
     return () => observer.disconnect();
-  }, []);
+  }, [session.id]);
   const compactTools = isMobileScreen || narrowPane;
   const [mobilePanel, setMobilePanel] = useState<
     "tools" | "header" | "theme" | "outline" | null
   >(null);
   const [messageMenu, setMessageMenu] = useState<string>();
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [attachmentsOpen, setAttachmentsOpen] = useState(false);
   const [studio, setStudio] = useState<
     "slides" | "image" | "paper" | "draft" | null
   >(null);
@@ -1601,41 +1665,23 @@ function _Chat() {
     return result;
   }, [session.messages]);
   const renderMessages = useMemo(() => {
-    return context
-      .concat(session.messages as RenderMessage[])
-      .concat(
-        isLoading
-          ? [
-              {
-                ...createMessage({
-                  role: "assistant",
-                  content: "……",
-                }),
-                preview: true,
-              },
-            ]
-          : [],
-      )
-      .concat(
-        userInput.length > 0 && config.sendPreviewBubble
-          ? [
-              {
-                ...createMessage({
-                  role: "user",
-                  content: userInput,
-                }),
-                preview: true,
-              },
-            ]
-          : [],
-      );
-  }, [
-    config.sendPreviewBubble,
-    context,
-    isLoading,
-    session.messages,
-    userInput,
-  ]);
+    return context.concat(session.messages as RenderMessage[]).concat(
+      isLoading
+        ? [
+            {
+              ...createMessage({
+                role: "assistant",
+                content: "……",
+              }),
+              preview: true,
+            },
+          ]
+        : [],
+    );
+  }, [context, isLoading, session.messages]);
+  // A draft is previewed only on request. It must never participate in the
+  // transcript, pagination or the empty chat's welcome grid.
+  const showWelcome = renderMessages.length === 0;
 
   const [msgRenderIndex, _setMsgRenderIndex] = useState(
     Math.max(0, renderMessages.length - CHAT_PAGE_SIZE),
@@ -2388,17 +2434,13 @@ function _Chat() {
       content={messageWithAttachments(userInput, documents)}
       images={attachImages}
       revision={libraryOpen}
-      embedded={compactTools}
+      embedded
     />
   );
 
   return (
     <>
-      <div
-        className={styles.chat}
-        key={session.id}
-        data-home={session.messages.length === 0}
-      >
+      <div className={styles.chat} key={session.id} data-home={showWelcome}>
         {collectionOpen && (
           <StudyCollection
             fullText={collectionOpen === "history"}
@@ -2436,25 +2478,12 @@ function _Chat() {
           />
         )}
         {studio === "draft" && (
-          <CampusDialog title="展开输入" onClose={() => setStudio(null)}>
-            <div className={styles.largeDraft}>
-              <textarea
-                aria-label="完整草稿"
-                value={userInput}
-                onChange={(event) => onInput(event.currentTarget.value)}
-                placeholder="在这里编辑问题或粘贴长段内容…"
-              />
-              <div>
-                <span>
-                  {Array.from(userInput).length.toLocaleString()} 字符 ·
-                  仅编辑，不会自动发送
-                </span>
-                <button type="button" onClick={() => setStudio(null)}>
-                  完成
-                </button>
-              </div>
-            </div>
-          </CampusDialog>
+          <DraftEditor
+            value={userInput}
+            change={onInput}
+            canPreview={config.sendPreviewBubble}
+            onClose={() => setStudio(null)}
+          />
         )}
         {studio === "image" && (
           <ImageStudio
@@ -2510,11 +2539,39 @@ function _Chat() {
         {mobilePanel === "header" && (
           <CampusDialog
             title="会话操作"
+            compact
             sheet={isMobileScreen}
             onClose={() => setMobilePanel(null)}
           >
             <div className={mobileStyles.sheetGrid}>
               {outlineButton}
+              {!isMobileScreen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobilePanel(null);
+                    window.dispatchEvent(new Event("campus:commands"));
+                  }}
+                >
+                  <StudyIcon name="find" />
+                  快捷命令
+                </button>
+              )}
+              {showMaxIcon && (
+                <button
+                  type="button"
+                  aria-pressed={config.tightBorder}
+                  onClick={() => {
+                    setMobilePanel(null);
+                    config.update((current) => {
+                      current.tightBorder = !current.tightBorder;
+                    });
+                  }}
+                >
+                  <StudyIcon name="expand" />
+                  {config.tightBorder ? "标准阅读宽度" : "加宽阅读区"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -2583,6 +2640,7 @@ function _Chat() {
         {mobilePanel === "tools" && (
           <CampusDialog
             title="更多工具"
+            compact
             sheet={isMobileScreen}
             onClose={() => setMobilePanel(null)}
           >
@@ -2665,12 +2723,10 @@ function _Chat() {
                 知识手账
               </button>
             </div>
-            {compactTools && (
-              <div className={mobileStyles.sheetContext}>
-                {contextMeter}
-                <ContextCompactor session={session} />
-              </div>
-            )}
+            <div className={mobileStyles.sheetContext}>
+              {contextMeter}
+              {compactTools && <ContextCompactor session={session} />}
+            </div>
           </CampusDialog>
         )}
         {mobilePanel === "outline" && (
@@ -2757,7 +2813,7 @@ function _Chat() {
               </button>
             </div>
           )}
-
+          {!compactTools && <ConversationModel />}
           <div
             className={clsx("window-header-title", styles["chat-body-title"])}
           >
@@ -2775,116 +2831,47 @@ function _Chat() {
                     <TideMark />
                     NextChat
                   </span>
-                ) : (
+                ) : compactTools ? (
                   "新对话"
-                )
+                ) : null
               ) : !session.topic ? (
                 DEFAULT_TOPIC
               ) : (
                 session.topic
               )}
             </div>
-            {!isMobileScreen && session.messages.length > 0 && (
-              <div className="window-header-sub-title">
-                {Locale.Chat.SubTitle(session.messages.length)}
-              </div>
-            )}
           </div>
-          {isMobileScreen ? (
-            <div className={mobileStyles.headerActions}>
+          <div className={clsx(styles.headerRail, mobileStyles.headerActions)}>
+            {isMobileScreen ? (
               <button type="button" aria-label="新建对话" onClick={openNewChat}>
                 <StudyIcon name="add" />
               </button>
-              {sessionOptions}
-            </div>
-          ) : (
-            <div className="window-actions">
-              {session.messages.length > 0 && (
-                <div className="window-action-button">
-                  <IconButton
-                    icon={<ReloadIcon />}
-                    bordered
-                    aria={Locale.Chat.Actions.RefreshTitle}
-                    title={Locale.Chat.Actions.RefreshTitle}
-                    onClick={() => {
-                      showToast(Locale.Chat.Actions.RefreshToast);
-                      chatStore.summarizeSession(true, session);
-                    }}
-                  />
-                </div>
-              )}
-              {!isMobileScreen && (
-                <div className="window-action-button">
-                  <IconButton
-                    icon={<RenameIcon />}
-                    bordered
-                    title={Locale.Chat.EditMessage.Title}
-                    aria={Locale.Chat.EditMessage.Title}
-                    onClick={() => setIsEditingMessage(true)}
-                  />
-                </div>
-              )}
-              {session.messages.length > 0 && (
-                <div className="window-action-button">
-                  <IconButton
-                    icon={<ExportIcon />}
-                    bordered
-                    aria={Locale.Chat.Actions.Export}
-                    title={Locale.Chat.Actions.Export}
-                    onClick={() => {
-                      setShowExport(true);
-                    }}
-                  />
-                </div>
-              )}
-              {showMaxIcon && (
-                <div className="window-action-button">
-                  <IconButton
-                    icon={config.tightBorder ? <MinIcon /> : <MaxIcon />}
-                    bordered
-                    title={Locale.Chat.Actions.FullScreen}
-                    aria={Locale.Chat.Actions.FullScreen}
-                    onClick={() => {
-                      config.update(
-                        (config) => (config.tightBorder = !config.tightBorder),
-                      );
-                    }}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {!isMobileScreen && (
-            <div className={clsx(campusStyles.toolbar, styles["header-tools"])}>
-              {outlineButton}
-              <WorkspaceTheme />
-              <button
-                type="button"
-                aria-label="快捷命令"
-                title="Ctrl / Cmd + K"
-                onClick={() =>
-                  window.dispatchEvent(new Event("campus:commands"))
-                }
-              >
-                {commandKey} K
-              </button>
-              <button onClick={() => setLibraryOpen(true)}>本会话资料库</button>
-              <button onClick={() => useFinale.getState().toggleZen()}>
-                专注阅读
-              </button>
-            </div>
-          )}
-          {!isMobileScreen && (
-            <div
-              className={clsx(
-                styles["compact-header-actions"],
-                mobileStyles.headerActions,
-              )}
-            >
-              {sessionOptions}
-            </div>
-          )}
+            ) : (
+              <div className={styles["header-tools"]}>
+                {outlineButton}
+                <button
+                  type="button"
+                  aria-label="本会话资料库"
+                  onClick={() => setLibraryOpen(true)}
+                >
+                  <StudyIcon name="library" />
+                  资料库
+                </button>
+                <button
+                  type="button"
+                  aria-label="快捷命令"
+                  title="快捷命令"
+                  onClick={() =>
+                    window.dispatchEvent(new Event("campus:commands"))
+                  }
+                >
+                  <StudyIcon name="find" />
+                  <kbd>{commandKey} K</kbd>
+                </button>
+              </div>
+            )}
+            {sessionOptions}
+          </div>
           <PromptToast
             showToast={!hitBottom}
             showModal={showPromptModal}
@@ -2895,7 +2882,7 @@ function _Chat() {
           <div className={styles["chat-body-container"]}>
             <div
               className={clsx(styles["chat-body"], {
-                [styles["chat-body-empty"]]: session.messages.length === 0,
+                [styles["chat-body-empty"]]: showWelcome,
               })}
               ref={scrollRef}
               onScroll={(e) => onChatBodyScroll(e.currentTarget)}
@@ -2909,7 +2896,7 @@ function _Chat() {
                 setAutoScroll(false);
               }}
             >
-              {session.messages.length === 0 && (
+              {showWelcome && (
                 <WelcomeCard
                   compact
                   onAction={launch}
@@ -2971,6 +2958,74 @@ function _Chat() {
                     !isContext;
                   const showTyping = message.preview || message.streaming;
 
+                  const exportContent = reasoned?.answer ?? "";
+                  const withExports =
+                    !isUser &&
+                    !message.preview &&
+                    !report &&
+                    !message.imageRevision &&
+                    !reportRetry &&
+                    !message.streaming &&
+                    !message.isError &&
+                    !!exportContent.trim();
+                  const messageControls = (
+                    <div className={styles["message-footer"]} data-export-hide>
+                      {showActions && !message.streaming && (
+                        <>
+                          {!isUser && getMessageTextContent(message) && (
+                            <button
+                              type="button"
+                              aria-label="复制回复"
+                              title={
+                                copiedMessage === message.id
+                                  ? "已复制"
+                                  : "复制回复"
+                              }
+                              data-copied={copiedMessage === message.id}
+                              onClick={async () => {
+                                if (
+                                  await copyToClipboard(
+                                    messageForReuse(message),
+                                  )
+                                )
+                                  setCopiedMessage(message.id);
+                              }}
+                            >
+                              <CopyIcon />
+                              <span>
+                                {copiedMessage === message.id
+                                  ? "已复制"
+                                  : "复制回复"}
+                              </span>
+                            </button>
+                          )}
+                          {message.isError && !isUser && (
+                            <button
+                              type="button"
+                              onClick={() => onResend(message)}
+                            >
+                              重新生成
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            title={isUser ? "提问操作" : "更多回复操作"}
+                            aria-haspopup="dialog"
+                            aria-label={isUser ? "提问操作" : "更多回复操作"}
+                            onClick={() => setMessageMenu(message.id)}
+                          >
+                            <StudyIcon name="more" />
+                            <span>更多</span>
+                          </button>
+                        </>
+                      )}
+                      <span className={styles["chat-message-action-date"]}>
+                        {isContext
+                          ? Locale.Chat.IsContext
+                          : message.date.toLocaleString()}
+                      </span>
+                    </div>
+                  );
                   const shouldShowClearContextDivider =
                     i === clearContextIndex - 1;
 
@@ -2985,114 +3040,52 @@ function _Chat() {
                         }
                       >
                         <div className={styles["chat-message-container"]}>
-                          <div className={styles["chat-message-header"]}>
-                            <div className={styles["chat-message-avatar"]}>
-                              <div className={styles["chat-message-edit"]}>
-                                <IconButton
-                                  icon={<EditIcon />}
-                                  aria={Locale.Chat.Actions.Edit}
-                                  onClick={() => editMessage(message)}
-                                ></IconButton>
-                              </div>
-                              {isUser ? (
-                                <Avatar avatar={config.avatar} />
-                              ) : (
-                                <>
-                                  {["system"].includes(message.role) ? (
-                                    <Avatar avatar="2699-fe0f" />
-                                  ) : session.mask.avatar === "gpt-bot" &&
-                                    message.model?.startsWith("gpt-") ? (
-                                    <span className={styles.replyBrand}>
-                                      <TideMark />
-                                    </span>
-                                  ) : (
-                                    <MaskAvatar
-                                      avatar={session.mask.avatar}
-                                      model={
-                                        message.model ||
-                                        session.mask.modelConfig.model
-                                      }
-                                    />
-                                  )}
-                                </>
-                              )}
-                            </div>
-                            {!isUser && (
-                              <div className={styles["chat-model-name"]}>
-                                {message.model
-                                  ? modelLabel(message.model)
-                                  : "NextChat"}
-                              </div>
-                            )}
-
-                            {showActions && !isMobileScreen && (
-                              <div className={styles["chat-message-actions"]}>
-                                <div className={styles["chat-input-actions"]}>
-                                  {message.streaming ? (
-                                    <ChatAction
-                                      text={Locale.Chat.Actions.Stop}
-                                      icon={<StopIcon />}
-                                      onClick={() =>
-                                        onUserStop(message.id ?? i)
-                                      }
-                                    />
-                                  ) : (
-                                    <>
-                                      <ChatAction
-                                        text={Locale.Chat.Actions.Retry}
-                                        icon={<ResetIcon />}
-                                        onClick={() => onResend(message)}
-                                      />
-
-                                      <ChatAction
-                                        text={Locale.Chat.Actions.Delete}
-                                        icon={<DeleteIcon />}
-                                        onClick={() =>
-                                          onDelete(message.id ?? i)
+                          {(!isUser ||
+                            config.avatar !== DEFAULT_CONFIG.avatar ||
+                            message.streaming) && (
+                            <div className={styles["chat-message-header"]}>
+                              <div className={styles["chat-message-avatar"]}>
+                                {isUser ? (
+                                  <Avatar avatar={config.avatar} />
+                                ) : (
+                                  <>
+                                    {["system"].includes(message.role) ? (
+                                      <Avatar avatar="2699-fe0f" />
+                                    ) : session.mask.avatar === "gpt-bot" &&
+                                      message.model?.startsWith("gpt-") ? (
+                                      <span className={styles.replyBrand}>
+                                        <TideMark />
+                                      </span>
+                                    ) : (
+                                      <MaskAvatar
+                                        avatar={session.mask.avatar}
+                                        model={
+                                          message.model ||
+                                          session.mask.modelConfig.model
                                         }
                                       />
-
-                                      <ChatAction
-                                        text={Locale.Chat.Actions.Pin}
-                                        icon={<PinIcon />}
-                                        onClick={() => onPinMessage(message)}
-                                      />
-                                      <ChatAction
-                                        text={Locale.Chat.Actions.Copy}
-                                        icon={<CopyIcon />}
-                                        onClick={() =>
-                                          copyToClipboard(
-                                            messageForReuse(message),
-                                          )
-                                        }
-                                      />
-                                      {config.ttsConfig.enable && (
-                                        <ChatAction
-                                          text={
-                                            speechStatus
-                                              ? Locale.Chat.Actions.StopSpeech
-                                              : Locale.Chat.Actions.Speech
-                                          }
-                                          icon={
-                                            speechStatus ? (
-                                              <SpeakStopIcon />
-                                            ) : (
-                                              <SpeakIcon />
-                                            )
-                                          }
-                                          onClick={() =>
-                                            openaiSpeech(
-                                              messageForReuse(message),
-                                            )
-                                          }
-                                        />
-                                      )}
-                                    </>
-                                  )}
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                              {!isUser && (
+                                <div className={styles["chat-model-name"]}>
+                                  {message.model
+                                    ? modelLabel(message.model)
+                                    : "NextChat"}
                                 </div>
-                              </div>
-                            )}
-                          </div>
+                              )}
+                              {showActions &&
+                                message.streaming &&
+                                !isMobileScreen && (
+                                  <ChatAction
+                                    text={Locale.Chat.Actions.Stop}
+                                    icon={<StopIcon />}
+                                    onClick={() => onUserStop(message.id ?? i)}
+                                  />
+                                )}
+                            </div>
+                          )}
                           {!isUser && !message?.tools?.length && showTyping && (
                             <div className={styles["chat-message-status"]}>
                               {message.content.length
@@ -3366,27 +3359,21 @@ function _Chat() {
                                     }
                                   />
                                 )}
-                                {!report &&
-                                  !message.imageRevision &&
-                                  !reportRetry &&
-                                  !message.streaming &&
-                                  !message.isError && (
-                                    <AssistantExports
-                                      draft={message.presentationDraft}
-                                      onSave={savePresentation}
-                                      getImages={() =>
-                                        reportUploadMap(
-                                          session.messages,
-                                          message.id,
-                                        )
-                                      }
-                                      uploads={inlineUploads}
-                                      content={
-                                        reasoned?.answer ??
-                                        getMessageTextContent(message)
-                                      }
-                                    />
-                                  )}
+                                {withExports && (
+                                  <AssistantExports
+                                    actions={messageControls}
+                                    draft={message.presentationDraft}
+                                    onSave={savePresentation}
+                                    getImages={() =>
+                                      reportUploadMap(
+                                        session.messages,
+                                        message.id,
+                                      )
+                                    }
+                                    uploads={inlineUploads}
+                                    content={exportContent}
+                                  />
+                                )}
                               </>
                             )}
                             {getMessageImages(message).length == 1 && (
@@ -3431,62 +3418,10 @@ function _Chat() {
                             </div>
                           )}
 
-                          <div
-                            className={styles["message-footer"]}
-                            data-export-hide
-                          >
-                            {showActions && !message.streaming && (
-                              <>
-                                {!isUser && getMessageTextContent(message) && (
-                                  <button
-                                    type="button"
-                                    aria-label="复制回复"
-                                    onClick={async () => {
-                                      if (
-                                        await copyToClipboard(
-                                          messageForReuse(message),
-                                        )
-                                      )
-                                        setCopiedMessage(message.id);
-                                    }}
-                                  >
-                                    <CopyIcon />
-                                    {copiedMessage === message.id
-                                      ? "已复制"
-                                      : "复制回复"}
-                                  </button>
-                                )}
-                                {message.isError && !isUser && (
-                                  <button
-                                    type="button"
-                                    onClick={() => onResend(message)}
-                                  >
-                                    重新生成
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  aria-haspopup="dialog"
-                                  aria-label={
-                                    isUser ? "提问操作" : "更多回复操作"
-                                  }
-                                  onClick={() => setMessageMenu(message.id)}
-                                >
-                                  <StudyIcon name="more" />
-                                  更多
-                                </button>
-                              </>
-                            )}
-                            <span
-                              className={styles["chat-message-action-date"]}
-                            >
-                              {isContext
-                                ? Locale.Chat.IsContext
-                                : message.date.toLocaleString()}
-                            </span>
-                          </div>
+                          {!withExports && messageControls}
                           {messageMenu && messageMenu === message.id && (
                             <CampusDialog
+                              compact
                               title={isUser ? "提问操作" : "回复操作"}
                               sheet={isMobileScreen}
                               onClose={() => setMessageMenu(undefined)}
@@ -3582,6 +3517,7 @@ function _Chat() {
               className={clsx(styles["chat-input-panel"], {
                 [styles["drop-active"]]: dragging,
               })}
+              data-attachments-open={attachmentsOpen}
               data-zen-hide
               onDragEnter={(event) => {
                 if (!event.dataTransfer.types.includes("Files")) return;
@@ -3636,6 +3572,26 @@ function _Chat() {
                   <span>
                     {pictureIntent === "edit" ? "圈选区域" : "选择画幅"}
                   </span>
+                </button>
+              )}
+              {!!(documents.length || attachImages.length) && (
+                <button
+                  type="button"
+                  className={styles.attachmentSummary}
+                  aria-expanded={attachmentsOpen}
+                  onClick={() => {
+                    inputRef.current?.blur();
+                    setAttachmentsOpen(!attachmentsOpen);
+                  }}
+                >
+                  <StudyIcon name="attach" />
+                  {[
+                    documents.length > 0 && documents.length + " 份文档",
+                    attachImages.length > 0 && attachImages.length + " 张图片",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                  <StudyIcon name="down" />
                 </button>
               )}
               {documents.some((document) => document.notice) && (
@@ -3743,8 +3699,7 @@ function _Chat() {
                 onPromptSelect={onPromptSelect}
               />
 
-              {compactTools &&
-                (session.lastRequestTokens ?? 0) >= LONG_CONTEXT_TOKENS &&
+              {(session.lastRequestTokens ?? 0) >= LONG_CONTEXT_TOKENS &&
                 session.messages.length > (session.clearContextIndex ?? 0) && (
                   <button
                     className={styles["document-action"]}
@@ -3754,39 +3709,10 @@ function _Chat() {
                     对话较长 · 查看用量与轻量续聊
                   </button>
                 )}
-              <div className={styles["composer-tools"]}>
-                <ChatActions
-                  compact={compactTools}
-                  uploadImage={uploadImage}
-                  openCamera={() => setCameraOpen(true)}
-                  openTools={() => setMobilePanel("tools")}
-                  toolsOpen={mobilePanel === "tools"}
-                  uploading={uploading}
-                  pythonSimulation={pythonSimulation}
-                />
-                {!compactTools && (
-                  <div
-                    className={clsx(
-                      campusStyles.toolbar,
-                      styles["composer-campus-tools"],
-                    )}
-                  >
-                    <button
-                      type="button"
-                      aria-pressed={session.webSearch === true}
-                      onClick={toggleSearch}
-                    >
-                      <StudyIcon name="search" />
-                      联网检索{session.webSearch ? " · 开" : ""}
-                    </button>
-                  </div>
-                )}
-                {!compactTools && contextMeter}
-              </div>
               {session.workflowId && (
                 <div className={juniorStyles.specialist}>
                   <span>
-                    🎯 专攻：
+                    专攻 ·
                     {
                       WORKFLOWS.find((flow) => flow.id === session.workflowId)
                         ?.title
@@ -3807,8 +3733,6 @@ function _Chat() {
               )}
               <div
                 className={clsx(styles["chat-input-panel-inner"], {
-                  [styles["chat-input-panel-inner-attach"]]:
-                    attachImages.length !== 0,
                   [styles["mobile-input"]]: isMobileScreen,
                 })}
               >
@@ -3825,13 +3749,20 @@ function _Chat() {
                   onInput={(e) => onInput(e.currentTarget.value)}
                   value={userInput}
                   onKeyDown={onInputKeyDown}
-                  onFocus={isMobileScreen ? undefined : scrollToBottom}
-                  onClick={isMobileScreen ? undefined : scrollToBottom}
+                  onFocus={() => {
+                    setAttachmentsOpen(false);
+                    if (!isMobileScreen && !showWelcome) scrollToBottom();
+                  }}
+                  onClick={
+                    isMobileScreen || !session.messages.length
+                      ? undefined
+                      : scrollToBottom
+                  }
                   onPaste={handlePaste}
                   rows={isMobileScreen ? Math.max(1, inputRows - 1) : inputRows}
                   autoFocus={autoFocus}
                   style={{
-                    fontSize: isMobileScreen ? 16 : config.fontSize,
+                    fontSize: isMobileScreen ? 16 : fontSize,
                     fontFamily: config.fontFamily,
                   }}
                 />
@@ -3882,34 +3813,61 @@ function _Chat() {
                     })}
                   </div>
                 )}
-                <VoiceDictation compact onInsert={insertDictation} />
-                <IconButton
-                  icon={
-                    compactTools && stopMessage ? (
-                      <StopIcon />
-                    ) : (
-                      <SendWhiteIcon />
-                    )
-                  }
-                  text={
-                    isMobileScreen
-                      ? undefined
-                      : compactTools && stopMessage
-                      ? "停止"
-                      : Locale.Chat.Send
-                  }
-                  className={styles["chat-input-send"]}
-                  type="primary"
-                  onClick={() => {
-                    if (compactTools && stopMessage)
-                      ChatControllerPool.stop(session.id, stopMessage.id);
-                    else submitDraft();
-                  }}
-                  disabled={
-                    !(compactTools && stopMessage) && (uploading || isLoading)
-                  }
-                  aria={compactTools && stopMessage ? "停止生成" : "发送消息"}
-                />
+                <div className={styles.composerBar}>
+                  <div className={styles["composer-tools"]}>
+                    <ChatActions
+                      compact={compactTools}
+                      uploadImage={uploadImage}
+                      openCamera={() => setCameraOpen(true)}
+                      openTools={() => setMobilePanel("tools")}
+                      toolsOpen={mobilePanel === "tools"}
+                      uploading={uploading}
+                      pythonSimulation={pythonSimulation}
+                    />
+                    {!compactTools && (
+                      <div
+                        className={clsx(
+                          campusStyles.toolbar,
+                          styles["composer-campus-tools"],
+                        )}
+                      >
+                        <button
+                          type="button"
+                          aria-pressed={session.webSearch === true}
+                          onClick={toggleSearch}
+                        >
+                          <StudyIcon name="search" />
+                          联网检索{session.webSearch ? " · 开" : ""}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <VoiceDictation compact onInsert={insertDictation} />
+                  <IconButton
+                    icon={
+                      compactTools && stopMessage ? (
+                        <StopIcon />
+                      ) : (
+                        <StudyIcon name="send" />
+                      )
+                    }
+                    title={
+                      compactTools && stopMessage
+                        ? "停止生成"
+                        : Locale.Chat.Send
+                    }
+                    className={styles["chat-input-send"]}
+                    onClick={() => {
+                      if (compactTools && stopMessage)
+                        ChatControllerPool.stop(session.id, stopMessage.id);
+                      else submitDraft();
+                    }}
+                    disabled={
+                      !(compactTools && stopMessage) && (uploading || isLoading)
+                    }
+                    aria={compactTools && stopMessage ? "停止生成" : "发送消息"}
+                  />
+                </div>
               </div>
             </div>
           </div>
