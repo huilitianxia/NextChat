@@ -165,7 +165,11 @@ export function composeSlide(
     });
   }
   const page = String(index + 1).padStart(2, "0");
-  const cover = !item.chart && item.layout === "title" && !item.bullets.length;
+  const cover =
+    !item.grid &&
+    !item.chart &&
+    item.layout === "title" &&
+    !item.bullets.length;
   box(0, 0, 1280, 720, color.bg);
   if (cover) {
     // A cut-paper motif made out of editable shapes only.
@@ -251,7 +255,43 @@ export function composeSlide(
     const count = Math.max(1, item.bullets.length);
     const steps = item.layout === "steps" && !item.image && count > 1;
     const compare = item.layout === "two-column" && !item.image && count > 1;
-    if (item.chart) {
+    if (item.grid) {
+      const rows = item.grid,
+        head = rows[0];
+      const weights = head.map((_, i) =>
+        Math.max(6, ...rows.map((r) => Math.min(textWidth(r[i]), 30))),
+      );
+      const scale = 1136 / weights.reduce((s, v) => s + v, 0);
+      const rowH = Math.min(138, height / rows.length),
+        offset = top + (height - rowH * rows.length) / 2;
+      rows.forEach((row, i) => {
+        const y = offset + rowH * i;
+        box(
+          72,
+          y,
+          1136,
+          rowH,
+          i ? (i % 2 ? color.paper : color.bg) : color.accent,
+        );
+        box(72, y + rowH - 1, 1136, 1, color.soft);
+        let x = 72;
+        row.forEach((text, j) => {
+          const w = weights[j] * scale;
+          label(
+            text,
+            x + 10,
+            y + 4,
+            w - 20,
+            rowH - 8,
+            i ? 25 : 23,
+            i ? color.ink : color.on,
+            !i,
+            textWidth(text) > 18 ? "left" : "center",
+          );
+          x += w;
+        });
+      });
+    } else if (item.chart) {
       const split = item.bullets.length > 0;
       if (split && item.layout === "two-column" && count === 4) {
         for (let j = 0; j < 2; j++) {

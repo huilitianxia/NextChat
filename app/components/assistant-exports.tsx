@@ -21,6 +21,10 @@ import { StudyIcon } from "./study-icon";
 import styles from "./reply-exports.module.scss";
 const ChemViewer = dynamic(() => import("./chem-viewer"), { ssr: false });
 const SlidesPreview = dynamic(() => import("./slides-preview"), { ssr: false });
+import type { ReportDraft } from "../utils/report-draft";
+const ReplyWorkspace = dynamic(() => import("./reply-workspace"), {
+  ssr: false,
+});
 const AnswerPaper = dynamic(() => import("./answer-paper"), { ssr: false });
 type Format = "docx" | "xlsx" | "zip" | "md" | "txt" | "pdf" | "slides";
 
@@ -31,7 +35,13 @@ export default function AssistantExports({
   onSave,
   getImages,
   actions,
+  sessionId,
+  savedReport,
+  onSaveReport,
 }: DeckBinding & {
+  sessionId?: string;
+  savedReport?: ReportDraft;
+  onSaveReport?: (draft?: ReportDraft) => void;
   actions?: ReactNode;
   content: string;
   uploads?: ReadonlyMap<string, string>;
@@ -40,6 +50,7 @@ export default function AssistantExports({
     area = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(""),
     [error, setError] = useState("");
+  const [editing, setEditing] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [paper, setPaper] = useState("");
   const [converted, setConverted] = useState("");
@@ -151,8 +162,46 @@ export default function AssistantExports({
         </div>
         {actions}
       </div>
+      {editing && sessionId && onSaveReport && (
+        <ReplyWorkspace
+          content={content}
+          uploads={uploads}
+          sessionId={sessionId}
+          draft={draft}
+          onSave={onSave}
+          saved={savedReport}
+          onStore={onSaveReport}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {savedReport?.manual && (
+        <div className={styles.formats}>
+          <button type="button" onClick={() => setEditing(true)}>
+            <StudyIcon name="document" />
+            文件稿 · 继续修改与下载
+          </button>
+        </div>
+      )}
       {expanded && (
         <div role="group" aria-label="更多文件格式" className={styles.formats}>
+          {sessionId &&
+            onSaveReport &&
+            !savedReport?.manual &&
+            !saved &&
+            !deckOutput &&
+            !converted && (
+              <button
+                type="button"
+                disabled={!!busy}
+                onClick={() => {
+                  setExpanded(false);
+                  setEditing(true);
+                }}
+              >
+                <StudyIcon name="expand" />
+                预览与修改
+              </button>
+            )}
           {!deckOutput && !converted && !saved && (
             <button
               type="button"

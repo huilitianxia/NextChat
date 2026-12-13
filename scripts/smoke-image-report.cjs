@@ -49,7 +49,8 @@ const answer = [
   fence,
   "</export_doc>",
 ].join("\n");
-const calls = [];
+const calls = [],
+  scoped = [];
 function forRequest(body) {
   const message = (body.messages || body.input || [])
     .filter((m) => m.role === "user")
@@ -57,6 +58,21 @@ function forRequest(body) {
   if (!body.stream) return "响应分析";
   const parts = Array.isArray(message?.content) ? message.content : [];
   const text = JSON.stringify(message?.content);
+  if (text?.includes("改为实验对象与条件")) {
+    const request = JSON.parse(
+      typeof message.content === "string"
+        ? message.content
+        : parts.find((p) => p.text?.includes("items")).text,
+    );
+    scoped.push(request);
+    return JSON.stringify({
+      edits: request.items.map((p) => ({
+        id: p.id,
+        before: p.text,
+        after: "实验对象与条件",
+      })),
+    });
+  }
   if (text?.includes("缺失引用检查"))
     return '<export_doc title="缺失引用检查">\n应插入原图。\n\n![无法找到的图](upload://img_999)\n</export_doc>';
   if (text?.includes("再用一句话说明结论")) return "提高阻尼比可减小超调量。";
@@ -253,6 +269,147 @@ async function verifyWord(bytes, page) {
   });
   return media;
 }
+
+async function checkWorkspace({ page, button, download, file, parsePdf }) {
+  const direct = await download(
+    page,
+    button("下载 PDF (.pdf)"),
+    "双图报告-直接下载.pdf",
+  );
+  const pages = await parsePdf(direct);
+  contentCheck(pages.join("").replace(/\s/g, ""));
+  checkPrintedFigures(file("双图报告-直接下载.pdf"), pages.length);
+  const originalCalls = calls.length;
+  await button("预览与修改").click();
+  const editor = page.getByRole("dialog", { name: "预览与修改", exact: true });
+  const act = (name) => editor.getByRole("button", { name, exact: true });
+  const ready = () =>
+    editor.locator("[data-target]").first().waitFor({ timeout: 30000 });
+  await ready();
+  assert.equal(
+    await editor.getByLabel("选择页码").locator("option").count(),
+    pages.length,
+  );
+  assert(
+    await editor.evaluate(
+      (el) => el.clientWidth <= 375 && el.scrollWidth === el.clientWidth,
+    ),
+  );
+  await page.screenshot({ path: file("375-报告预览.png") });
+  await act("表格").click();
+  const b2 = act("修改表 1 · B2");
+  await b2.click();
+  const field = editor.getByLabel("修改选中内容");
+  assert.equal(await field.inputValue(), "4.60%");
+  await field.fill("4.61%");
+  await page.setViewportSize({ width: 375, height: 444 });
+  await page.waitForTimeout(250);
+  const box = await act("应用修改").boundingBox();
+  assert(
+    box && box.y + box.height <= 445,
+    "The editor must keep the apply action above the keyboard",
+  );
+  await act("应用修改").click();
+  await page.setViewportSize({ width: 375, height: 812 });
+  await b2.waitFor();
+  assert.equal(await b2.innerText(), "4.61%");
+  await act("撤销").click();
+  await b2.waitFor();
+  assert.equal(await b2.innerText(), "4.60%");
+  await act("重做").click();
+  await b2.waitFor();
+  assert.equal(await b2.innerText(), "4.61%");
+  await editor.getByLabel("统计汇总").check();
+  await act("报告").click();
+  await ready();
+  await act("修改小标题 1").click();
+  await act("AI 改这处").click();
+  await editor.getByLabel("定向修改要求").fill("改为实验对象与条件");
+  await act("生成修改建议").click();
+  await editor.getByLabel("采纳第 1 处修改").waitFor();
+  await act("应用已选修改 (1)").click();
+  await ready();
+  await act("保存并返回").click();
+  await page.reload();
+  const report = page.getByLabel("报告预览", { exact: true }).first();
+  await report.getByText("实验对象与条件", { exact: true }).waitFor();
+  assert.equal(await report.locator("img").count(), 2);
+  assert.equal(
+    await report.locator("tbody tr").first().locator("td").nth(1).innerText(),
+    "4.61%",
+  );
+  const pkg = await JSZip.loadAsync(
+    await download(page, button("打包下载 (.zip)"), "双图报告-定向改稿.zip"),
+    { checkCRC32: true },
+  );
+  assert.equal(Object.keys(pkg.files).length, 4);
+  const part = async (ext) => pkg.file(title + "." + ext).async("nodebuffer");
+  const sheet = require("xlsx").read(await part("xlsx"), { type: "buffer" });
+  assert.equal(sheet.Sheets["表格1"].B2.t, "n");
+  assert(Math.abs(sheet.Sheets["表格1"].B2.v - 0.0461) < 1e-8);
+  assert.equal(sheet.Sheets["表格1"].B3.w, "25.38%");
+  assert.match(sheet.Sheets["统计汇总"].D2.f, /^AVERAGE\(/);
+  const doc = await JSZip.loadAsync(await part("docx"));
+  const word = await doc.file("word/document.xml").async("string");
+  assert.match(word, /实验对象与条件/);
+  assert.match(word, /4\.61%/);
+  assert(!word.includes("audit_only_marker"));
+  assert.equal(doc.file(/^word\/media\/.+/).length, 2);
+  const deck = await JSZip.loadAsync(await part("pptx"));
+  const slides = (
+    await Promise.all(
+      deck.file(/^ppt\/slides\/slide\d+\.xml/).map((f) => f.async("string")),
+    )
+  ).join("");
+  assert.match(slides, /实验对象与条件/);
+  assert.match(slides, /4\.61%/);
+  assert.equal((slides.match(/<p:pic>/g) || []).length, 2);
+  const revised = (await parsePdf(await part("pdf")))
+    .join("")
+    .replace(/\s/g, "");
+  assert.match(revised, /实验对象与条件/);
+  assert.match(revised, /4\.61%/);
+  assert.equal(
+    calls.length,
+    originalCalls,
+    "local downloads and manual edits cannot call the model",
+  );
+  assert.equal(scoped.length, 1);
+  assert.equal(scoped[0].items.length, 1);
+  assert(!JSON.stringify(scoped[0]).includes("25.38%"));
+
+  // A plain answer gets an editable file counterpart without mutating the
+  // original chat text or invoking the model a second time.
+  await button("更多格式").last().click();
+  await page
+    .getByRole("group", { name: "更多文件格式" })
+    .getByRole("button", { name: "预览与修改", exact: true })
+    .click();
+  const plain = page.getByRole("dialog", { name: "文件稿 · 原回复保留" });
+  await plain.getByRole("button", { name: "修改段落 1", exact: true }).click();
+  await plain.getByLabel("修改选中内容").fill("调整后仅用于报告的结论。");
+  await plain.getByRole("button", { name: "应用修改", exact: true }).click();
+  await plain.getByRole("button", { name: "保存并返回", exact: true }).click();
+  await page.reload();
+  await page
+    .getByText("提高阻尼比可减小超调量。", { exact: true })
+    .first()
+    .waitFor();
+  await button("文件稿 · 继续修改与下载").click();
+  await plain.getByRole("button", { name: "修改段落 1", exact: true }).click();
+  assert.equal(
+    await plain.getByLabel("修改选中内容").inputValue(),
+    "调整后仅用于报告的结论。",
+  );
+  await plain.getByRole("button", { name: "取消", exact: true }).click();
+  await plain.getByRole("button", { name: "完成", exact: true }).click();
+  assert.equal(scoped.length, 1);
+
+  console.log(
+    "PASS 375px report preview, point and cell editing, real four-format ZIP and scoped model patch",
+  );
+}
+
 async function exercise({
   page,
   ctx,
@@ -398,6 +555,7 @@ async function exercise({
     pageTexts.length,
   );
   await popup.close();
+  await checkWorkspace({ page, button, download, file, parsePdf });
   await composer.fill("缺失引用检查：请生成报告。");
   await button("发送消息").click();
   await page.getByLabel("报告预览", { exact: true }).nth(1).waitFor();

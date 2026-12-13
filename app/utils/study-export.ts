@@ -58,6 +58,7 @@ export function reuseAnswer(
   raw: string,
   request = "",
   draft?: PresentationDraft,
+  saved?: import("./report-draft").ReportDraft,
 ) {
   const answer = splitReasoning(raw).answer;
   const report = readExportReport(answer, request);
@@ -78,6 +79,7 @@ export function reuseAnswer(
       .filter(Boolean)
       .join("\n\n");
   }
+  if (saved && !saved.manual) body = "# " + saved.title + "\n\n" + saved.body;
   return readableReply(body, draft).replace(
     /^(?:\x60{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^(?:\x60{3,}|~{3,})[ \t]*$|(?![\s\S]))|!\[([^\]]*)\]\(upload:\/\/img_(\d+)\)/gm,
     (whole, alt, index) =>

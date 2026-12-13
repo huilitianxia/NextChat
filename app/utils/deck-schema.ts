@@ -1,4 +1,4 @@
-import { checkChart, type LessonChart } from "./lesson-chart";
+import { chartTable, checkChart, type LessonChart } from "./lesson-chart";
 export type SlideLayout =
   | "title"
   | "bullets"
@@ -11,6 +11,7 @@ export type CampusSlide = {
   bullets: string[];
   notes: string;
   image?: string;
+  grid?: string[][];
   chart?: LessonChart;
   layout: SlideLayout;
 };
@@ -25,6 +26,27 @@ export function parseSlides(value: unknown): CampusDeck {
   const slides = raw.map((slide: any, index: number): CampusSlide => {
     if (!slide || typeof slide.title !== "string" || !slide.title.trim())
       throw new Error(`第 ${index + 1} 页缺少标题。`);
+    if (slide.grid !== undefined) {
+      const cells = slide.grid;
+      if (
+        !Array.isArray(cells) ||
+        !cells.length ||
+        cells.length > 6 ||
+        !Array.isArray(cells[0]) ||
+        !cells[0].length ||
+        cells[0].length > 6 ||
+        cells.some(
+          (r: unknown) =>
+            !Array.isArray(r) ||
+            r.length !== cells[0].length ||
+            r.some((c) => typeof c !== "string" || c.length > 240),
+        ) ||
+        slide.chart ||
+        slide.image ||
+        slide.bullets?.length
+      )
+        throw new Error("表格页只接受最多 6 行 6 列的短数据，请拆分后再试。");
+    }
     if (slide.chart && slide.image)
       throw new Error("请将图表与照片安排在不同的页。");
     const bullets = slide.bullets ?? slide.bullet_points ?? [];
@@ -49,6 +71,9 @@ export function parseSlides(value: unknown): CampusDeck {
       throw new Error("单页文字过长，请拆分内容。");
     return {
       title: slide.title.trim(),
+      ...(slide.grid
+        ? { grid: slide.grid.map((r: string[]) => r.slice()) }
+        : {}),
       ...(slide.image ? { image: slide.image } : {}),
       ...(slide.chart ? { chart: checkChart(slide.chart) } : {}),
       subtitle: string(slide.subtitle, 800),
@@ -132,4 +157,24 @@ export function readSlideReply(text: string, streaming = false) {
   } catch {
     return;
   }
+}
+
+// If the model still responded with just a slide deck to a multi-format
+// request, recover the actual text and chart data without another paid turn.
+export function reportFromDeck(deck: CampusDeck) {
+  return deck.slides
+    .map((s, i) =>
+      [
+        !i && s.title === deck.title ? "" : "## " + s.title,
+        s.subtitle,
+        s.image ? "![配图 " + (i + 1) + "](" + s.image + ")" : "",
+        s.bullets.map((p) => "- " + p).join("\n"),
+        s.chart ? chartTable(s.chart) : "",
+        s.notes,
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
+    )
+    .filter(Boolean)
+    .join("\n\n");
 }

@@ -378,3 +378,18 @@
   border: 1px solid var(--primary);
   box-shadow: 0 4px 15px #2544401a;
 }
+.fields .target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--border-in-light);
+  background: var(--second);
+  color: var(--primary);
+  font-weight: 560;
+  border-radius: 12px;
+  padding: 11px 14px;
+  min-height: 44px;
+  width: 100%;
+  cursor: pointer;
+  line-height: 1.35;
+}

@@ -89,6 +89,7 @@ export function paginateSlides(deck: CampusDeck): {
     const limit =
       slide.layout === "steps" && !slide.image ? 36 : narrow ? 56 : 84;
     const longSubtitle =
+      !slide.grid &&
       textWidth(slide.subtitle) > (slide.layout === "title" ? 108 : 86);
     const lines = [...(longSubtitle ? [slide.subtitle] : []), ...slide.bullets];
     let group: string[] = [],
@@ -151,6 +152,16 @@ export function deckOutline(deck: CampusDeck) {
         s.subtitle,
         s.bullets.map((b) => "- " + b).join("\n"),
         s.chart ? chartTable(s.chart) : "",
+        s.grid
+          ? [s.grid[0], s.grid[0].map(() => "---"), ...s.grid.slice(1)]
+              .map(
+                (row) =>
+                  "| " +
+                  row.map((cell) => cell.replace(/\|/g, "\\|")).join(" | ") +
+                  " |",
+              )
+              .join("\n")
+          : "",
         s.image ? "![配图](" + s.image + ")" : "",
         s.notes ? "演讲备注：" + s.notes : "",
       ]
@@ -210,7 +221,7 @@ export function fromReply(markdown: string, titleHint = ""): CampusDeck {
         /^(?:\$\$|\\\[)/.test(block) ? block.replace(/\s*\n\s*/g, " ") : block,
     );
   for (const line of source.split("\n")) {
-    const value = line.trim();
+    let value = line.trim();
     if (
       !value ||
       /^([-*_=])\1{2,}$/.test(value) ||
@@ -228,12 +239,26 @@ export function fromReply(markdown: string, titleHint = ""): CampusDeck {
       page = 0;
       continue;
     }
-    const figure =
-      !code && /^!\[[^\]]*\]\((upload:\/\/img_[1-9]\d*)\)$/.exec(value);
-    if (figure) {
-      if (image) push();
-      image = figure[1];
-      continue;
+    if (!code && value.includes("![")) {
+      // A model may wrap a figure in emphasis or put two beside a paragraph.
+      value = value
+        .replace(
+          /\x60[^\x60]*\x60|(?:\*\*|__)?!\[([^\]\n]*)\]\((upload:\/\/img_[1-9]\d*)\)(?:\*\*|__)?/g,
+          (all, alt, id) => {
+            if (!id) return all;
+            if (image) push();
+            image = id;
+            if (
+              alt &&
+              !/^图\s*\d+(?:\s*·\s*上传图片)?$/.test(alt) &&
+              !/^配图$/.test(alt)
+            )
+              points.push(shortSlideText(alt));
+            return "";
+          },
+        )
+        .trim();
+      if (!value) continue;
     }
     const text = code
       ? line

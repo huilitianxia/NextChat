@@ -690,3 +690,33 @@
     padding: 12px;
   }
 }
+.backdrop[data-workspace] {
+  padding: 16px;
+  .dialog {
+    width: min(1180px, 100%);
+    height: min(940px, calc(100dvh - 32px));
+    max-height: none;
+  }
+  .dialogBody {
+    display: flex;
+    overflow: hidden;
+    flex: 1;
+    padding: 0;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 900px), (max-height: 520px) {
+  .backdrop[data-workspace] {
+    padding: 0;
+    .dialog {
+      height: 100%;
+      border: 0;
+      border-radius: 0;
+      width: 100%;
+      min-height: 0;
+    }
+    .dialog > header {
+      padding: max(4px, env(safe-area-inset-top)) 13px 4px 17px;
+    }
+  }
+}

@@ -53,6 +53,7 @@ import {
 import { ENGINEERING_PLOT_PROMPT } from "../utils/engineering-prompt";
 import { interactiveQuizGuide } from "../utils/study-prompt";
 import { DECK_GUIDANCE, wantsDeck } from "../utils/studio-intent";
+import { fileRequest, fileGuidance } from "../utils/file-request";
 import { REPORT_PROMPT } from "../utils/report-protocol";
 import {
   currentIdentity,
@@ -101,6 +102,7 @@ export type ChatMessage = RequestMessage & {
   searchNotice?: string;
   imageRevision?: ImageRevision;
   quizRecords?: import("../utils/quiz-progress").QuizRecords;
+  reportDraft?: import("../utils/report-draft").ReportDraft;
   presentationDraft?: import("../utils/deck-schema").PresentationDraft;
   date: string;
   streaming?: boolean;
@@ -513,11 +515,14 @@ export const useChatStore = createPersistStore(
         // get recent messages
         const systemSupplement =
           !isMcpResponse && !isDalle3(modelConfig.model)
-            ? !pythonSimulation && wantsDeck(content)
+            ? !pythonSimulation &&
+              wantsDeck(content) &&
+              !fileRequest(content).mixed
               ? DECK_GUIDANCE
               : [
                   pythonSimulation ? "" : ENGINEERING_PLOT_PROMPT,
                   REPORT_PROMPT,
+                  fileGuidance(content),
                   interactiveQuizGuide(content),
                   content.includes("[附件：") &&
                   /^\[第 \d+ (?:页|张幻灯片)\]\r?$/m.test(content)

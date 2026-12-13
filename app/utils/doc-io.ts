@@ -92,6 +92,7 @@ export async function wordBody(
   compact?: CompactWordLayout,
   preserveSource = false,
   resolvePicture?: PictureResolver,
+  spacing?: "normal" | "compact" | "relaxed",
 ) {
   if (typeof window === "undefined") throw new Error("请在浏览器中导出 Word。");
   const d = await import("docx");
@@ -365,8 +366,22 @@ export async function wordBody(
             ? { alignment: d.AlignmentType.CENTER }
             : {}),
           spacing: {
-            after: compact ? 45 : preserveSource ? 0 : 160,
-            line: compact ? compact.line : 330,
+            after: compact
+              ? 45
+              : preserveSource
+              ? 0
+              : spacing === "compact"
+              ? 85
+              : spacing === "relaxed"
+              ? 220
+              : 160,
+            line: compact
+              ? compact.line
+              : spacing === "compact"
+              ? 284
+              : spacing === "relaxed"
+              ? 400
+              : 330,
           },
           ...((compact || resolvePicture) && node.type === "heading"
             ? { keepNext: true }
@@ -382,9 +397,33 @@ export async function wordBlob(
   title = "NextChat 学习笔记",
   compact?: CompactWordLayout,
   resolvePicture?: PictureResolver,
+  layout?: { spacing: "normal" | "compact" | "relaxed"; breaks: number[] },
 ) {
   const d = await import("docx");
-  const children = await wordBody(markdown, compact, false, resolvePicture);
+  const children: Awaited<ReturnType<typeof wordBody>> = [];
+  let start = 0;
+  for (const end of [...(layout?.breaks ?? []), markdown.length]) {
+    const segment = markdown.slice(start, end);
+    if (segment.trim()) {
+      if (children.length)
+        children.push(
+          new d.Paragraph({
+            children: [new d.PageBreak()],
+            spacing: { before: 0, after: 0, line: 1 },
+          }),
+        );
+      children.push(
+        ...(await wordBody(
+          segment,
+          compact,
+          false,
+          resolvePicture,
+          layout?.spacing,
+        )),
+      );
+    }
+    start = end;
+  }
   const han = markdown.match(/\p{Script=Han}+/gu);
   const { documentTypeface } = await import("./document-typeface");
   const font = han ? await documentTypeface(han) : undefined;
@@ -503,19 +542,37 @@ export async function excelBlob(markdown: string) {
   return excelTablesBlob(matrices);
 }
 
-export async function excelTablesBlob(matrices: string[][][]) {
+export async function excelTablesBlob(
+  matrices: string[][][],
+  statistics = false,
+) {
+  const { sheetScalar, numericColumns } = await import("./sheet-values");
+  if (!matrices.length) throw new Error("没有可导出的表格。");
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
   matrices.forEach((rows, index) => {
-    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    if (rows.some((r) => r.some((cell) => String(cell).length > 32767)))
+      throw new Error(
+        "单个单元格超过 Excel 的 32,767 字符限制，请拆分后导出。",
+      );
+    const sheet = XLSX.utils.aoa_to_sheet(
+      rows.map((row, i) =>
+        row.map((cell, col) =>
+          i ? sheetScalar(String(cell), rows[0][col]) : String(cell),
+        ),
+      ),
+    );
     sheet["!cols"] = Array.from(
-      { length: Math.max(...rows.map((row) => row.length), 1) },
+      { length: rows.reduce((n, row) => Math.max(n, row.length), 1) },
       (_, col) => ({
         wch: Math.min(
           55,
           Math.max(
             14,
-            ...rows.map((row) => String(row[col] ?? "").length * 1.3 + 3),
+            rows.reduce(
+              (w, row) => Math.max(w, String(row[col] ?? "").length * 1.3 + 3),
+              0,
+            ),
           ),
         ),
       }),
@@ -524,6 +581,39 @@ export async function excelTablesBlob(matrices: string[][][]) {
     if (sheet["!ref"]) sheet["!autofilter"] = { ref: sheet["!ref"] };
     XLSX.utils.book_append_sheet(book, sheet, `表格${index + 1}`);
   });
+  if (statistics) {
+    const stats: any[][] = [
+      ["工作表", "指标", "有效数", "平均值", "最小值", "最大值"],
+    ];
+    matrices.forEach((rows, i) => {
+      for (const { header, col, values } of numericColumns(rows)) {
+        const name = "表格" + (i + 1),
+          letter = XLSX.utils.encode_col(col);
+        const range = "'" + name + "'!" + letter + "2:" + letter + rows.length;
+        const valuesFor = [
+          values.length,
+          values.reduce((a, b) => a + b / values.length, 0),
+          values.reduce((a, b) => Math.min(a, b)),
+          values.reduce((a, b) => Math.max(a, b)),
+        ];
+        stats.push([
+          name,
+          header || letter,
+          ...["COUNT", "AVERAGE", "MIN", "MAX"].map((fn, j) => ({
+            t: "n",
+            v: valuesFor[j],
+            f: fn + "(" + range + ")",
+            z: j ? "0.00##" : "0",
+          })),
+        ]);
+      }
+    });
+    if (stats.length > 1) {
+      const summary = XLSX.utils.aoa_to_sheet(stats);
+      summary["!cols"] = [14, 32, 13, 16, 16, 16].map((wch) => ({ wch }));
+      XLSX.utils.book_append_sheet(book, summary, "统计汇总");
+    }
+  }
   // CE writes data/widths; add portable OOXML header styling and frozen header rows.
   const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(

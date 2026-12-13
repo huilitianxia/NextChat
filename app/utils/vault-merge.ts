@@ -1,4 +1,5 @@
 import { cleanQuizRecords } from "./quiz-progress";
+import { readReportDraft } from "./report-draft";
 import { readDraft } from "./deck-schema";
 import { KnowledgeNote, validateNote } from "./knowledge-vault";
 import { PromptMacro, validateMacros } from "./slash-commands";
@@ -139,6 +140,8 @@ function portableMessage(m: any) {
     };
   const progress = cleanQuizRecords(m.quizRecords);
   if (progress && m.role === "assistant") message.quizRecords = progress;
+  const revision = readReportDraft(m.reportDraft);
+  if (revision && m.role === "assistant") message.reportDraft = revision;
   const deck = readDraft(m.presentationDraft);
   if (deck && m.role === "assistant") message.presentationDraft = deck;
   return message;

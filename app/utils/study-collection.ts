@@ -113,12 +113,21 @@ export function savedWork(sessions: readonly CollectionSession[]) {
       }
       if (!raw.trim()) continue;
       const body = raw.includes("<think") ? splitReasoning(raw).answer : raw;
-      const report = /<export_doc\b|^#{1,2}\s.*(?:报告|综述)/im.test(body)
-        ? readExportReport(body, lastRequest)
-        : undefined;
-      if (report?.complete) add("报告", report.title, "可导出 Word 或 PDF");
+      const report = m.reportDraft
+        ? { ...m.reportDraft, complete: true }
+        : readExportReport(body, lastRequest);
+      if (report?.complete)
+        add(
+          "报告",
+          report.title,
+          (m.reportDraft ? "已改稿 · " : "") + "可导出 Word 或 PDF",
+        );
       const deck =
-        m.presentationDraft?.source === presentationKey(report?.body || body)
+        m.presentationDraft &&
+        (m.presentationDraft.source === presentationKey(report?.body || body) ||
+          (report &&
+            m.presentationDraft.source ===
+              presentationKey(report.title + "\n" + report.body)))
           ? m.presentationDraft.deck
           : body.includes("slides")
           ? readSlideReply(body)?.deck
@@ -226,7 +235,7 @@ export function findMessages(
           (/<think>|<export_doc|\x60\x60\x60(?:slides|quiz|json)|~~~(?:slides|quiz|json)/i.test(
             raw,
           )
-            ? reuseAnswer(raw, "", m.presentationDraft)
+            ? reuseAnswer(raw, "", m.presentationDraft, m.reportDraft)
             : raw)
         : raw;
       if (!prepared.trim()) continue;

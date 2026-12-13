@@ -1,4 +1,5 @@
 import type { WordPicture } from "./doc-io";
+import { documentName, type ReportDraft } from "./report-draft";
 import { CACHE_URL_PREFIX } from "../constant";
 
 export async function loadPicture(
@@ -71,6 +72,7 @@ export async function reportWordBlob(
   body: string,
   title: string,
   images: ReadonlyMap<string, string>,
+  layout?: Pick<ReportDraft, "breaks" | "spacing">,
 ) {
   const { wordBlob } = await import("./doc-io");
   const firstHeading = body
@@ -79,11 +81,19 @@ export async function reportWordBlob(
     .trim();
   const safeTitle = title
     .replace(/[\r\n]+/g, " ")
-    .replace(/([\\#*_\[\]<>$])/g, "\\$1");
-  const markdown =
-    firstHeading === title ? body : "# " + safeTitle + "\n\n" + body;
-  return wordBlob(markdown, title, undefined, (reference) =>
-    loadPicture(reference, images),
+    .replace(/[<>]/g, (s) => (s === "<" ? "&lt;" : "&gt;"));
+  const prefix = firstHeading === title ? "" : "# " + safeTitle + "\n\n";
+  return wordBlob(
+    prefix + body,
+    documentName(title),
+    undefined,
+    (reference) => loadPicture(reference, images),
+    layout
+      ? {
+          spacing: layout.spacing,
+          breaks: layout.breaks.map((n) => n + prefix.length),
+        }
+      : undefined,
   );
 }
 
@@ -120,7 +130,7 @@ function dataUrl(blob: Blob) {
 
 // An about:blank popup does not reliably re-request application styles in mobile
 // browsers. Copy the already-parsed math rules and embed fonts via the opener.
-async function mathPrintCss(source: Document) {
+export async function mathPrintCss(source: Document) {
   const styles: string[] = [];
   const faces = new Map<string, Promise<string>>();
   for (const sheet of Array.from(source.styleSheets)) {
@@ -191,7 +201,7 @@ export async function printReport(title: string, preview: HTMLElement) {
   try {
     popup.opener = null;
     const doc = popup.document;
-    doc.title = title;
+    doc.title = documentName(title);
     doc.documentElement.lang = "zh-CN";
     // about:blank inherits the opener URL, but use an explicit base for packaged fonts.
     const base = doc.createElement("base");
@@ -212,7 +222,7 @@ export async function printReport(title: string, preview: HTMLElement) {
     for (const element of copy.querySelectorAll("*"))
       for (const attr of Array.from(element.attributes))
         if (attr.name.startsWith("on")) element.removeAttribute(attr.name);
-    if (copy.querySelector("h1")?.textContent?.trim() !== title) {
+    if (!copy.querySelector("h1")) {
       const heading = doc.createElement("h1");
       heading.textContent = title;
       paper.append(heading);

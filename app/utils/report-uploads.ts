@@ -160,3 +160,78 @@ export function reportUploadMap(
   for (const key of ambiguous) result.delete(key);
   return result;
 }
+
+/** Keep only complete, ordered batches visible to this answer. The immediate
+ * "生成个 PDF" follow-up may refer to the previous upload without saying 图.
+ * Do not silently pull unrelated pictures from an older conversation turn. */
+export function reportImageScope(
+  messages: readonly UploadMessage[],
+  replyId: string,
+  userId: string | undefined,
+  request: string,
+  body: string,
+) {
+  const at = messages.findIndex((m) => m.id === replyId);
+  const through = messages.slice(0, Math.max(0, at) + 1);
+  const userAt = through.findIndex((m) => m.id === userId && m.role === "user");
+  const images = reportUploadMap(messages, replyId);
+  const allowed = through[at]?.reportUploadIds;
+  const index = imageIndex(through);
+  const key = (id: number) => "upload://img_" + id;
+  const idsAt = (m: UploadMessage) =>
+    (m.uploadImageIds ?? index.byMessage.get(m.id)?.ids ?? []).map(key);
+  const own = userAt >= 0 ? idsAt(through[userAt]) : [];
+  const previous = through
+    .slice(0, Math.max(userAt, 0))
+    .filter((m) => m.role === "user")
+    .reverse();
+  const previousOnly =
+    /(?:之前|上次|上一条|上(?:一)?轮|前面|上面|刚才|上传的|此前|前一条|上一批).{0,12}(?:图|照片|相片|张)/.test(
+      request,
+    );
+  const currentOnly =
+    /(?:本次|这一批|这次|这一轮|本轮|刚刚).{0,12}(?:图片|相片|照片|截图|题图|张)/.test(
+      request,
+    ) && !previousOnly;
+  const all = /(?:全部|所有).{0,10}(?:图|照片)/.test(request);
+  let ids = own,
+    inherited = false;
+  const prior = previous.find((m) => idsAt(m).length);
+  const hasFile =
+    userAt >= 0 &&
+    (typeof through[userAt].content === "string"
+      ? String(through[userAt].content).includes("[附件：")
+      : (through[userAt].content as MultimodalContent[]).some(
+          (p) => p.type === "text" && p.text?.includes("[附件："),
+        ));
+  const implicit =
+    !currentOnly &&
+    !hasFile &&
+    previous[0] === prior &&
+    (/【.{0,18}(?:插入|添加|粘贴).{0,10}(?:图|照片)/.test(body) ||
+      (request.length < 100 &&
+        request
+          .replace(
+            /(?:请|再|帮我|把|就|给我|直接|按|这些|上面|前面|的|以|用|它|内容|这个|上条|上一条|上述|上文|上次|之前|刚才|材料|资料|结果|实验|整理|做|成|个|一|份|生成|转|写|输出|导出|制作|下载|可|和|及|与|word|pdf|pptx?|xlsx?|excel|docx|文档|文件|报告|吧|下|一下|[.，。；：、,+ /！!])/gi,
+            "",
+          )
+          .trim().length === 0) ||
+      /(?:附图|图文|上述.{0,5}图|带图|配图|五张|图片|截图|照片)/.test(request));
+  if (currentOnly && own.length) {
+    return {
+      ids,
+      images: new Map([...images].filter(([url]) => ids.includes(url))),
+      inherited,
+    };
+  }
+  if (all && !currentOnly) {
+    ids = allowed
+      ? [...new Set(allowed)].sort((a, b) => a - b).map(key)
+      : [...images.keys()];
+    inherited = ids.some((id) => !own.includes(id));
+  } else if (!ids.length && prior && (previousOnly || implicit)) {
+    ids = idsAt(prior);
+    inherited = true;
+  }
+  return { ids, images, inherited };
+}

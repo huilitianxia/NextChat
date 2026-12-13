@@ -73,7 +73,13 @@ import { QuizTracker } from "./quiz-tracker";
 import { applyGradeRecord } from "../utils/quiz-progress";
 import { WelcomeCard } from "./welcome-card";
 import { TideMark, type HomeAction } from "./studio-symbol";
-import { readSlideReply, type PresentationDraft } from "../utils/deck-schema";
+import { fileRequest } from "../utils/file-request";
+import { readReportDraft, type ReportDraft } from "../utils/report-draft";
+import {
+  readSlideReply,
+  reportFromDeck,
+  type PresentationDraft,
+} from "../utils/deck-schema";
 import { suggestsArt, pictureRequest } from "../utils/studio-intent";
 import type { ImageRevision } from "../utils/campus-types";
 import { StudyIcon } from "./study-icon";
@@ -1466,6 +1472,7 @@ function _Chat() {
             text,
             originals.get(message.id)?.split("[附件：", 1)[0] ?? "",
             message.presentationDraft,
+            readReportDraft(message.reportDraft),
           )
         : text;
     },
@@ -2938,9 +2945,33 @@ function _Chat() {
                       );
                     });
                   };
+                  const saveReport = (draft?: ReportDraft) => {
+                    const active = useChatStore.getState();
+                    if (active.currentSession().id !== session.id) return;
+                    setAutoScroll(false);
+                    active.updateTargetSession(session, (current) => {
+                      current.messages = current.messages.map((entry) =>
+                        entry.id === message.id
+                          ? { ...entry, reportDraft: draft }
+                          : entry,
+                      );
+                    });
+                  };
+                  const mixedDeck =
+                    slideReply?.deck && fileRequest(request).mixed
+                      ? slideReply.deck
+                      : undefined;
                   const report =
-                    reasoned && !slideReply && !message.isError
-                      ? readExportReport(reasoned.answer, request)
+                    reasoned && !message.isError && (!slideReply || mixedDeck)
+                      ? readExportReport(reasoned.answer, request) ??
+                        (mixedDeck
+                          ? {
+                              title: mixedDeck.title,
+                              body: reportFromDeck(mixedDeck),
+                              note: "",
+                              complete: true,
+                            }
+                          : undefined)
                       : undefined;
                   const reportRetry =
                     !slideReply &&
@@ -3156,6 +3187,10 @@ function _Chat() {
                             {report ? (
                               <ReportReply
                                 report={report}
+                                sessionId={session.id}
+                                initialDeck={mixedDeck}
+                                savedReport={message.reportDraft}
+                                onSaveReport={saveReport}
                                 draft={message.presentationDraft}
                                 onSave={savePresentation}
                                 messages={session.messages}
@@ -3182,8 +3217,7 @@ function _Chat() {
                             ) : reportRetry ? (
                               <div>
                                 <p>
-                                  这次回复没有返回报告正文。可以用原来的图片与要求重新生成，完成后即可下载
-                                  Word 或导出 PDF。
+                                  这次回复没有返回正文。可用原图重新生成，或在上一条已有内容的回复中选择「更多格式」里的「预览与修改」。
                                 </p>
                                 <button
                                   type="button"
@@ -3362,6 +3396,9 @@ function _Chat() {
                                 {withExports && (
                                   <AssistantExports
                                     actions={messageControls}
+                                    sessionId={session.id}
+                                    savedReport={message.reportDraft}
+                                    onSaveReport={saveReport}
                                     draft={message.presentationDraft}
                                     onSave={savePresentation}
                                     getImages={() =>

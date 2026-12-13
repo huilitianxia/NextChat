@@ -1,5 +1,6 @@
+import { fileRequest } from "./file-request";
 export const REPORT_PROMPT = [
-  "本应用原生支持将报告一键下载为 Word (.docx) 或导出 PDF。用户要求文件时，直接撰写内容并使用下列协议；不要声称无法生成或附上文件，不要求手动复制到 Word，不虚构下载链接。",
+  "本应用原生支持预览并导出 Word (.docx)、PDF、Excel (.xlsx) 和 PowerPoint (.pptx)，也能打包下载。用户要求文件时，直接撰写内容并使用下列协议；不要声称无法生成或附上文件，不要求手动复制到 Word，不虚构下载链接。",
   '报告使用单独的 <export_doc title="报告标题"> 和 </export_doc> 两行包裹，标签内为 Markdown 正文。简短交付说明放在标签外。正文直接从实质内容开始，不写对话开场白、通用免责声明、导出操作说明或自检过程。除非用户明确要源码，不附 Python、MATLAB 或任何计算复核脚本。',
   "按本次请求中各图片前的 [上传图片 upload://img_N] 标记引用真实图片。整合上传图片时，在相关段落下单独写一行 ![图N 具体图注](upload://img_N)，每张所需图都要引用。不要用文字占位、虚构图号、链接或读数。图片不足以判读的数据，标明待补测。",
   "正文表格使用 Markdown 表格，公式使用行内 $...$ 和块级 $$...$$。不要把整个报告或公式包在代码围栏中。",
@@ -19,22 +20,115 @@ const marker = /^ {0,3}(\x60{3,}|~{3,})(.*)$/;
 const reportHeading =
   /^#{1,2}[ \t]+([^\n]{0,100}(?:报告|实验记录|研究综述|Report)[^\n]{0,80})$/im;
 const deliveryBoilerplate =
-  /^(?:(?:好的|当然可以|没问题)[，。！! ]*)?(?:以下是|下面是|这是为你|这是为您).{0,50}(?:报告|报告正文)(?:[，,]\s*请查收)?[：:，。！! ]*$/u;
-const fileRefusal =
-  /^(?:抱歉[，,。 ]*)?(?:我|当前平台|作为.{1,16}模型).{0,20}(?:无法|不能|不支持).{0,25}(?:生成|附件|提供|附上).{0,25}(?:文件|附件|Word|PDF|docx)[^。！\n]*[。！]?$/iu;
-export function needsReportRetry(answer: string, request: string) {
+  /^(?:(?:好的|当然可以|没问题)[，。！! ]*)?(?:以下是|下面是|这是为你|这是为您).{0,60}(?:报告|报告正文|实验记录)(?:[，,]\s*请查收)?[：:，。！! ]*$/u;
+const refusalPattern =
+  /(?:无法|不能|不支持|没法|不能够|没有办法|不具备).{0,35}(?:生成|附上|提供|创建|发送|下载|上传|导出|附件).{0,42}(?:文件|附件|Word|PDF|docx|Excel|xlsx|PPT|报告)/iu;
+function isDeliveryLine(raw: string) {
+  const s = raw.trim().replace(/[*_\x60]/g, "");
   return (
-    /(?:生成|整理|撰写|输出|导出|下载|给我|制作|创建|create|generate|export)/i.test(
-      request,
+    deliveryBoilerplate.test(s) ||
+    (/^(?:抱歉[，,。 ]*)?(?:我|这里|当前|本平台|作为.{1,16}模型|很遗憾|无法|不能|不支持)/u.test(
+      s,
     ) &&
-    !/(?:为什么|为何|如何修复|怎么解决|why (?:is|can))/i.test(request) &&
-    /(?:报告|docx|word|pdf)/i.test(request) &&
-    /(?:无法|不能|不支持).{0,20}(?:生成|附上|提供|下载|发送).{0,24}(?:文件|附件|docx|word|pdf)/i.test(
-      answer,
-    ) &&
+      refusalPattern.test(s)) ||
+    /^(?:以下|下面|这(?:是|里)|请|可以|你可|您可).{0,80}(?:复制|粘贴).{0,20}(?:Word|WPS|文档|另存为)/i.test(
+      s,
+    ) ||
+    /^(?:请|你可|您可|复制后|粘贴后).{0,24}(?:另存为|原图插入|将图片插入).{0,32}(?:docx|Word|pdf|位置|即可)/i.test(
+      s,
+    )
+  );
+}
+function cleanNote(note: string) {
+  return note
+    .split(/\r?\n/)
+    .filter((line) => !isDeliveryLine(line))
+    .join("\n")
+    .trim()
+    .replace(/^(?:-{3,}|\*{3,})\s*$/, "")
+    .trim();
+}
+
+export function needsReportRetry(answer: string, request: string) {
+  const intent = fileRequest(request);
+  return (
+    (intent.wanted || intent.assignment) &&
+    refusalPattern.test(answer) &&
     !/^(?:#{1,3}\s|\|.+\||[一二三四五六七八九十]、)/m.test(answer) &&
     answer.length < 650
   );
+}
+
+function fallbackReport(
+  answer: string,
+  request: string,
+): ExportReport | undefined {
+  const { wanted, assignment, formats } = fileRequest(request);
+  const explicit = wanted && (!formats.includes("pptx") || formats.length > 1);
+  if (explicit) {
+    const enclosed =
+      /^(?:\x60{3,}|~{3,})(?:markdown|md)[ \t]*\r?\n([\s\S]*?)\n(?:\x60{3,}|~{3,})$/i.exec(
+        answer.trim(),
+      );
+    if (enclosed) answer = enclosed[1].trim();
+  }
+  const headings =
+    /^(?:#{1,4}\s+|\*{2})?(?:[一二三四五六七八九十\d]+[、.．]\s*)?(?:实验目的|实验条件|研究背景|摘要|实验设置|参数设置|实验步骤|结果分析|个人分析|实验结论|实验结果|数据分析|实验原理|实验器材|实验数据|研究方法|仿真截图)/gm;
+  const outline = [...answer.matchAll(headings)];
+  const recognizable =
+    outline.length >= 2 &&
+    (assignment ||
+      /(?:截图|实验|作业|MWorks|仿真|课程设计)/i.test(request) ||
+      /(?:在此插入|可直接复制到 Word)/i.test(answer));
+  if (/^ {0,3}(?:\x60{3,}|~{3,})(?:quiz|slides|mermaid)\s*$/im.test(answer))
+    return;
+  const named = reportHeading.exec(answer);
+  const h =
+    (explicit || recognizable
+      ? /^#[ \t]+([^\n]{1,180})$/m.exec(answer)
+      : undefined) ?? named;
+  if (h) {
+    if (
+      !explicit &&
+      !recognizable &&
+      (!named || named.index !== 0 || !answer.slice(h[0].length).trim()) &&
+      !/(?:报告|实验记录|综述|report|docx|word|pdf)/i.test(request)
+    )
+      return;
+    const intro = answer.slice(0, h.index);
+    // A code example is not an actual report. Keep substantive pre-heading content.
+    if (/^\s*(?:\x60{3,}|~{3,})/m.test(intro)) return;
+    const body = answer.slice(h.index + h[0].length).trim();
+    if (!body) return;
+    return { title: h[1].trim(), body, note: cleanNote(intro), complete: true };
+  }
+  if (!explicit && !recognizable) return;
+  // Never turn a short question, a refusal or an ordinary code answer into a finished file.
+  const cleaned = answer
+    .split("\n")
+    .filter((l) => !isDeliveryLine(l))
+    .join("\n")
+    .trim()
+    .replace(/^-{3,}\s*\n/, "")
+    .trim();
+  if (!cleaned || needsReportRetry(cleaned, request)) return;
+  const table = /^(?:[^\n|]*\|[^\n]+)\n[ \t|:]*-{2,}[-|: \t]*$/m.test(cleaned);
+  const csv = /^\s*(?:\x60{3,}|~{3,})(?:csv|tsv)\s*$/im.test(cleaned);
+  if (
+    !outline.length &&
+    !table &&
+    !csv &&
+    !/^#{2,3}\s+/m.test(cleaned) &&
+    (cleaned.length < 140 || /^(?:\x60{3,}|~{3,})/m.test(cleaned))
+  )
+    return;
+  const fileTitle =
+    formats.includes("xlsx") && !outline.length
+      ? "数据表"
+      : outline.length
+      ? "实验报告"
+      : "课程报告";
+  return { title: fileTitle, body: cleaned, note: "", complete: true };
 }
 
 function closes(line: string, fence: string) {
@@ -49,9 +143,10 @@ export function readExportReport(
   answer: string,
   userText = "",
 ): ExportReport | undefined {
-  const wantsReport = /(?:报告|实验记录|综述|report|docx|word|pdf)/i.test(
-    userText,
-  );
+  const wantsReport =
+    /(?:报告|实验记录|综述|report|docx|word|pdf|excel|xlsx|作业)/i.test(
+      userText,
+    );
   if (wantsReport) {
     // Some providers wrap the entire requested envelope as a Markdown example.
     const wrapped = answer
@@ -61,58 +156,8 @@ export function readExportReport(
       );
     if (wrapped) answer = wrapped[2];
   }
-  if (!answer.toLowerCase().includes("<export_doc")) {
-    // A heading like “实验记录” can also introduce an interactive study answer.
-    // Keep its quiz and diagram renderers unless the student requested a file.
-    if (
-      /^ {0,3}(?:`{3,}|~{3,})(?:quiz|mermaid)\s*$/im.test(answer) &&
-      !/(?:下载|导出|文件|docx|word|pdf)/i.test(userText)
-    )
-      return;
-    const named = reportHeading.exec(answer);
-    if (
-      !wantsReport &&
-      (!named || named.index !== 0 || !answer.slice(named[0].length).trim())
-    )
-      return;
-    const requestedFile =
-      /(?:生成|整理|撰写|编写|写一|导出|制作|输出|给我|generate|create|export)/i.test(
-        userText,
-      ) && /(?:报告|实验记录|综述|report|docx|word|pdf)/i.test(userText);
-    const h =
-      named ?? (requestedFile ? /^#[ \t]+([^\n]{1,180})$/m.exec(answer) : null);
-    if (!h) {
-      if (
-        requestedFile &&
-        /^(?:#{2,3}\s+|[一二三四五六七八九十]+、)(?:实验目的|实验条件|研究背景|摘要|方法|参数设置|实验步骤|结果分析)/m.test(
-          answer,
-        )
-      ) {
-        const start = answer.search(
-          /^(?:#{2,3}\s+|[一二三四五六七八九十]+、)/m,
-        );
-        return {
-          title: "实验报告",
-          body: answer.slice(start).trim(),
-          note: "",
-          complete: true,
-        };
-      }
-      return;
-    }
-    if (answer.slice(0, h.index).includes("\x60\x60\x60")) return;
-    return {
-      title: h[1].trim(),
-      body: answer.slice(h.index + h[0].length).trim(),
-      note: answer
-        .slice(0, h.index)
-        .trim()
-        .split("\n")
-        .filter((line) => !fileRefusal.test(line.trim()))
-        .join("\n"),
-      complete: true,
-    };
-  }
+  if (!answer.toLowerCase().includes("<export_doc"))
+    return fallbackReport(answer, userText);
   const body: string[] = [],
     note: string[] = [];
   let title = "",
@@ -152,10 +197,7 @@ export function readExportReport(
   return {
     title,
     body: body.join("\n").trim(),
-    note: note
-      .filter((line) => !fileRefusal.test(line.trim()))
-      .join("\n")
-      .trim(),
+    note: cleanNote(note.join("\n")),
     complete,
   };
 }
@@ -193,13 +235,13 @@ function selectedFigures(request: string, batch: readonly string[]) {
     excludeAll = false;
   const text = request.normalize("NFKC");
   for (const m of text.matchAll(
-    /(只(?:要|用|放|能|需)?|仅(?:需|用)?|排除|不(?:想|要|用|含|放)|无需|去掉|删除|忽略)\s*(?:在报告中)?\s*(?:插入|放入|保留|包含|使用|展示|添加|附上|放)?\s*/gu,
+    /(只(?:要|用|放|能|需)?|仅(?:需|用)?|排除|不(?:需要|必|想|要|用|含|放)|无需|去掉|删除|忽略)\s*(?:在报告中)?\s*(?:插入|放入|保留|包含|使用|展示|添加|附上|放)?\s*/gu,
   )) {
     const tail = text.slice(m.index! + m[0].length);
     const negative = !/^[只仅]/.test(m[1]);
     if (
       negative &&
-      /^(?:任何|所有|全部)?(?:图片|截图|照片|附图|图像)(?!\s*[0-9一二三四五六七八九十])/u.test(
+      /^(?:任何|所有|全部)?(?:图片|截图|照片|附图|图像)(?!\s*(?:[0-9一二三四五六七八九十]|的?占位|用?文字|用?说明|转成文字))/u.test(
         tail,
       )
     ) {
@@ -307,21 +349,26 @@ export function prepareReportBody(
       if (keep) output.push(line);
       else {
         while (output.length && !output.at(-1)?.trim()) output.pop();
+        // Drop a verification caption only when immediately followed by a
+        // discarded script. Never remove numerical caveats or raw observations.
+        const label = (output.at(-1) ?? "").replace(/[*_\x60]/g, "").trim();
         if (
-          /^(?:#{1,6}\s*|[*]*)(?:(?:附录|表\s*\d+|附)[\s：:、.-]*)?(?:计算复核|验算|代码校验|校验代码|Python\s*代码|复核代码|复核脚本)[\s：:*]*$/i.test(
-            output.at(-1) ?? "",
+          /^(?:#{1,6}\s*)?(?:(?:附录|表\s*\d+|附)[\s：:、.-]*)?(?:计算复核|计算校验|验算|代码校验|校验代码|Python\s*代码|复核代码|复核脚本)(?:\s*[（(][^）)\n]{0,55}[）)])?[\s：:]*?(?:(?:以下|下面|该段|本段|使用|这段|该|可用|用).{0,180})?$/i.test(
+            label,
           )
-        )
+        ) {
           output.pop();
+          while (output.length && !output.at(-1)?.trim()) output.pop();
+          if (/^[-*]{3,}$/.test(output.at(-1)?.trim() ?? "")) output.pop();
+        }
       }
       continue;
     }
     if (
-      deliveryBoilerplate.test(line.trim()) ||
+      isDeliveryLine(line) ||
       /^(?:以上就是(?:全部内容|本次报告)[，,。 ]*)?希望(?:这份报告|以上内容)?对(?:你|您)有(?:所)?帮助[。！!]?$/.test(
         line.trim(),
       ) ||
-      fileRefusal.test(line.trim()) ||
       /^(?:通用)?免责声明[：:]\s*(?:本报告|本文|以上内容)仅供(?:学习|参考)[，。！\s]*$/.test(
         line.trim(),
       )
@@ -345,6 +392,12 @@ export function prepareReportBody(
       )
     )
       problem ||= "报告仍有未关联的图片占位，请重新生成并引用上传图片。";
+    // Normalize a standalone bold or quoted image to one canonical Markdown
+    // image. The slide, Word and PDF exporters all use this representation.
+    line = line.replace(
+      /^\s*(?:\*\*|__)?\s*(!\[[^\]\n]*\]\(upload:\/\/img_[1-9]\d*\))\s*(?:\*\*|__)?\s*$/,
+      "$1",
+    );
     output.push(line);
   }
   const body = output.join("\n").trim();
@@ -364,6 +417,44 @@ export function prepareReportBody(
       "请使用 ![图注](upload://img_N) 的行内图片语法重新生成，以便 Word 和 PDF 都能嵌入原图。";
   if (restricted && [...actual].some((key) => !wanted.includes(key)))
     problem ||= "正文引用的图片与指定范围不一致，请核对后重新生成。";
+  // A complete set of unique numbered captions locates photographs more
+  // precisely than an appendix. Ignore quoted text, tables and code fences.
+  let assembled = body;
+  if (
+    !actual.size &&
+    wanted.length &&
+    wanted.length === currentImageIds.length
+  ) {
+    const lines = body.split("\n"),
+      positions = new Map<number, number[]>();
+    let inside = "";
+    lines.forEach((line, i) => {
+      if (inside) {
+        if (closes(line, inside)) inside = "";
+        return;
+      }
+      const f = marker.exec(line);
+      if (f) {
+        inside = f[1];
+        return;
+      }
+      const cap = /^(?:\*\*|__)?图\s*(\d+)(?=[ \t　.．:：、—]|$)/.exec(
+        line.trim(),
+      );
+      if (cap) positions.set(+cap[1], [...(positions.get(+cap[1]) ?? []), i]);
+    });
+    if (
+      positions.size === wanted.length &&
+      wanted.every((_, i) => positions.get(i + 1)?.length === 1)
+    ) {
+      wanted.forEach((id, i) => {
+        const at = positions.get(i + 1)![0];
+        lines[at] = "![图" + (i + 1) + "](" + id + ")\n\n" + lines[at];
+      });
+      assembled = lines.join("\n");
+      for (const url of readFigures(assembled)) actual.add(url);
+    }
+  }
   const missing = wanted.filter((key) => !actual.has(key));
   const appendix = missing.map(
     (key) =>
@@ -375,7 +466,7 @@ export function prepareReportBody(
       ")",
   );
   return {
-    body: [body, ...(appendix.length ? ["## 附图", ...appendix] : [])]
+    body: [assembled, ...(appendix.length ? ["## 附图", ...appendix] : [])]
       .filter(Boolean)
       .join("\n\n"),
     problem,

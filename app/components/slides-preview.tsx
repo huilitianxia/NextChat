@@ -20,6 +20,10 @@ import { CampusDialog } from "./campus-dialog";
 import { useWeChatDownload, WeChatDownloadHint } from "./wechat-download";
 import { DeckStage, RehearsalTimer, validDeckImage } from "./deck-stage";
 import styles from "./deck.module.scss";
+import dynamic from "next/dynamic";
+const SlidePointEditor = dynamic(() => import("./slide-point-editor"), {
+  ssr: false,
+});
 
 const emptyImages = new Map<string, string>();
 const layouts: Record<SlideLayout, string> = {
@@ -50,6 +54,7 @@ export default function SlidesPreview({
   title = "",
   convert = false,
   sourceId,
+  preparedDeck,
   onClose,
   draft,
   onSave,
@@ -59,6 +64,7 @@ export default function SlidesPreview({
   uploads?: ReadonlyMap<string, string>;
   title?: string;
   sourceId?: string;
+  preparedDeck?: CampusDeck;
   convert?: boolean;
   onClose?: () => void;
 }) {
@@ -68,7 +74,7 @@ export default function SlidesPreview({
   );
   const original = useMemo(() => {
     try {
-      const found = detectSlides(content);
+      const found = preparedDeck ?? detectSlides(content);
       return {
         deck: found || (convert ? fromReply(content, title) : null),
         error: "",
@@ -76,7 +82,7 @@ export default function SlidesPreview({
     } catch (err) {
       return { deck: null, error: (err as Error).message };
     }
-  }, [content, title, convert]);
+  }, [content, title, convert, preparedDeck]);
   const saved = draft?.source === source ? draft : undefined;
   const [local, setLocal] = useState<CampusDeck | null>(null);
   const deck = local || saved?.deck || original.deck;
@@ -84,6 +90,7 @@ export default function SlidesPreview({
   const [work, setWork] = useState<CampusDeck | null>(null);
   const [active, setActive] = useState(0);
   const [mode, setMode] = useState<"edit" | "play" | null>(null);
+  const [editingPoint, setEditingPoint] = useState(false);
   const [dirty, setDirty] = useState(false),
     [ask, setAsk] = useState(false);
   const [error, setError] = useState(""),
@@ -533,6 +540,21 @@ export default function SlidesPreview({
             </div>
             {mode === "edit" && (
               <div className={styles.fields}>
+                <button
+                  type="button"
+                  className={styles.target}
+                  onClick={() => setEditingPoint(true)}
+                >
+                  定向修改本页要点
+                </button>
+                {editingPoint && (
+                  <SlidePointEditor
+                    index={origin}
+                    slide={selected}
+                    onChange={update}
+                    onClose={() => setEditingPoint(false)}
+                  />
+                )}
                 <label>
                   文件标题
                   <input
@@ -557,32 +579,60 @@ export default function SlidesPreview({
                     onChange={(e) => update({ subtitle: e.target.value })}
                   />
                 </label>
-                <label>
-                  版式
-                  <select
-                    value={selected.layout}
-                    onChange={(e) =>
-                      update({ layout: e.target.value as SlideLayout })
-                    }
-                  >
-                    {Object.entries(layouts).map(([k, label]) => (
-                      <option value={k} key={k}>
-                        {label}
-                      </option>
+                {!selected.grid && (
+                  <>
+                    <label>
+                      版式
+                      <select
+                        value={selected.layout}
+                        onChange={(e) =>
+                          update({ layout: e.target.value as SlideLayout })
+                        }
+                      >
+                        {Object.entries(layouts).map(([k, label]) => (
+                          <option value={k} key={k}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      正文要点，每行一条
+                      <textarea
+                        rows={4}
+                        maxLength={10000}
+                        value={selected.bullets.join("\n")}
+                        onChange={(e) =>
+                          update({ bullets: e.target.value.split("\n") })
+                        }
+                      />
+                    </label>
+                  </>
+                )}
+                {selected.grid && (
+                  <details className={styles.chartDetails}>
+                    <summary>本页数据表 · {selected.grid.length} 行</summary>
+                    {selected.grid.map((row, i) => (
+                      <div key={i}>
+                        {row.map((cell, j) => (
+                          <input
+                            key={j}
+                            maxLength={120}
+                            aria-label={`本页表格第 ${i + 1} 行第 ${j + 1} 列`}
+                            value={cell}
+                            onChange={(e) => {
+                              const grid = selected.grid!.map((row) =>
+                                row.slice(),
+                              );
+                              grid[i][j] = e.target.value;
+                              update({ grid });
+                            }}
+                          />
+                        ))}
+                      </div>
                     ))}
-                  </select>
-                </label>
-                <label>
-                  正文要点，每行一条
-                  <textarea
-                    rows={4}
-                    maxLength={10000}
-                    value={selected.bullets.join("\n")}
-                    onChange={(e) =>
-                      update({ bullets: e.target.value.split("\n") })
-                    }
-                  />
-                </label>
+                  </details>
+                )}
                 {selected.layout === "title" &&
                   selected.bullets.some((s) => s.trim()) && (
                     <p className={styles.small}>
@@ -676,29 +726,31 @@ export default function SlidesPreview({
                     </button>
                   </details>
                 )}
-                {!selected.chart && (selected.image || linked.size > 0) && (
-                  <label>
-                    本页配图
-                    <select
-                      value={selected.image || ""}
-                      onChange={(e) =>
-                        update({ image: e.target.value || undefined })
-                      }
-                    >
-                      <option value="">无配图</option>
-                      {selected.image && !linked.has(selected.image) && (
-                        <option value={selected.image}>配图未关联</option>
-                      )}
-                      {[...linked]
-                        .filter(([, url]) => validDeckImage(url))
-                        .map(([id]) => (
-                          <option key={id} value={id}>
-                            已上传图片 {id.slice(13)}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                )}
+                {!selected.grid &&
+                  !selected.chart &&
+                  (selected.image || linked.size > 0) && (
+                    <label>
+                      本页配图
+                      <select
+                        value={selected.image || ""}
+                        onChange={(e) =>
+                          update({ image: e.target.value || undefined })
+                        }
+                      >
+                        <option value="">无配图</option>
+                        {selected.image && !linked.has(selected.image) && (
+                          <option value={selected.image}>配图未关联</option>
+                        )}
+                        {[...linked]
+                          .filter(([, url]) => validDeckImage(url))
+                          .map(([id]) => (
+                            <option key={id} value={id}>
+                              已上传图片 {id.slice(13)}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
                 <label>
                   演讲备注
                   <textarea
@@ -733,6 +785,21 @@ export default function SlidesPreview({
                     }}
                   >
                     新增一页
+                  </button>
+                  <button
+                    type="button"
+                    disabled={work.slides.length >= 40}
+                    onClick={() => {
+                      const slides = work.slides.slice();
+                      slides.splice(origin + 1, 0, {
+                        ...selected,
+                        bullets: selected.bullets.slice(),
+                        grid: selected.grid?.map((r) => r.slice()),
+                      });
+                      modify({ ...work, slides }, origin + 1);
+                    }}
+                  >
+                    复制此页
                   </button>
                   <button
                     type="button"
