@@ -9,6 +9,7 @@ const build = es.buildSync({
       "base",
       "read-axis",
       "bench",
+      "units",
       "../study/practice",
       "../engine/notes",
       "../engine/practice",
@@ -241,6 +242,42 @@ const find = (set, key) => set.find((v) => v.id === key);
   const measured = T.sweepDiff(ratio, (f) => (f === 10 ? 0 : -19));
   assert.equal(measured.table.rows[1][3], -1);
   assert(measured.note.includes("20 Hz"));
+}
+{
+  const plan = (a, b) => T.planUnits([a], [0], [b]);
+  const cases = [
+    ["t/min", "时间 (h)", 90, 1.5],
+    ["时间(秒)", "(ms)", 0.35, 350],
+    ["t (μs)", "(s)", 1e3, 0.001],
+    ["c [mg/L]", "(μg/mL)", 0.5, 0.5],
+    ["含量 (mg·L⁻¹)", "(ng/mL)", 0.15, 150],
+    ["c (mg/mL)", "浓度（mg/L）", 0.02, 20],
+    ["mmol/L", "(mol/L)", 0.12, 0.00012],
+    ["T [K]", "温度 (℃)", 293.15, 20],
+    ["温度 (°C)", "(K)", 20, 293.15],
+    ["V(mV)", "(V)", 12, 0.012],
+    ["流量(m³/h)", "(L/min)", 6, 100],
+    ["P (MPa)", "(kPa)", 0.4, 400],
+    ["P (mPa)", "(Pa)", 1, 0.001],
+    ["P (bar)", "(Pa)", 1, 1e5],
+  ];
+  for (const [from, to, n, want] of cases) {
+    const result = plan(from, to);
+    assert(!result.reasons.length && result.pending.length === 1, from);
+    const r = result.pending[0];
+    near(+r.convert(n), want);
+    assert.equal(r.convert(""), "");
+    assert.equal(r.convert("没填"), "没填");
+    near(+plan(to, from).pending[0].convert(r.convert(n)), n);
+  }
+  assert(plan("mg/L", "mol/L").reasons[0].includes("摩尔质量"));
+  assert(plan("温差 (°C)", "温度 (K)").reasons.length);
+  assert(
+    T.planUnits(["T (K)", "真空度 (kPa)"], [0, 1], ["温度 (K)", "绝对蒸气压 (kPa)"], {}, "vapor")
+      .reasons.length,
+  );
+  assert(!T.unitOf("mg/kg"));
+  assert(!T.unitOf("m/s"));
 }
 const docs = new Set();
 for (const list of [

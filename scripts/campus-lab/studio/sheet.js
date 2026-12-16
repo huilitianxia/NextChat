@@ -5,6 +5,7 @@ import { readChart } from "./chart-input.js";
 import { canTrace, estimated } from "./read-axis.js";
 import { transpose, stack } from "./reshape.js";
 import { moveCell } from "./rowkeys.js";
+import { planUnits, unitPreview } from "./units.js";
 const maxManual = 90;
 const fullHint =
   "从 Excel 选中两列或多列，按 Ctrl + C，点这里再按 Ctrl + V。也可以直接输入，用空格分开数字，每组占一行。横排数据粘贴后可点「横竖互换」。";
@@ -37,33 +38,21 @@ export async function saveTemplate(d, s) {
 export function editGrid(ctx, incoming = null) {
   const { def: d, session: s, modal, close, update, chooseFile, notice } = ctx;
   const fields = d.columns(s.p);
-  const unitLabel = (text) => {
-    const t = String(text || "")
-      .normalize("NFKC")
-      .replace(/\s+/g, "")
-      .replace(/μ/g, "u");
-    const m = t.match(
-      /[(（](min|s|ms|us|h|mol\/L|mmol\/L|mg\/L|ug\/mL|ng\/mL|ug\/L|kPa|Pa|mmHg|bar|°C|K|nm|mV|V|L\/min|m3\/h)[)）]$/i,
+  let headers = [],
+    assumed = {},
+    converted = false;
+  const changes = () => planUnits(headers, mapping, fields, assumed, d.id);
+  function resetMapping() {
+    assumed = {};
+    converted = false;
+  }
+  function problem() {
+    const { pending, reasons } = changes();
+    if (new Set(mapping).size !== fields.length) return "不能选两次同一列，请分别对应横纵数据。";
+    return (
+      reasons[0] ||
+      (!converted && pending.length ? "请先点「按本题单位换算」，或选择与本题同单位的列。" : "")
     );
-    return m?.[1] || "";
-  };
-  function mismatch() {
-    if (!batch || !skip) return "";
-    for (const [k, j] of mapping.entries()) {
-      const got = unitLabel(batch[skip - 1][j]),
-        expect = unitLabel(fields[k]);
-      if (got && expect && got !== expect)
-        return (
-          "原表的 " +
-          colIndex(j) +
-          " 列标着 " +
-          got +
-          "，本题需要 " +
-          fields[k] +
-          "。请更换对应列，或先返回主页面调整单位再导入。"
-        );
-    }
-    return "";
   }
   let endRow = 0,
     original = null,
@@ -102,8 +91,12 @@ export function editGrid(ctx, incoming = null) {
   }
   function useRows() {
     if (batch) {
-      need(new Set(mapping).size === fields.length, "不能选两次同一列，请分别对应横纵数据。");
-      return batch.slice(skip, endRow).map((r) => mapping.map((j) => cleanInput(r[j])));
+      const selected = batch.slice(skip, endRow).map((r) => mapping.map((j) => cleanInput(r[j])));
+      if (converted)
+        for (const change of changes().pending) {
+          for (const r of selected) r[change.i] = change.convert(r[change.i]);
+        }
+      return selected;
     }
     return rows;
   }
@@ -185,7 +178,8 @@ export function editGrid(ctx, incoming = null) {
   }
   function mapped() {
     if (!batch) return "";
-    const examples = useRows(),
+    const plan = changes(),
+      examples = useRows(),
       slice = examples.length <= 6 ? examples : [...examples.slice(0, 4), examples.at(-1)];
     const opts = names.map((h, i) => `<option value="${i}">${esc(h)}</option>`).join("");
     return `<div class="spread tableTools"><h3>核对每一列</h3><div class="actions">
@@ -217,9 +211,25 @@ export function editGrid(ctx, incoming = null) {
    }" value="${endRow}"></label></div>
    <p class="hint" id="sampleRows">共 ${examples.length} 行。${
      examples.length <= 6 ? "已全部显示。" : "显示前四行和末行。"
-   } 单位按上面的标题读取，不自动换算。</p>
-   <div class="scrollTable"><table><thead><tr><th>行</th>${fields
-     .map((t) => "<th>" + esc(t) + "</th>")
+   } ${
+     converted
+       ? "当前显示换算结果。"
+       : plan.pending.length || plan.reasons.length
+       ? "当前仍是原表数值。"
+       : "按本题表头读取，数字未更改。"
+   }</p>
+   ${unitPreview(plan, batch[skip], converted)}
+   <div class="scrollTable" id="mappedValues"><table><thead><tr><th>行</th>${fields
+     .map(
+       (t, i) =>
+         "<th>" +
+         esc(
+           !converted && (plan.pending.length || plan.reasons.length)
+             ? headers[mapping[i]] || names[mapping[i]]
+             : t,
+         ) +
+         "</th>",
+     )
      .join("")}</tr></thead><tbody>${slice
      .map(
        (row, i) =>
@@ -230,9 +240,9 @@ export function editGrid(ctx, incoming = null) {
          "</tr>",
      )
      .join("")}</tbody></table></div>
-   ${
-     mismatch() ? '<div class="notice amber">' + esc(mismatch()) + "</div>" : ""
-   }<label class="remember"><input type="checkbox" id="unitsOK">已核对列顺序和单位。取数区不要含合计、备注和其他组。</label>`;
+   <label class="remember"><input type="checkbox" id="unitsOK" ${
+     problem() ? "disabled" : ""
+   }>已核对列顺序和单位。取数区不要含合计、备注和其他组。</label>`;
   }
   function commitImage(data, kind = "photo", detail = "") {
     need(data.length > 0, "还没有填写数字。");
@@ -247,6 +257,7 @@ export function editGrid(ctx, incoming = null) {
         : kind;
     s.rows = data;
     s.chartDetail = detail;
+    s.unitNotes = "";
     close();
     update(true);
     ctx.focusTo("figure");
@@ -338,12 +349,20 @@ export function editGrid(ctx, incoming = null) {
     dlg.onchange = async (e) => {
       const t = e.target;
       try {
+        if (t.hasAttribute("data-source-unit")) {
+          assumed[+t.dataset.sourceUnit] = t.value;
+          converted = false;
+          layout();
+          ($("alignUnits") || $("sampleRows"))?.scrollIntoView({ block: "nearest" });
+        }
         if (t.hasAttribute("data-col")) {
           mapping[+t.dataset.col] = +t.value;
+          resetMapping();
           warning = "";
           layout();
         }
         if (t.id === "firstRow" || t.id === "lastRow") {
+          converted = false;
           const v = Math.max(1, Math.min(batch.length, Math.floor(Number(t.value) || 1)));
           if (t.id === "firstRow") {
             skip = v - 1;
@@ -388,6 +407,13 @@ export function editGrid(ctx, incoming = null) {
     ctx.setHandler(async (action, el) => {
       try {
         warning = "";
+        if (action === "alignOn" || action === "alignOff") {
+          need(!changes().reasons.length, problem());
+          converted = action === "alignOn";
+          layout();
+          $("alignUnits")?.scrollIntoView({ block: "start" });
+          return;
+        }
         if (action === "photoGrid") return photo();
         if (action === "tracePlot" && canTrace(d)) return readChart(ctx, fields, layout, commitImage);
         if (action === "transpose")
@@ -452,7 +478,7 @@ export function editGrid(ctx, incoming = null) {
             return;
           }
           if (stage !== "grid") need(batch, "请打开一份数据表，或选择「逐行填写」。");
-          if (batch) need(!mismatch(), mismatch());
+          if (batch) need(!problem(), problem());
           if (batch) need($("unitsOK").checked, "确认读数顺序和单位无误后，勾选表格下的确认框。");
           const data = validate();
           ctx.checkpoint?.();
@@ -468,6 +494,13 @@ export function editGrid(ctx, incoming = null) {
           if (JSON.stringify(data) === JSON.stringify(example)) s.origin = "sample";
           s.rows = data;
           if (!estimated(s.origin)) s.chartDetail = "";
+          if (batch)
+            s.unitNotes = converted
+              ? changes()
+                  .pending.map((x) => x.note)
+                  .join("，")
+              : "";
+          else if (modified || s.origin === "sample") s.unitNotes = "";
           close();
           update(true);
           ctx.focusTo("figure");
@@ -492,6 +525,8 @@ export function editGrid(ctx, incoming = null) {
     const first = data.findIndex((row) => row.some((v) => Number.isFinite(number(v))));
     skip = first > 0 ? first : 0;
     const head = skip ? data[skip - 1] : [];
+    headers = head;
+    resetMapping();
     names = Array.from(
       { length: n },
       (_, j) => colIndex(j) + " 列" + (head[j] ? " · " + neat(head[j], 27) : ""),
@@ -509,7 +544,7 @@ export function editGrid(ctx, incoming = null) {
     batch = data;
     warning = "";
     layout();
-    $("sampleRows")?.scrollIntoView({ block: "nearest" });
+    $("sampleRows")?.scrollIntoView({ block: "center" });
   }
   if (incoming?.kind === "graph" && canTrace(d))
     return readChart(ctx, fields, layout, commitImage, incoming);

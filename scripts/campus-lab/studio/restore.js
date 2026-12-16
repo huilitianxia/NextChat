@@ -56,6 +56,8 @@ export function paramsSheet(track, def, state) {
       ["工具", def.id, def.title],
       ["记录类型", entryKind(state.origin), "课堂示例与图上估读会保留标记。"],
     ];
+  if (state.unitNotes)
+    lines.push(["导入换算", state.unitNotes, "输入数据已换算，恢复时不重复折算。"]);
   if (estimated(state.origin) && state.chartDetail)
     lines.push(["图源与刻度", state.chartDetail, "仅恢复估读数字与说明，不保存原图。"]);
   for (const key of Object.keys(def.initial().p)) {
@@ -190,6 +192,7 @@ export async function readProgress(file, tracks, fresh) {
   }
   const same = def.columns && JSON.stringify(s.originalRows) === JSON.stringify(s.rows);
   s.origin = resumeKind(m.get("记录类型"), same);
+  s.unitNotes = neat(m.get("导入换算"), 250);
   if (estimated(s.origin)) s.chartDetail = neat(m.get("图源与刻度"), 250);
   if (find("我的观察")) s.note = recoverNote(await find("我的观察").rows());
   const ref = find("对照参数");
@@ -215,6 +218,7 @@ export async function readProgress(file, tracks, fresh) {
       fields.get("记录类型"),
       def.columns && JSON.stringify(prior.originalRows) === JSON.stringify(prior.rows),
     );
+    prior.unitNotes = neat(fields.get("导入换算"), 250);
     if (estimated(prior.origin)) prior.chartDetail = neat(fields.get("图源与刻度"), 250);
     s.baseline = remember(def, prior);
   }

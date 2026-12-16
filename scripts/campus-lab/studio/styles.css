@@ -3695,3 +3695,73 @@ dialog.boardModal {
     width: 50px;
   }
 }
+.unitBox {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  margin: 12px 0 8px;
+  padding: 12px 13px;
+  background: #fff5e6;
+  color: #8b431f;
+  border-radius: 11px;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.unitBox b {
+  font-size: 14px;
+}
+.unitBox small {
+  font-size: 12px;
+  display: block;
+  color: inherit;
+}
+.unitBox > div > div {
+  margin-top: 5px;
+}
+.unitBox.aligned {
+  background: var(--tint);
+  color: var(--accent);
+}
+.manualUnit {
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.manualUnit summary {
+  font-weight: 620;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.manualChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+  margin-top: 6px;
+}
+.manualChoices label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.manualChoices select {
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 7px 9px;
+}
+#mappedValues th {
+  max-width: 250px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+@media (max-width: 540px) {
+  .unitBox button {
+    width: 100%;
+  }
+}

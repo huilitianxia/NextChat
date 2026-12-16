@@ -681,6 +681,7 @@ function sheetData() {
   need(result, "请先检查数据和参数。");
   const context = track.title + " · " + def.title,
     params = asFields().map((f) => [f.label, formatParam(f)]);
+  if (session.unitNotes) params.push(["导入时换算", session.unitNotes]);
   if (estimated(session.origin) && session.chartDetail)
     params.push(["图源与刻度", session.chartDetail]);
   const inputs = def.columns ? { name: "输入数据", head: cols(), rows: session.rows } : null;
@@ -690,6 +691,9 @@ function sheetData() {
         tabs: referenceSheets(track, def, session, paramsSheet),
         source:
           source(session.baseline.s) +
+          (session.baseline.s.unitNotes
+            ? "（导入时换算 " + session.baseline.s.unitNotes + "）"
+            : "") +
           (estimated(session.baseline.s.origin) && session.baseline.s.chartDetail
             ? "（" + session.baseline.s.chartDetail + "）"
             : ""),
