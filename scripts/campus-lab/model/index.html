@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><!--policy-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f6f7f3">
+<title>廊下 · 犀牛模型台</title><style>/*style*/</style></head>
+<body>
+<div id="app">
+<header>
+ <div class="brand"><svg viewBox="0 0 44 40" aria-hidden="true"><g fill="none" stroke="#17625b" stroke-width="3.1"><path d="M4 31V15c10 5 20-7 36-2v18M10 34V21c10 3 17-6 24-3v16M16 36V26l12-4v14"/><path d="M3 8C16 14 25 1 41 7" stroke="#c46236"/></g></svg>廊下</div>
+ <span class="sub">犀牛模型台</span>
+ <span id="fileLabel">新方案</span>
+ <div class="head">
+  <button data-act="help" class="plain" title="使用与限制" aria-label="使用与限制"><i data-i="help"></i><span>使用说明</span></button>
+  <button data-act="open" class="outline"><i data-i="open"></i>导入<span> 3DM</span></button>
+  <button data-act="out" id="out" class="primary"><i data-i="down"></i><b>导出</b><span> 3DM</span></button>
+ </div>
+</header>
+<input id="file3" type="file" accept=".3dm" hidden>
+<main>
+ <section id="stage3" aria-label="可旋转的建筑模型">
+   <canvas id="surface" tabindex="0" aria-label="拖动旋转，滚轮缩放，右键平移。可以按方向键切换视角，按加减键缩放。"></canvas>
+   <svg id="dimensions" aria-hidden="true"></svg>
+   <div class="bar">
+     <div class="seg" id="views"><button data-view="iso" class="on">轴测</button><button data-view="front">正面</button><button data-view="end">侧面</button><button data-view="top">俯视</button></div>
+     <div class="display">
+       <button data-view="wire" title="切换线稿" aria-pressed="false"><i data-i="box"></i><span>线稿</span></button>
+       <button data-view="dim" title="显示尺寸" class="on" aria-pressed="true"><i data-i="size"></i><span>尺寸</span></button>
+       <button data-view="base" title="地面和投影" class="on" aria-pressed="true"><i data-i="grid"></i><span>地面</span></button>
+     </div>
+   </div>
+   <div class="camera">
+      <button data-view="spin" aria-pressed="false" title="自动旋转"><i data-i="spin"></i></button>
+      <button data-view="closer" title="放大"><i data-i="plus"></i></button>
+      <button data-view="away" title="缩小"><i data-i="minus"></i></button>
+      <button data-view="reset" title="回到初始视角"><i data-i="fit"></i></button>
+   </div>
+   <div class="bottomNote">
+     <svg id="compass" viewBox="0 0 72 72" aria-hidden="true"></svg>
+     <div class="legend"><b id="entity">等待生成</b><span id="legend">毫米 · 拖动旋转，滚轮缩放，右键平移</span></div>
+     <button data-act="visible" id="showAll" class="outline" hidden>显示全部</button>
+   </div>
+   <span id="feedback" role="status" hidden></span>
+ </section>
+ <aside>
+   <div class="tabs"><button data-act="form" class="on" id="formTab">设计参数</button><button data-act="layers" id="layerTab">图层 <small id="lc"></small></button>
+     <button data-act="undo" id="undo" title="撤销一步" aria-label="撤销一步" disabled><i data-i="undo"></i></button>
+     <button data-act="reset" id="reset" title="还原参数" aria-label="还原参数"><i data-i="reset"></i></button>
+   </div>
+   <div id="pane3">
+    <div id="form">
+     <div class="heading"><div><h1>波形廊架</h1><p id="subtitle">屋面平投影面积 <b id="area"></b> ㎡</p></div><span class="chip" id="stamp">新方案</span></div>
+     <div id="samples" aria-label="快速切换方案"></div>
+     <div id="sliders"></div>
+     <div class="spread choose"><strong>木色</strong><div id="finish"></div><span class="line"></span><label class="switch"><input type="checkbox" id="seat"><span></span>长凳</label></div>
+     <p class="tip" id="tips"></p>
+    </div>
+    <div id="external" hidden></div>
+    <div id="layers" hidden></div>
+   </div>
+   <div class="foot"><i data-i="lock"></i><span id="safe">文件在本机处理，导出后自动回读</span><button data-act="home" id="new" hidden>新方案</button></div>
+ </aside>
+</main>
+<div id="drag3" hidden>松开以打开 .3dm 模型</div>
+<div id="busy3" role="status" hidden><div><i></i><span id="state"></span></div></div>
+</div>
+<dialog id="modal3"></dialog>
+<!--files--><script>/*script*/</script>
+</body></html>

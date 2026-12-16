@@ -1,0 +1,26 @@
+{
+  "name": "campus-browser-lab",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "node prepare.cjs && node pack.cjs && node portal/render.cjs",
+    "build:study": "node prepare.cjs && node pack.cjs --study",
+    "build:model": "node pack.cjs --model",
+    "verify": "node verify.cjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "esbuild": "0.25.12",
+    "jszip": "3.10.1",
+    "pako": "1.0.11",
+    "pdfjs-dist": "4.10.38",
+    "rhino3dm": "8.35.0",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.1.2",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "buffer": "6.0.3"
+  }
+}

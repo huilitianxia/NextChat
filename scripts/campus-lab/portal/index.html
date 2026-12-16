@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
+<title>校园工作台 · 课件与模型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183c36;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--line:#d6ded5;--main:#126356;--dark:#173a35;min-height:100vh}
+h1,h2,p{margin:0}header,footer,.name,.tag,.feature,.open,.picks,.list{display:flex;align-items:center}
+header,footer{gap:16px;justify-content:space-between;padding:16px clamp(18px,5vw,100px);color:#57706a}header{border-bottom:1px solid var(--line);font-size:13px}.name{gap:10px;font-size:19px;font-weight:740;color:#183e38;letter-spacing:.04em}.name svg{width:34px}.tag{gap:6px}.tag svg{width:17px;height:17px}
+main{width:min(1060px,91%);margin:0 auto;padding:clamp(30px,5vh,72px) 0 38px}.top{margin-bottom:24px}.top>p{font-size:14px;color:#60766e}
+h1{font-family:STSong,"Songti SC","SimSun",serif;font-size:clamp(34px,3.7vw,52px);font-weight:650;letter-spacing:.04em;line-height:1.3;margin-bottom:8px}
+.picks{gap:22px;align-items:stretch}.item{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;border-radius:19px;background:#fff;border:1px solid var(--line);overflow:hidden;text-decoration:none;color:inherit;transition:transform .22s,box-shadow .22s}
+a:focus-visible,summary:focus-visible{outline:3px solid #d19858;outline-offset:4px}
+@media(hover:hover){.item:hover{transform:translateY(-4px);box-shadow:0 13px 30px #26433615}.item:hover .arrow{transform:translateX(3px)}}
+.art{height:clamp(155px,24vh,246px);display:flex;justify-content:center;overflow:hidden;position:relative;background-color:#e1eee4;background-image:linear-gradient(#73948615 1px,transparent 1px),linear-gradient(90deg,#73948615 1px,transparent 1px);background-size:24px 24px;border-bottom:1px solid #d7e4db}
+.art svg{height:100%;width:100%;max-width:480px}
+.item:last-child .art{background-color:#f4eadd;background-image:radial-gradient(#9e7c5436 .75px,transparent 1px);background-size:12px 12px;border-color:#e9decb}
+.num{position:absolute;left:17px;top:11px;font:12px/1.4 Consolas,monospace;letter-spacing:.12em;color:#446f61}.item:last-child .num{color:#91552e}
+.feature{padding:21px 26px 25px;align-items:flex-start;flex-direction:column;flex:1}
+h2{font-size:23px;letter-spacing:.04em;line-height:1.5;font-weight:720}.feature p{line-height:1.75;margin:6px 0 15px;color:#49625d;font-size:14.5px}.open{margin-top:auto;font-size:15px;font-weight:680;gap:11px;color:var(--main)}.arrow{width:19px;transition:transform .25s}.item:last-child .open{color:#9f4f26}
+details{margin:20px 0 0;padding:0 4px;border-block:1px solid var(--line);font-size:14px}summary{cursor:pointer;list-style:none;padding:13px 0;font-weight:620;display:flex;gap:10px;align-items:center}summary::-webkit-details-marker{display:none}summary:after{content:"+";font-size:21px;margin-left:auto;line-height:1;font-weight:420}details[open] summary:after{content:"−"}summary small{color:#71817b;font-size:12px;font-weight:400}
+.list{margin:2px 0 12px;gap:7px 20px;flex-wrap:wrap}.list a{color:#146759;text-decoration-color:#9eb9ad;text-underline-offset:4px;font-weight:560}details p{font-size:13px;color:#60746b;line-height:1.7;padding-bottom:15px}
+footer{font-size:12.5px;line-height:1.7;padding:0 0 25px;width:min(1060px,91%);margin:auto}.status{flex-shrink:0;letter-spacing:.04em}
+@media(max-width:720px){header{padding:13px 5%;font-size:12px;gap:6px}.name{font-size:17px;gap:7px}.name svg{width:29px}.top{margin-bottom:18px}main{padding-top:24px;padding-bottom:22px}.picks{flex-direction:column;gap:14px}.art{height:149px}.feature{padding:17px 20px 18px}.feature p{margin-bottom:10px;font-size:14px}h2{font-size:21px}.top>p{font-size:13.5px}.status,summary small{display:none}details{margin-top:17px}footer{font-size:12px}.list a{display:block;min-width:43%}}
+@media(max-width:370px){.tag svg{display:none}.tag{font-size:11px}.feature{padding-inline:15px}.art{height:126px}.num{font-size:10px;left:11px;top:10px}header{padding-inline:15px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<header><div class="name"><svg viewBox="0 0 40 39" aria-hidden="true"><path d="M2 9l18 8 18-8v20l-18 7-18-7Z" fill="#126354"/><path d="m2 3 18 8 18-8v3l-18 8L2 6Z" fill="#c26835"/><path d="M20 17v19m5-13 8-3m-8 8 6-2.5" fill="none" stroke="#fff" stroke-width="1.8"/></svg>校园工作台</div>
+<div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>文件在本机处理</div></header>
+<main>
+<div class="top"><h1>课件与模型</h1><p>可以先用内置样例，也可以直接打开自己的文件。</p></div>
+<div class="picks">
+<a class="item" id="study" href="@@study">
+ <div class="art"><span class="num">01 / PDF</span>@@course-art</div>
+ <div class="feature"><h2>课件研读</h2><p>整本 PDF 一次打开。扫描页自动识别，按章读速览、对照原页、导出 Word，还能准备给自己 GPT 的材料。</p><div class="open">打开研读页 @@arrow</div></div>
+</a>
+<a class="item" id="model" href="@@model">
+ <div class="art"><span class="num">02 / 3DM</span>@@model-art</div>
+ <div class="feature"><h2>犀牛模型台</h2><p>拖动参数，看看一片片木格栅怎样形成屋面。导出 3DM 后再拖回来，继续改长度、起伏和木色。</p><div class="open">打开模型台 @@arrow</div></div>
+</a>
+</div>
+<details><summary>试一次真实的文件往返 <small>附四个 3DM 样例</small></summary>
+<div class="list">@@models</div>
+<p>把廊架原案拖进模型台，改成 18.60 米、宽 7.20 米、檐下 3.15 米、起伏 2.55 米、63 片格栅和浅榉木。导出再打开，与调整版比较。看台是另一份独立模型，可在「图层」里改名和改色。请保留自己的原件。</p></details>
+</main>
+<footer><span>研读结果来自原文摘录，公式和图表需回看原页。模型仅供方案讨论。</span><span class="status">@@edition</span></footer>
+</body></html>

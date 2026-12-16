@@ -14,6 +14,7 @@ import {
   ScanOptions,
   validPdfSelection,
 } from "../utils/attachments";
+import { WholeCourseButton } from "./whole-course";
 import { CampusDialog } from "./campus-dialog";
 import styles from "./chat.module.scss";
 
@@ -92,10 +93,12 @@ function PageSelector({
 }
 
 export function ScanImportDialog({
+  sourceFile,
   fileName,
   scan,
   onChoice,
 }: {
+  sourceFile?: File;
   fileName: string;
   scan: ScanOptions;
   onChoice: (range: PdfPageRange | false) => void;
@@ -106,7 +109,15 @@ export function ScanImportDialog({
         <p>
           <strong>{fileName}</strong> · 共 {scan.pages} 页
         </p>
-        <p>{PDF_SCAN_NOTICE}</p>
+        <WholeCourseButton
+          file={sourceFile}
+          onTransfer={() => onChoice(false)}
+        />
+        <p>
+          {sourceFile
+            ? "如果只需要模型看几张原图，也可以在下面选页。"
+            : PDF_SCAN_NOTICE}
+        </p>
         {scan.maxPages > 0 ? (
           <>
             <p>
@@ -132,12 +143,14 @@ export function ScanImportDialog({
 }
 
 export function AttachmentImportDialog({
+  sourceFile,
   fileName,
   overflow,
   budget,
   alreadyAttached,
   onChoice,
 }: {
+  sourceFile?: File;
   fileName: string;
   overflow: AttachmentTextLimitError;
   budget: AttachmentBudget;
@@ -161,6 +174,10 @@ export function AttachmentImportDialog({
           {numberLabel(alreadyAttached)} 字符，当前可再选{" "}
           {numberLabel(overflow.available)} 字符。{attachmentLimitLabel(budget)}
         </p>
+        <WholeCourseButton
+          file={sourceFile}
+          onTransfer={() => onChoice(null)}
+        />
         {pdf && (pdf.maxPages ?? pdf.pages) > 0 && (
           <PageSelector
             range={{ start: 1, end: pdf.pages }}

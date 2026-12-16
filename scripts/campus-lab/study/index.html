@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><!--policy-->
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><meta name="theme-color" content="#f7f7f1">
+<title>课件研读 · 校园工作台</title><style>/*style*/</style>
+</head>
+<body>
+<header id="header">
+ <button data-do="leave" class="brand" aria-label="课件研读首页"><span class="logo"><svg viewBox="0 0 40 40"><path d="M2 8 19.6 15.8 38 8v19.6l-18.4 7.1L2 27.6z" fill="#105f55"/><path d="M2 2.5 19.6 10.6 38 2.5V6L19.6 14 2 6Z" fill="#e16642"/><path d="M19.7 16.2v18.4" stroke="#f6f6ef" stroke-width="2"/><path d="m25 20 8-3.5m-8 8.5 6-2.5" stroke="#f6f6ef" stroke-width="1.8"/></svg></span><b>课件研读</b></button>
+ <span class="product">校园工作台</span>
+ <div id="docName" hidden></div>
+ <div class="headTools"><span class="local" id="local"><i data-ic="lock"></i>本机处理</span><button class="minor" data-do="help" aria-label="使用说明"><i data-ic="help"></i><span>使用说明</span></button>
+ <button class="minor" id="leaveDoc" data-do="leave" hidden><i data-ic="replace"></i><span>换课件</span></button>
+ <button class="primary" id="give" data-do="download" hidden disabled><i data-ic="down"></i>导出<span>材料</span></button></div>
+</header>
+<input id="file" type="file" accept=".pdf,application/pdf" hidden>
+<input id="memo" type="file" accept=".json,application/json" hidden>
+<main id="home">
+ <div class="intro" id="drop">
+  <section class="start">
+   <div class="eyebrow"><span></span>期末复习　 /　 PDF</div>
+   <h1>整本课件，<br><em>逐页</em>读出重点。</h1>
+   <p class="lead">只选一次文件，文字页直接读，扫描页本机识别。<br>点开任一要点，就能翻回老师的原页。</p>
+   <div class="pickers"><button class="primary big" data-do="pick"><i data-ic="plus"></i>打开我的课件</button>
+     <button class="outline big" data-do="example">试读 52 页示例<i data-ic="arrow"></i></button>
+   </div>
+   <p class="fine desktop" id="dropText">也可以拖入一份 PDF，最大 100 MB，最多 1,000 页。</p>
+   <p class="fine narrow">支持一份 PDF，最大 100 MB，最多 1,000 页。</p>
+   <label class="memory"><input type="checkbox" id="remember"><span>在本机保留进度 <small>· 再选同一文件可续读</small></span></label>
+  </section>
+  <button class="sample" data-do="example" aria-label="打开自编示例建筑声学基础">
+    <div class="pageBehind"></div>
+    <div class="pageMock">
+     <div class="idplate"><span>ARCH　/　01</span><span>52 PAGES</span></div>
+     <h2>建筑声学基础</h2>
+     <p>Room Acoustics</p>
+     <svg id="illustration" viewBox="0 0 520 255" role="img" aria-label="厅堂中声音传播的线图"></svg>
+     <div class="mockFoot"><span>课堂研讨　/　自编样例</span><div><b></b><b></b></div></div>
+    </div>
+    <div class="cut"><strong><i data-ic="link"></i>第 26 页</strong><span>等效吸声面积</span><small>公式需要核对<i data-ic="arrow"></i></small></div>
+  </button>
+ </div>
+ <section class="uses">
+    <div><i data-ic="layers"></i><section><h3>整份阅读</h3><p>自动分章，进度可暂停。空白、失败的页单独列出。</p></section></div>
+    <div><i data-ic="eye"></i><section><h3>对照原页</h3><p>图片、表格和公式重点核查，发现错字可以改。</p></section></div>
+    <div><i data-ic="send"></i><section><h3>继续交给 GPT</h3><p>先用本地提纲复习，或者导出带页码的材料继续问。</p></section></div>
+ </section>
+ <footer><button data-do="privacy">本机记录与隐私</button><span>浏览器提取与摘录，不自动调用付费模型</span><button data-do="credits">关于示例</button></footer>
+</main>
+<main id="study" hidden>
+ <section class="progress">
+    <div class="statusText"><span id="statusDot"></span><strong id="stage">正在阅读</strong><b id="ratio"></b><span id="progressHint"></span></div>
+    <div class="pRight"><button class="minor" id="stay" data-do="stay" title="本机进度"></button><button class="outline compact" data-do="pause" id="pause"></button></div>
+    <div class="rail"><div id="bar"></div></div>
+ </section>
+ <div class="mobileTab"><button data-do="chapters">章节</button><button data-do="list" class="on" id="showNotes">提纲</button><button data-do="view" id="showView">原页</button><button data-do="quiz">自测</button></div>
+ <div id="desk" class="desk">
+    <aside id="chapters" class="chapters">
+      <div class="asideTitle"><strong>章节</strong><button class="mini" data-do="list" aria-label="收起章节"><i data-ic="close"></i></button></div>
+      <nav id="chapterList" aria-label="选择章节"></nav>
+      <div class="asideFoot">
+        <button data-do="quiz" class="outline"><i data-ic="cards"></i>翻卡自测<span id="quizCount"></span></button>
+        <button data-do="prompt" class="primary"><i data-ic="send"></i>给我的 GPT</button>
+      </div>
+    </aside>
+    <section id="notes" class="notes">
+      <div class="filterBar">
+        <div class="noteTitle"><h2 id="subhead">逐页提纲</h2><button class="look" data-do="guide"><i data-ic="layers"></i>考前速览</button><button class="mini" title="搜索原文" aria-label="搜索原文" data-do="find"><i data-ic="search"></i></button></div>
+        <div class="find" id="find" hidden><i data-ic="search"></i><input id="query" type="search" placeholder="搜索全文、标题或页码" autocomplete="off" maxlength="70"><button class="mini" data-do="find" aria-label="关闭搜索"><i data-ic="close"></i></button></div>
+        <div class="segments" id="filters"></div>
+      </div>
+      <div id="entries"></div>
+    </section>
+    <section class="viewer" id="view">
+      <div class="viewTop"><b>原页</b><div class="jump">
+        <button data-do="prev" id="prev" aria-label="上一页" class="mini"><i data-ic="left"></i></button>
+        <input id="page" aria-label="跳转到页" inputmode="numeric" maxlength="4" autocomplete="off"><small id="total"></small>
+        <button data-do="next" id="next" aria-label="下一页" class="mini"><i data-ic="right"></i></button>
+      </div><button data-do="zoom" class="mini" title="放大原页" aria-label="放大原页"><i data-ic="expand"></i></button></div>
+      <div id="pane">
+        <button id="paper" data-do="zoom" aria-label="查看大图"><canvas id="preview"></canvas><span id="waitPage">读取中</span></button>
+        <div class="tools">
+          <button data-do="rotate" class="minor"><i data-ic="rotate"></i>转向</button>
+          <button data-do="ocr" id="again" class="minor"><i data-ic="scan"></i>重新识别</button>
+          <button data-do="pin" id="pin" class="smallPill"></button>
+        </div>
+        <div id="source"></div>
+      </div>
+    </section>
+ </div>
+ <div class="phoneTask"><button data-do="prompt" class="primary"><i data-ic="send"></i>给我的 GPT</button><button data-do="download" class="outline">导出 Word / 全文</button></div>
+</main>
+<div id="mask" hidden><section><div class="spin"></div><h2 id="loading">正在打开 PDF</h2><p>文件在本机读取</p></section></div>
+<div id="drag" hidden>松开以读取 PDF</div>
+<dialog id="dialog"><div id="dialogBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="announce" class="sr" aria-live="polite"></div>
+<noscript>请启用浏览器的 JavaScript 后重试。我们不上传课件。</noscript>
+<!--files--><script>/*script*/</script>
+</body></html>

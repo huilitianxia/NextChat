@@ -1138,12 +1138,14 @@ function _Chat() {
   const [attachmentToast, setAttachmentToast] = useState("");
   const attachmentToastTimer = useRef<number>();
   const [importDialog, setImportDialog] = useState<{
+    sourceFile?: File;
     fileName: string;
     overflow: AttachmentTextLimitError;
     budget: AttachmentBudget;
     alreadyAttached: number;
   } | null>(null);
   const [scanFile, setScanFile] = useState<{
+    sourceFile: File;
     fileName: string;
     scan: ScanOptions;
   }>();
@@ -1882,7 +1884,7 @@ function _Chat() {
           onScannedPdf: (scan) =>
             new Promise<PdfPageRange | false>((resolve) => {
               scanChoice.current = resolve;
-              setScanFile({ fileName: file.name, scan });
+              setScanFile({ sourceFile: file, fileName: file.name, scan });
             }),
         });
         if (pdfRange && ["docx", "pptx"].includes(attachmentKind(file)))
@@ -1914,6 +1916,7 @@ function _Chat() {
         const choice = await new Promise<AttachmentImportChoice>((resolve) => {
           importChoice.current = resolve;
           setImportDialog({
+            sourceFile: attachmentKind(file) === "pdf" ? file : undefined,
             fileName: file.name,
             overflow,
             budget,
@@ -2652,6 +2655,34 @@ function _Chat() {
             onClose={() => setMobilePanel(null)}
           >
             <div className={mobileStyles.sheetGrid}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  window.open(
+                    "/campus-lab/study/index.html",
+                    "_blank",
+                    "noopener,noreferrer",
+                  );
+                }}
+              >
+                <StudyIcon name="library" />
+                整份课件研读
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  window.open(
+                    "/campus-lab/model/index.html",
+                    "_blank",
+                    "noopener,noreferrer",
+                  );
+                }}
+              >
+                <StudyIcon name="tools" />
+                犀牛模型台
+              </button>
               <button
                 type="button"
                 onClick={() => {
