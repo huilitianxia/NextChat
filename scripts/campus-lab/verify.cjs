@@ -33,5 +33,15 @@ for (const name of ["study", "model"]) {
 for (const [, name] of home.matchAll(/href="\.\/(examples\/[a-z0-9-]+\.3dm)"/g)) {
   assert.equal(asset(name).toString("ascii", 0, 23), "3D Geometry File Format");
 }
-assert.equal(seen.size, 22);
+const studio = asset("studio/index.html").toString();
+for (const route of ["chem/rate","pharm/curve","power/syslab","space/sound","clinic/consult","chem/plot","power/logic","pharm/standard","space/board","clinic/slide"]) {
+  assert(home.includes('href="./studio/index.html#' + route + '"'),route);
+}
+for (const key of ["module","rhino"]) {
+  const name = Array.from(seen).find(k=>k.startsWith("model/assets/"+key+"."));
+  assert(name && studio.includes('../'+name),key);
+}
+assert(!/src="https?:|@@studio|__ROOM_WORKER__|<!--policy-->/.test(studio));
+assert(studio.includes('Content-Security-Policy') && studio.includes("connect-src 'self' blob: data:"));
+assert.equal(seen.size, 23);
 console.log("Verified", seen.size, "campus lab files" + (compare ? " against a fresh build." : "."));

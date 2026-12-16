@@ -174,6 +174,7 @@ import campusStyles from "./campus.module.scss";
 import { assertSafePrompt } from "../utils/security-guard";
 import { currentIdentity } from "../utils/identity-storage";
 import { useChatDraft } from "../utils/chat-draft";
+import { openStudio, useStudioBridge } from "../utils/studio-bridge";
 import { isAudioFile, AUDIO_ACCEPT } from "../utils/audio-transcription";
 import { WORKFLOWS } from "../config/workflow-templates";
 const ReferenceLibrary = lazyModal(
@@ -1040,6 +1041,7 @@ function _Chat() {
     session.id,
     session.initialPrompt,
   );
+  useStudioBridge(session.id, setUserInput);
   const [encoderOpen, setEncoderOpen] = useState(false);
   const originals = useMemo(() => {
     let previous = "";
@@ -2655,6 +2657,16 @@ function _Chat() {
             onClose={() => setMobilePanel(null)}
           >
             <div className={mobileStyles.sheetGrid}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  openStudio();
+                }}
+              >
+                <StudyIcon name="notebook" />
+                专业工作室
+              </button>
               <button
                 type="button"
                 onClick={() => {

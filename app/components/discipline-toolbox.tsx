@@ -21,6 +21,8 @@ import { regexMatchesAsync, RegexMatch } from "../utils/regex-helper";
 import elements from "../config/periodic-elements.json";
 import { CampusDialog } from "./campus-dialog";
 import styles from "./finale.module.scss";
+import { StudioCards } from "./studio-links";
+import { useAccessStore } from "../store";
 import {
   AlgorithmVisualizer,
   CipherWaterfall,
@@ -766,13 +768,23 @@ export default function DisciplineToolbox({
 }: {
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState("medical");
+  const major = useAccessStore((state) => state.friendProfile?.major);
+  const [tab, setTab] = useState(() =>
+    major === "architecture"
+      ? "arch"
+      : major === "chemistry"
+      ? "chem"
+      : major === "ee"
+      ? "ee"
+      : "medical",
+  );
   return (
     <CampusDialog title="专业百宝箱" onClose={onClose}>
       <div className={styles.tools}>
         <div className={styles.tabs} role="tablist" aria-label="专业计算器">
           {[
             ["medical", "临床医学"],
+            ["pharm", "药学"],
             ["chem", "化学化工"],
             ["ee", "电气工程"],
             ["arch", "建筑设计"],
@@ -790,7 +802,8 @@ export default function DisciplineToolbox({
           ))}
         </div>
         <div role="tabpanel" key={tab}>
-          {tab === "medical" ? (
+          <StudioCards tab={tab} />
+          {tab === "pharm" ? null : tab === "medical" ? (
             <JuniorMedical />
           ) : tab === "chem" ? (
             <>

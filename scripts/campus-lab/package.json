@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "node prepare.cjs && node pack.cjs && node portal/render.cjs",
+    "build": "node prepare.cjs && node pack.cjs && node build-studio.cjs && node portal/render.cjs",
     "build:study": "node prepare.cjs && node pack.cjs --study",
+    "build:studio": "node build-studio.cjs && node portal/render.cjs",
     "build:model": "node pack.cjs --model",
-    "verify": "node verify.cjs"
+    "verify": "node verify.cjs",
+    "test:studio": "node test-studio.cjs"
   },
   "dependencies": {
     "@tesseract.js-data/chi_sim": "1.0.0",

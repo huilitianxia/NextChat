@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Fuse from "fuse.js";
+import { openStudio } from "../utils/studio-bridge";
 import { WORKFLOWS } from "../config/workflow-templates";
 import { MAJOR_LABELS } from "../config/user-profiles";
 import { Path } from "../constant";
@@ -76,6 +77,13 @@ export default function WorkspaceCommands() {
         useFinale.getState().open(id as FinaleTool);
       },
     })),
+    {
+      id: "class-studio",
+      title: "专业工作室",
+      keywords:
+        "物理化学 化工原理 反应级数 作图 药学 临床 模拟问诊 MWORKS Quartus Multisim 建筑声学 展板",
+      run: () => openStudio(),
+    },
     {
       id: "zen",
       title: "切换专注阅读",

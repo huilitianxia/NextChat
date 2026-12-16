@@ -1,0 +1,173 @@
+import {$,esc,button,icon,neat,number,need,save,fmt} from './base.js';
+import {xlsx,dataType,loadTable,textRows,colIndex} from './office.js';
+const maxManual=90;
+const fullHint='从 Excel 选中两列或多列，按 Ctrl + C，点这里再按 Ctrl + V。也可以直接输入，用空格分开数字，每组占一行。';
+const cleanInput=s=>String(s??'').trim();
+function exampleSheet(def,session){
+ const cols=def.columns(session.p);
+ return [{name:'在这里填数',head:cols,rows:[...session.originalRows.map(r=>[...r]),...Array.from({length:6},()=>cols.map(()=>''))]},
+ {name:'怎么填',head:['步骤','说明'],widths:[18,76],rows:[
+ ['1　读表头','第一张表是课堂示例。保留第一行表头，先删除下面全部示例数字，再填写自己的记录。'],
+ ['2　核对单位',cols.join('　·　')],['3　逐行填写',def.inputHelp],['4　存好文件','直接保存成 .xlsx 文件。回到工具点「换成我的数据」，打开保存的文件。'],
+ ['5　先核对','查看导入后的列顺序、单位、第一行和最后一行。只读单元格中的数值，不重算 Excel 公式。']]}];
+}
+export async function saveTemplate(d,s){save(d.title+'-填写模板.xlsx',await xlsx(exampleSheet(d,s)),dataType)}
+export function editGrid(ctx){
+ const {def:d,session:s,modal,close,update,chooseFile,notice}=ctx;
+ const fields=d.columns(s.p);
+ const unitLabel=text=>{
+   const t=String(text||'').normalize('NFKC').replace(/\s+/g,'').replace(/μ/g,'u');
+   const m=t.match(/[(（](min|s|ms|us|h|mol\/L|mmol\/L|mg\/L|ug\/mL|ng\/mL|ug\/L|kPa|Pa|mmHg|bar|°C|K|nm|mV|V|L\/min|m3\/h)[)）]$/i);
+   return m?.[1]||'';
+ };
+ function mismatch(){
+   if(!batch||!skip)return '';
+   for(const [k,j] of mapping.entries()){
+     const got=unitLabel(batch[skip-1][j]),expect=unitLabel(fields[k]);
+     if(got&&expect&&got!==expect)return '原表的 '+colIndex(j)+' 列标着 '+got+'，本题需要 '+fields[k]+'。请更换对应列，或先返回主页面调整单位再导入。';
+   }
+   return '';
+ }
+ let rows=s.rows.map(r=>r.map(String)),origin=s.origin,mark=s.origin,stage='grid',paste='',warning='',batch=null,names=[],mapping=[],skip=0,lineCount=0,wbook=null,index=0,modified=false;
+ const cap=d.cap||10000;
+ const example=s.originalRows;
+ const sampleRow=fields.map((name,i)=>`<span><b>${esc(name)}</b><strong>${esc(example[0][i])}</strong></span>`).join('');
+ const note=(s,important=false)=>`<div class="notice ${important?'amber':''}">${s}</div>`;
+ const rawButton=(v,title)=>button(v,title,stage===v?'tab on':'tab');
+ const info=()=>`<div class="plainHelp"><b>先看一行应该怎么填</b><div class="rowSample">${sampleRow}</div><p>${esc(d.inputHelp)}</p></div>`;
+ function message(s){
+   const e=$('sheetWarning');if(e){e.textContent=s;e.hidden=!s;if(s)e.scrollIntoView({block:'nearest'})}
+ }
+ function useRows(){
+    if(batch){
+       need(new Set(mapping).size===fields.length,'不能选两次同一列，请分别对应横纵数据。');
+       return batch.slice(skip).map(r=>mapping.map(j=>cleanInput(r[j])));
+    }
+    return rows;
+ }
+ function validate(){
+    const raw=useRows();const data=[],omitted=[];
+    need(raw.length<=cap,'最多可用 '+cap+' 行，请先截取一个实验。');
+    for(const [i,row] of raw.entries()){
+       if(row.every(v=>!cleanInput(v))){
+         if(batch)throw Error('表格第 '+(skip+i+1)+' 行所选列都为空，请检查列选择或移除该行。');
+         omitted.push(i);continue;
+       }
+       const nums=row.map((value,j)=>{
+          const v=number(value);
+          need(Number.isFinite(v)&&Math.abs(v)<=1e12,(batch?'表格第 '+(skip+i+1):'第 '+(i+1))+' 行「'+fields[j]+'」'+(!cleanInput(value)?'没有填写。':'请只填有效数字，如 '+example[0][j]+'。不要写单位。'));
+          return v;
+       });
+       data.push(nums);
+    }
+    need(data.length>0,'还没填数据。可以先用右下角的示例练一次。');
+    const check=d.calc({...s,rows:data});
+    need(check?.metrics,'输入暂时不能计算，请检查表头和数字。');
+    return data;
+ }
+ function grid(){
+   const many=rows.length>maxManual;
+   const sample=mark==='sample'||mark==='adjusted';
+   return `<div class="spread"><span class="hint">${many?'共 '+rows.length+' 行，预览前 8 行和最后一行。批量修改请在原表中进行。':'一行填一组数，空白整行不参与计算。'}</span>
+   ${button('wipe','清空填我的','quiet warn','trash')}</div>
+   ${sample?note('当前表格含演示数字。用自己的记录时先点「清空填我的」。',true):''}
+   <div class="manual scrollTable"><table><thead><tr><th>行</th>${fields.map(v=>'<th>'+esc(v)+'</th>').join('')}<th></th></tr></thead><tbody>
+   ${rows.map((r,i)=>many&&i>7&&i!==rows.length-1?'':`<tr><td>${i+1}</td>${fields.map((h,j)=>`<td><input aria-label="第 ${i+1} 行 ${esc(h)}" data-r="${i}" data-c="${j}" inputmode="decimal" value="${esc(r[j]??'')}" maxlength="42" ${many?'readonly':''}></td>`).join('')}<td>${many?'':button('removeRow','','iconText','minus','aria-label="删除第 '+(i+1)+' 行" data-i="'+i+'"')}</td></tr>`).join('')}
+   </tbody></table></div>
+   ${many||rows.length>=maxManual?'':button('row','增加一行','quiet','plus')}
+   <div class="hint">超过 90 行时请使用粘贴或打开文件。</div>`;
+ }
+ function mapped(){
+   if(!batch)return '';
+   const examples=useRows(),slice=examples.length<=6?examples:[...examples.slice(0,4),examples.at(-1)];
+   const opts=names.map((h,i)=>`<option value="${i}">${esc(h)}</option>`).join('');
+   return `<h3>核对每一列</h3><div class="mapCols">${fields.map((h,i)=>`<label>${esc(h)} 对应<select data-col="${i}">${opts}</select></label>`).join('')}
+   <label>从表格第几行开始读取<input type="number" id="firstRow" min="1" max="${batch.length}" value="${skip+1}"></label></div>
+   <p class="hint" id="sampleRows">共 ${examples.length} 行。${examples.length<=6?'已全部显示。':'显示前四行和末行。'} 单位按上面的标题读取，不自动换算。</p>
+   <div class="scrollTable"><table><thead><tr><th>行</th>${fields.map(t=>'<th>'+esc(t)+'</th>').join('')}</tr></thead><tbody>${slice.map((row,i)=>'<tr><td>'+(i===4&&examples.length>6?batch.length:skip+i+1)+'</td>'+row.map(c=>'<td>'+esc(c.slice(0,60)||'空')+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
+   ${mismatch()?'<div class="notice amber">'+esc(mismatch())+'</div>':''}<label class="remember"><input type="checkbox" id="unitsOK">已核对列顺序和单位。取数区不要含合计、备注和其他组。</label>`;
+ }
+ function layout(){
+   let body=info()+`<div class="subtabs">${rawButton('grid','逐行填写')+rawButton('paste','从表格粘贴')+rawButton('file','打开文件')}</div>`;
+   if(stage==='grid')body+=grid();
+   else if(stage==='paste')body+=`<label class="stack">粘贴整块数据<textarea id="rawPaste" rows="${batch?3:6}" placeholder="${fullHint}">${esc(paste)}</textarea></label><div class="actions">${button('parse','检查粘贴的内容','outline','check')}</div>`+mapped();
+   else body+=`<p class="hint">选老师给的表格，或先下载模板。支持 .xlsx、CSV、TXT 和 TSV，最多 8 MB。只读取保存过的值，不运行宏或公式。</p><div class="actions">${button('pickData',wbook?'重新选择':'选择表格','outline','up')+button('blankXlsx','下载填写模板','quiet','down')}</div>
+   ${wbook?`<label class="stack">工作表<select id="sheetName">${wbook.map((a,i)=>`<option value="${i}" ${i===index?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>`:''}${mapped()}`;
+   body+=`<div class="notice amber" id="sheetWarning" role="alert" ${warning?'':'hidden'}>${esc(warning)}</div>
+   <div class="dlgFoot">${button('exampleGrid','重新填入示例','quiet','undo')+button('applyData','用这组数据计算','primary','check')}</div>`;
+   modal('sheet','换成我的数据',body,'roomy');
+   $('dialog').querySelectorAll('[data-col]').forEach((el,j)=>el.value=mapping[j]);
+   const dlg=$('dialog');
+   dlg.oninput=e=>{
+       const t=e.target;
+       if(t.hasAttribute('data-r')){
+          rows[+t.dataset.r][+t.dataset.c]=t.value;modified=true;message('');
+       }
+       if(t.id==='rawPaste'){
+         paste=t.value;modified=true;
+         if(batch){batch=null;const start=t.selectionStart;layout();$('rawPaste').focus();$('rawPaste').setSelectionRange(start,start)}
+       }
+   };
+   dlg.onchange=async e=>{
+      const t=e.target;
+      try{
+        if(t.hasAttribute('data-col')){mapping[+t.dataset.col]=+t.value;warning='';layout()}
+        if(t.id==='firstRow'){skip=Math.max(0,Math.min(batch.length-1,Math.floor(Number(t.value)||1)-1));warning='';layout()}
+        if(t.id==='sheetName'){index=+t.value;batch=null;prepare(await wbook[index].rows())}
+      }catch(e){warning=e.message;layout()}
+   };
+   dlg.onpaste=e=>{
+     if(!e.target.hasAttribute('data-r'))return;
+     const t=e.clipboardData?.getData('text/plain')||'';
+     if(/\n|\t/.test(t)){e.preventDefault();paste=t;stage='paste';try{prepare(textRows(paste))}catch(err){warning=err.message;layout()}}
+   };
+   ctx.setHandler(async(action,el)=>{
+     try{
+       warning='';
+       if(['paste','file','grid'].includes(action)){
+         batch=null;stage=action;
+         if(stage==='file'&&wbook)prepare(await wbook[index].rows());else layout();
+         if(stage==='paste')$('rawPaste').focus();
+       }else if(action==='exampleGrid'){
+         rows=example.map(r=>r.map(String));batch=null;stage='grid';origin=mark='sample';modified=false;layout();
+       }else if(action==='wipe'){
+         rows=Array.from({length:Math.max(4,Math.min(10,example.length))},()=>fields.map(()=>''));mark=origin='entered';modified=true;layout();$('dialog').querySelector('[data-r]')?.focus();
+       }else if(action==='row'){
+         rows.push(fields.map(()=>''));layout();const t=$('dialog').querySelector('[data-r="'+(rows.length-1)+'"]');t?.focus();t?.scrollIntoView({block:'nearest'});
+       }else if(action==='removeRow'){
+         rows.splice(+el.dataset.i,1);if(!rows.length)rows.push(fields.map(()=>''));modified=true;layout();
+       }else if(action==='parse'){
+         prepare(textRows(paste));
+       }else if(action==='pickData'){
+         chooseFile('.xlsx,.csv,.tsv,.txt',async file=>{
+           try{wbook=await loadTable(file);index=Math.max(0,wbook.findIndex(x=>x.name==='输入数据'));batch=null;prepare(await wbook[index].rows())}catch(err){if(ctx.dialogIs('sheet')){warning=err.message;layout()}}
+         });
+       }else if(action==='blankXlsx')await saveTemplate(d,s);
+       else if(action==='applyData'){
+          if(stage==='paste'&&!batch){prepare(textRows(paste));return}
+          if(stage!=='grid')need(batch,'请打开一份数据表，或选择「逐行填写」。');
+          if(batch)need(!mismatch(),mismatch());
+          if(batch)need($('unitsOK').checked,'确认读数顺序和单位无误后，勾选表格下的确认框。');
+          const data=validate();
+          s.origin=batch?'imported':modified?(['sample','adjusted'].includes(mark)?'adjusted':'entered'):origin;
+          if(JSON.stringify(data)===JSON.stringify(example))s.origin='sample';
+          s.rows=data;
+          close();update(true);notice('已重新计算 '+data.length+' 行数据，可查看图和过程。');
+       }
+     }catch(e){message(e.message)}
+   });
+ }
+ function prepare(data){
+   if(!ctx.dialogIs('sheet'))return;
+   need(data.length>0,'表中没有数据，请换一张工作表。');
+   const n=Math.max(...data.map(a=>a.length));
+   need(n>=fields.length&&n<=90,'需要 '+fields.length+' 至 90 列。请检查粘贴的数据范围。');
+   const first=data.findIndex(row=>row.some(v=>Number.isFinite(number(v))));
+   skip=first>0?first:0;
+   const head=skip?data[skip-1]:[];
+   names=Array.from({length:n},(_,j)=>colIndex(j)+' 列'+(head[j]?' · '+neat(head[j],27):''));
+   mapping=fields.map((v,j)=>j);
+   batch=data;warning='';layout();$('sampleRows')?.scrollIntoView({block:'nearest'});
+ }
+ layout();
+}

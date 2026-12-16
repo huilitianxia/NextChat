@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
-<title>校园工作台 · 课件与模型</title>
+<title>校园工作台 · 专业练习、课件与模型</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183c36;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--line:#d6ded5;--main:#126356;--dark:#173a35;min-height:100vh}
 h1,h2,p{margin:0}header,footer,.name,.tag,.feature,.open,.picks,.list{display:flex;align-items:center}
@@ -24,12 +24,25 @@ footer{font-size:12.5px;line-height:1.7;padding:0 0 25px;width:min(1060px,91%);m
 @media(max-width:720px){header{padding:13px 5%;font-size:12px;gap:6px}.name{font-size:17px;gap:7px}.name svg{width:29px}.top{margin-bottom:18px}main{padding-top:24px;padding-bottom:22px}.picks{flex-direction:column;gap:14px}.art{height:149px}.feature{padding:17px 20px 18px}.feature p{margin-bottom:10px;font-size:14px}h2{font-size:21px}.top>p{font-size:13.5px}.status,summary small{display:none}details{margin-top:17px}footer{font-size:12px}.list a{display:block;min-width:43%}}
 @media(max-width:370px){.tag svg{display:none}.tag{font-size:11px}.feature{padding-inline:15px}.art{height:126px}.num{font-size:10px;left:11px;top:10px}header{padding-inline:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.subjects{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.subject{display:flex;flex-direction:column;overflow:hidden;min-width:0;background:#fff;border:1px solid var(--line);border-radius:17px;transition:transform .2s,box-shadow .2s}
+.subject a{color:inherit;text-decoration:none}.mainTask{display:flex;flex-direction:column;flex:1}.subjectArt{display:grid;place-items:center;background:var(--wash);color:var(--hue);border-bottom:1px solid #2445320d;background-image:radial-gradient(#2d513723 .65px,transparent .8px);background-size:12px 12px}.subjectArt svg{width:100%;height:clamp(94px,14vh,128px)}
+.subject h2,.sectionTitle,.smallTask{display:flex;align-items:center}.subject h2{font:700 20px/1.45 "Segoe UI","Microsoft YaHei UI",sans-serif;justify-content:space-between;gap:8px;color:var(--hue)}
+.subject h2 svg{width:17px;height:17px;flex-shrink:0}.subject a:focus-visible{outline-offset:-3px;border-radius:12px}.desc{padding:15px 16px 13px}.desc p{font-size:13.5px;color:#4d625b;line-height:1.64;margin-top:6px}
+.subject .smallTask{margin:0 16px;padding:11px 0;gap:6px;font-size:13.5px;border-top:1px solid #dfe5db;color:var(--hue);font-weight:620}.smallTask span{font-size:14px}
+.sectionTitle{margin:32px 0 13px;gap:17px;flex-wrap:wrap}.sectionTitle span{font-size:13px;color:#60766e}.sectionTitle h2{font-size:21px}
+@media(hover:hover){.subject:hover{transform:translateY(-3px);box-shadow:0 10px 25px #32533012}.subject:hover .arrow{transform:translateX(2px)}.subject .smallTask:hover{text-decoration:underline;text-underline-offset:4px}}
+@media(max-width:1020px){.subjects{grid-template-columns:repeat(3,minmax(0,1fr))}.subject:nth-child(n+4){grid-column:span 1}.sectionTitle{margin:24px 0 10px}}
+@media(max-width:760px){.subjects{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject:last-child{grid-column:1/-1}.subject:last-child .mainTask{display:grid;grid-template-columns:31% 1fr}.subject:last-child .subjectArt svg{max-width:200px}.subject h2{font-size:17px}.desc p{font-size:13px;line-height:1.52}.subjectArt svg{height:84px}.desc{padding:12px}.subject .smallTask{padding:9px 0;margin:0 12px;font-size:13px}.sectionTitle{align-items:baseline;gap:5px 12px}.sectionTitle span{font-size:12px}}
+@media(max-width:370px){.subject h2{font-size:15px;gap:3px}.subject h2 svg{width:14px}.desc{padding:10px}.subject .smallTask{font-size:12px;margin:0 9px}.subjectArt svg{height:70px}.desc p{font-size:12px}}
 </style></head>
 <body>
 <header><div class="name"><svg viewBox="0 0 40 39" aria-hidden="true"><path d="M2 9l18 8 18-8v20l-18 7-18-7Z" fill="#126354"/><path d="m2 3 18 8 18-8v3l-18 8L2 6Z" fill="#c26835"/><path d="M20 17v19m5-13 8-3m-8 8 6-2.5" fill="none" stroke="#fff" stroke-width="1.8"/></svg>校园工作台</div>
 <div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>文件在本机处理</div></header>
 <main>
-<div class="top"><h1>课件与模型</h1><p>可以先用内置样例，也可以直接打开自己的文件。</p></div>
+<div class="top"><h1>今天想练什么？</h1><p>点专业，从一组例题开始。想用自己的数据，跟着页面上的提示就能换。</p></div>
+<section class="subjects" aria-label="专业工作室">@@subjects</section>
+<div class="sectionTitle"><h2>课件与模型</h2><span>内置样例，也可以打开自己的文件</span></div>
 <div class="picks">
 <a class="item" id="study" href="@@study">
  <div class="art"><span class="num">01 / PDF</span>@@course-art</div>
@@ -44,5 +57,5 @@ footer{font-size:12.5px;line-height:1.7;padding:0 0 25px;width:min(1060px,91%);m
 <div class="list">@@models</div>
 <p>把廊架原案拖进模型台，改成 18.60 米、宽 7.20 米、檐下 3.15 米、起伏 2.55 米、63 片格栅和浅榉木。导出再打开，与调整版比较。看台是另一份独立模型，可在「图层」里改名和改色。请保留自己的原件。</p></details>
 </main>
-<footer><span>研读结果来自原文摘录，公式和图表需回看原页。模型仅供方案讨论。</span><span class="status">@@edition</span></footer>
+<footer><span>仅供课堂学习，数字和图表请核对原文。请勿输入真实病历或个人隐私。</span><span class="status">@@edition</span></footer>
 </body></html>

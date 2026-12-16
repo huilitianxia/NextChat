@@ -7,7 +7,7 @@ const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const gzip=b=>z.gzipSync(b,{level:8});
 const sources={};
 function vendors(name){
- if(name==='model')return {modelworker:Buffer.from(es.buildSync({absWorkingDir:base,entryPoints:['model/worker.js'],format:'iife',bundle:true,charset:'utf8',minify:true,target:'es2021',write:false}).outputFiles[0].contents),module:require('./bindings.cjs')(get('rhino3dm/rhino3dm.module.js')),rhino:get('rhino3dm/rhino3dm.wasm')};
+ if(name==='model')return {modelworker:Buffer.from(es.buildSync({absWorkingDir:base,tsconfigRaw:{compilerOptions:{}},entryPoints:['model/worker.js'],format:'iife',bundle:true,charset:'utf8',minify:true,target:'es2021',write:false}).outputFiles[0].contents),module:require('./bindings.cjs')(get('rhino3dm/rhino3dm.module.js')),rhino:get('rhino3dm/rhino3dm.wasm')};
  const cmaps={};
  for(const dir of ['cmaps','standard_fonts']){
    for(const n of fs.readdirSync(path.join(modules,'pdfjs-dist',dir)))if(!n.toLowerCase().startsWith('license'))cmaps[n]=b64(get('pdfjs-dist/'+dir+'/'+n));
@@ -24,7 +24,7 @@ function vendors(name){
 }
 function wrap(name,offline,folder,inputs){
  const src=path.resolve(base,name);
- const js=es.buildSync({absWorkingDir:base,entryPoints:[path.join(src,'main.js')],format:'iife',bundle:true,
+ const js=es.buildSync({absWorkingDir:base,tsconfigRaw:{compilerOptions:{}},entryPoints:[path.join(src,'main.js')],format:'iife',bundle:true,
     target:['chrome101','safari16.4','firefox113'],minify:true,charset:'utf8',legalComments:'inline',write:false}).outputFiles[0].text;
  const html=fs.readFileSync(path.join(src,'index.html'),'utf8');
  const css=fs.readFileSync(path.join(src,'styles.css'),'utf8');

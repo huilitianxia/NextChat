@@ -35,7 +35,7 @@ function course(){
  <text x="286" y="142" fill="#78442e" font-size="17" font-style="italic" font-family="Georgia,serif">A = S × α</text></g></svg>`;
 }
 const arrow='<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const portal=fs.readFileSync(path.join(base,'portal','index.html'),'utf8').replace('@@course-art',course).replace('@@model-art',model).replaceAll('@@arrow',arrow);
+const portal=fs.readFileSync(path.join(base,'portal','index.html'),'utf8').replace('@@course-art',course).replace('@@model-art',model).replace('@@subjects',require('./subjects.cjs')).replaceAll('@@arrow',arrow);
 fs.mkdirSync(path.join(site,'examples'),{recursive:true});
 for(const [name,short] of files){
  const existing=path.join(out,'模型样例',name+'.3dm'),src=path.join(base,'samples',name+'.3dm');
@@ -47,7 +47,8 @@ for(const [name,short] of files){
 }
 for(const web of [true,false]){
  const content=portal.replace('@@study',web?'./study/index.html':'./课件研读.html').replace('@@model',web?'./model/index.html':'./犀牛模型台.html')
-  .replace('@@edition',web?'网页试用版':'离线试用版 · 请保持文件夹完整')
+  .replaceAll('@@studio',web?'./studio/index.html':'./专业工作室.html')
+  .replace('@@edition',web?'网页版':'离线版 · 请保持文件夹完整')
   .replace('@@models',files.map(([name,short,label])=>`<a download="${name}.3dm" href="${web?'./examples/'+short:'./模型样例/'+name}.3dm">${label}</a>`).join(''));
  if(content.includes('@@'))throw Error('portal slots');
  fs.writeFileSync(path.join(web?site:out,web?'index.html':'开始试用.html'),content);

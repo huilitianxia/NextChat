@@ -6,7 +6,7 @@ const version=k=>JSON.parse(mod(k+'/package.json')).version;
 const notices=name=>{
  const notes=[];
  const add=(h,s)=>notes.push('--- '+h+' ---\n\n'+s);
- add('校园工作台 · '+(name==='study'?'课件研读':'犀牛模型台'),'第三方组件与原许可如下。离线页包含已压缩的依赖和资源，网页包按需加载。');
+ add('校园工作台 · '+(name==='study'?'课件研读':name==='studio'?'专业工作室':'犀牛模型台'),'第三方组件与原许可如下。离线页包含已压缩的依赖和资源，网页包按需加载。');
  if(name==='study'){
    add('PDF.js '+version('pdfjs-dist')+' · Tesseract.js '+version('tesseract.js')+' · Tesseract.js-core '+version('tesseract.js-core')+' · Tesseract OCR · tessdata_fast · idb-keyval',
     'Apache-2.0\nhttps://github.com/mozilla/pdf.js\nhttps://github.com/naptha/tesseract.js\nhttps://github.com/naptha/tesseract.js-core\nhttps://github.com/tesseract-ocr/tessdata_fast\nhttps://github.com/jakearchibald/idb-keyval\nThe PDF worker is repackaged as a classic worker. The OCR wrapper accepts embedded language data and maps the initialization names to the packaged language codes.\n\n'+mod('pdfjs-dist/LICENSE'));
@@ -22,7 +22,14 @@ const notices=name=>{
    }
    const a=mod('isarray/README.md'),i=a.search(/## License|^License$/im);if(i>=0)add('isarray',a.slice(i));
  }else{
-   add('Three.js '+version('three')+' · OrbitControls',mod('three/LICENSE'));
+   if(name==='studio'){
+     add('JSZip '+version('jszip'),mod('jszip/LICENSE.markdown').split('GPL version 3')[0].trim());
+     for(const key of ['lie','immediate','inherits','readable-stream','string_decoder','safe-buffer','core-util-is','setimmediate','util-deprecate','process-nextick-args']){
+       const f=fs.readdirSync(path.join(__dirname,'node_modules',key)).find(n=>/^licen[cs]e/i.test(n));
+       if(f)add(key,mod(key+'/'+f));
+     }
+     const a=mod('isarray/README.md'),i=a.search(/## License|^License$/im);if(i>=0)add('isarray',a.slice(i));
+   }else add('Three.js '+version('three')+' · OrbitControls',mod('three/LICENSE'));
    add('rhino3dm.js '+version('rhino3dm')+' · WASM',lic('rhino')+'\n\nThe two generic invokers in the generated Emscripten wrapper are compiled as static closures to support CSP. See bindings.cjs. The rhino3dm.wasm binary is unmodified.');
    add('OpenNURBS',lic('opennurbs'));
  }

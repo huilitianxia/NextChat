@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { WorkflowGrid } from "./workflow-grid";
 import { HOME_ACTIONS, type HomeAction } from "./studio-symbol";
 import { StudyIcon } from "./study-icon";
+import { StudioShortcuts } from "./studio-links";
 import { WORKFLOWS } from "../config/workflow-templates";
 import { WorkspaceQuote } from "./workspace-quote";
 import type { Major } from "../config/user-profiles";
@@ -141,6 +142,7 @@ export function WelcomeCard(props: {
         <p className={styles.greeting}>
           {profile?.greeting || "很高兴见到你。有什么想法，我们一起聊聊。"}
         </p>
+        <StudioShortcuts major={profile?.major} />
         {props.children}
       </section>
       {props.onAction && (
