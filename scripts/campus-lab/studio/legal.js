@@ -1,1 +1,1 @@
-export const notices=__LAB_NOTICES__;
+export const notices = __LAB_NOTICES__;

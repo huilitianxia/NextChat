@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'">
+<meta name="theme-color" content="#f5f6ef">
+<title>五专业上手卡 · 校园工作台</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:85px}body{font:15px/1.65 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",sans-serif;color:#1f3533;background:#f5f6ef;margin:0}
+h1,h2,h3,p{margin:0}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}a:focus-visible{outline:3px solid #cc7031;outline-offset:3px}
+header{position:sticky;z-index:2;top:0;background:#fffffb;border-bottom:1px solid #d6e0d7}nav{max-width:910px;display:flex;align-items:center;overflow:auto;gap:10px;margin:0 auto;padding:13px 20px;scrollbar-width:none}
+nav a{padding:7px 14px;color:#185a50;background:#e9f1eb;border-radius:20px;font-size:14px;white-space:nowrap}nav a:first-child{padding-left:0;background:none;font-weight:700}
+article{max-width:864px;margin:32px auto 54px;padding:40px clamp(24px,4vw,62px) 26px;background:white;border-radius:22px;border:1px solid #dfe7e1;box-shadow:0 8px 28px #4652470b}
+.bar,.lead,.illustration,.result,.go,.paths>div,.steps>div{display:flex;align-items:center}
+.bar{gap:14px;color:var(--accent);font-size:14px;letter-spacing:.03em;line-height:1.55}.bar a{font-weight:770}.bar i{height:1px;background:var(--accent);opacity:.35;flex:1}.bar span:last-child{font:600 12px/1.6 Consolas,monospace}
+.lead{justify-content:space-between;gap:28px;margin:23px 0}.lead h1{font-size:clamp(27px,3.8vw,39px);letter-spacing:-.045em;font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-weight:720;line-height:1.39}
+.lead p{font-size:15.5px;color:#435954;margin:6px 0 13px}.go{width:fit-content;color:white;background:var(--accent);font-weight:630;border-radius:8px;padding:7px 16px;gap:14px;font-size:15px}
+.qr{display:none}.illustration{background:var(--wash);border:1px solid #415b4508;padding:18px;border-radius:15px;gap:25px}.figure{flex:1.5;min-width:0;min-height:186px;border-radius:10px;background:#fcfcf9;overflow:hidden;display:grid;place-items:center}.figure svg{width:100%;display:block;max-height:217px}
+.result{flex:1;flex-direction:column;align-items:flex-start;gap:6px;color:var(--accent)}.result>span{font-size:13px;font-weight:640}.result b{font-size:23px;font-weight:740;line-height:1.45;letter-spacing:-.025em}.result p{color:#354f49;font-size:14px;line-height:1.7}
+.script{display:flex;flex-direction:column;gap:8px;font-size:13px;padding:12px 17px}.script>span{font-size:12px;font-weight:640;color:var(--accent)}.script>div{padding:6px 12px;background:#e9efef;max-width:94%;border-radius:4px 12px 12px}.script>div:nth-of-type(2){align-self:flex-end;background:var(--accent);color:white;border-radius:12px 4px 12px 12px}
+.steps{margin:15px 0 20px}.steps>div{gap:18px;align-items:flex-start;padding:16px 0;border-bottom:1px solid #dce4de}.steps>div>b{background:var(--wash);color:var(--accent);flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font:600 18px/1.6 "Segoe UI",sans-serif}.steps h2,.paths h3{font-size:17px;line-height:1.58}.steps p{margin-top:4px;color:#425b56;font-size:15px}
+.paths h3{margin-bottom:10px}.paths>div{align-items:stretch;gap:10px}.paths a{flex:1;padding:10px 12px;min-width:0;border:1px solid #d8e2d9;border-radius:10px;font-weight:520}.paths a>span{display:block;font-size:12px;color:#536964}.paths a>b{font-size:14px;line-height:1.55;color:var(--accent)}
+aside{border-left:3px solid var(--accent);background:#f5f6f2;margin:23px 0 19px;padding:14px 18px}aside b{color:var(--accent)}aside p{color:#425651;font-size:14px;margin-top:4px}
+footer{font-size:12.5px;color:#526961;line-height:1.65}
+@media screen and (max-width:900px){article{margin:15px 16px}}
+@media screen and (max-width:700px){
+ nav{padding:10px 14px;gap:7px}nav a{font-size:13px;padding:7px 10px}
+ article{margin:12px 9px 25px;padding:23px 16px 18px;border-radius:15px}
+ .bar{gap:8px;font-size:12px}.bar span:last-child{font-size:11px}.lead{margin:19px 0}.lead h1{font-size:26px}.lead p{font-size:14px}
+ .illustration{flex-direction:column;align-items:stretch;gap:10px;padding:12px}.figure{min-height:130px}.result{gap:3px;padding:0 3px}.result b{font-size:19px}
+ .steps>div{gap:10px;padding:13px 0}.steps h2,.paths h3{font-size:16px}.steps p{font-size:14px}.steps>div>b{width:28px;height:28px;border-radius:9px;font-size:16px}
+ .paths>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.paths a{padding:10px}.paths a>b{font-size:13px}aside{margin-block:16px;padding:12px}
+}
+@page{size:A4;margin:0}
+@media print{
+ html,body{background:#fff;margin:0;padding:0;width:210mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ header{display:none}article{margin:0;border:0;border-radius:0;box-shadow:none;break-after:page;break-inside:avoid;width:210mm;max-width:none;padding:12mm 13mm 9mm;min-height:296mm;display:flex;flex-direction:column}
+ article:last-child{break-after:auto}.lead{margin:22px 0}.lead h1{font-size:34px}.lead p{font-size:15px}.qr.filled{display:grid;color:var(--accent);font-weight:650;font-size:12px;justify-items:center;width:113px;flex:none;gap:2px}.qr svg{height:113px;width:113px;display:block}
+ .steps{margin-top:11px;margin-bottom:20px}.steps>div{padding:14px 0}.steps p{font-size:14.5px;line-height:1.65}.illustration{padding:15px;gap:17px}.result b{font-size:22px}.figure{min-height:198px}.figure svg{max-height:202px}
+ .paths a{padding:10px}.paths a>b{font-size:13.5px}aside{margin-block:20px 15px}footer{margin-top:auto;padding-top:4px}
+}
+</style></head>
+<body><header><nav aria-label="专业目录"><a href="@@home">← 工作台</a>@@subjects</nav></header>
+<main>@@body</main>
+</body></html>

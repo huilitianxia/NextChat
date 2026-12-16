@@ -23,6 +23,9 @@ const notices=name=>{
    const a=mod('isarray/README.md'),i=a.search(/## License|^License$/im);if(i>=0)add('isarray',a.slice(i));
  }else{
    if(name==='studio'){
+     add('Tesseract.js '+version('tesseract.js')+' · Tesseract Core '+version('tesseract.js-core')+' · eng tessdata','Apache-2.0\nhttps://github.com/naptha/tesseract.js\nhttps://github.com/tesseract-ocr/tessdata_fast\nThe English data is loaded from bundled bytes.\n'+mod('tesseract.js/LICENSE.md'));
+     add('Tesseract.js bundles',mod('tesseract.js/dist/tesseract.min.js.LICENSE.txt')+'\n'+mod('tesseract.js/dist/worker.min.js.LICENSE.txt'));
+     add('Leptonica',lic('lept'));
      add('JSZip '+version('jszip'),mod('jszip/LICENSE.markdown').split('GPL version 3')[0].trim());
      for(const key of ['lie','immediate','inherits','readable-stream','string_decoder','safe-buffer','core-util-is','setimmediate','util-deprecate','process-nextick-args']){
        const f=fs.readdirSync(path.join(__dirname,'node_modules',key)).find(n=>/^licen[cs]e/i.test(n));

@@ -47,6 +47,7 @@ for(const [name,short] of files){
 }
 for(const web of [true,false]){
  const content=portal.replace('@@study',web?'./study/index.html':'./课件研读.html').replace('@@model',web?'./model/index.html':'./犀牛模型台.html')
+  .replace('@@guide',web?'./guide/index.html':'./五专业上手卡.html')
   .replaceAll('@@studio',web?'./studio/index.html':'./专业工作室.html')
   .replace('@@edition',web?'网页版':'离线版 · 请保持文件夹完整')
   .replace('@@models',files.map(([name,short,label])=>`<a download="${name}.3dm" href="${web?'./examples/'+short:'./模型样例/'+name}.3dm">${label}</a>`).join(''));
@@ -54,3 +55,4 @@ for(const web of [true,false]){
  fs.writeFileSync(path.join(web?site:out,web?'index.html':'开始试用.html'),content);
 }
 console.log('Portals built with 4 sample files.');
+require('./guide.cjs');
