@@ -657,7 +657,10 @@ function update(redraw = false) {
     result = null;
     error = e.message || "请检查参数和单位。";
   }
-  if (redraw) drawControls();
+  if (redraw) {
+    label("sourceLabel", source());
+    drawControls();
+  }
   if (!result) {
     $("figure").innerHTML = `<div class="errorBox" role="alert">${icon(
       "edit",

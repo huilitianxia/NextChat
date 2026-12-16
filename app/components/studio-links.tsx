@@ -16,7 +16,7 @@ const topics: Record<string, readonly (readonly [string, string, string])[]> = {
   ee: [
     ["power/syslab", "MWORKS", "调阶跃响应，下载 Syslab 脚本"],
     ["power/logic", "Quartus", "填真值表，导出 Verilog 和仿真文件"],
-    ["power/filter", "Multisim", "改元件看波形，下载 SPICE 网表"],
+    ["power/filter", "Multisim", "打开示例工程，改参数后下载 SPICE 网表"],
     ["power/scope", "示波器读数", "用三列数据对照相位和频率"],
     ["power/trace", "仿真回读", "打开 VCD 找到第一处差异"],
     ["power/spectrum", "信号频谱", "识别主峰，下载 Julia 复算脚本"],
@@ -37,6 +37,7 @@ const topics: Record<string, readonly (readonly [string, string, string])[]> = {
   arch: [
     ["space/sound", "教室声学", "听改造前后，导出教室 3DM"],
     ["space/views", "3DM 分析图", "轴测、立面、剖线与一页展板"],
+    ["space/shade", "日影对照", "看三时刻日影，比较两个位置的遮挡"],
     ["space/board", "建筑展板", "放入三张图，拼成一页 PDF"],
   ],
 };

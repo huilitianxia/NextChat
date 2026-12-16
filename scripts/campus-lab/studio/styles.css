@@ -3765,3 +3765,250 @@ dialog.boardModal {
     width: 100%;
   }
 }
+.shadowTime {
+  display: flex;
+  gap: 9px;
+  margin-top: 9px;
+}
+.shadowTime button {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 11px;
+  flex-wrap: wrap;
+  color: var(--ink);
+  background: #faf9f3;
+  border: 1px solid var(--line);
+  padding: 10px 6px;
+  line-height: 1.25;
+}
+.shadowTime button:hover {
+  background: #f9f1e4;
+}
+.shadowTime button b {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.shadowTime button small {
+  font-size: 13px;
+}
+.shadowTime button[aria-pressed="true"] {
+  background: #f9ead7;
+  border-color: #d9ae80;
+  color: #934d26;
+}
+#sunPlan {
+  width: 100%;
+  border: 2px dashed transparent;
+}
+#sunPlan.dropFile {
+  border-color: var(--accent);
+  border-radius: 16px;
+}
+@media (max-width: 490px) {
+  .shadowTime {
+    gap: 5px;
+  }
+  .shadowTime button {
+    padding: 7px 3px;
+  }
+  .shadowTime button small {
+    font-size: 11px;
+  }
+  .shadowTime button b {
+    font-size: 14px;
+  }
+}
+#probeLayer {
+  position: relative;
+  display: block;
+  width: min(100%, 75vh);
+  margin: 10px auto;
+  cursor: crosshair;
+  user-select: none;
+  touch-action: manipulation;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background-color: #f8f0de;
+  background-image: linear-gradient(#8a765214 1px, transparent 1px),
+    linear-gradient(90deg, #8a765214 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+#probeImage {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#probePins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#probePins span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  color: white;
+  background: #115b50;
+  border: 2px solid #fff;
+  font-weight: 720;
+  border-radius: 50%;
+  font-size: 12px;
+  box-shadow: 0 2px 6px #0002;
+}
+#probePins span + span {
+  background: #9b481f;
+}
+.spotInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.spotInputs > div,
+.spotInputs label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.spotInputs label {
+  flex: 1;
+}
+.spotInputs button {
+  min-width: 32px;
+  min-height: 35px;
+  padding: 7px;
+}
+.spotInputs button[aria-pressed="true"] {
+  background: #115b50;
+  border-color: #115b50;
+  color: #fff;
+}
+.spotInputs button#pickSpot1[aria-pressed="true"] {
+  background: #9b481f;
+  border-color: #9b481f;
+}
+.spotInputs input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--ink);
+}
+#probeHint {
+  margin-top: 8px;
+}
+.probeReport {
+  background: white;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  margin: 13px 0;
+}
+.probeScale,
+.probeTimes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.probeScale {
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.probeScale b {
+  font-size: 15px;
+  margin-right: auto;
+}
+.probeScale span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 5px;
+  background: #ecaf54;
+}
+.probeScale .cast::before {
+  background: #486678;
+}
+.probeScale .na::before {
+  background: #e6ece9;
+}
+.probeTimes {
+  margin-left: 23px;
+  color: var(--muted);
+}
+.sunRow {
+  display: grid;
+  grid-template-columns: 20px repeat(17, minmax(0, 1fr));
+  align-items: center;
+  gap: 3px;
+  margin: 6px 0;
+}
+.sunRow button {
+  height: 31px;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  border-radius: 4px;
+  padding: 0;
+  background: #ecaf54;
+}
+.sunRow button[data-value="1"] {
+  background: #486678;
+}
+.sunRow button[data-value="-1"] {
+  background: #e6ece9;
+}
+.sunRow button[aria-pressed="true"] {
+  outline: 2px solid #214937;
+  outline-offset: 1px;
+}
+.probeReport p {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+@media (max-width: 620px) {
+  .spotInputs {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .probeReport {
+    padding: 14px;
+  }
+  .probeScale b {
+    width: 100%;
+  }
+  .probeScale {
+    justify-content: flex-start;
+  }
+  .probeTimes {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .sunRow {
+    grid-template-columns: 14px repeat(17, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .sunRow button {
+    min-height: 35px;
+  }
+  .probeReport p {
+    font-size: 13px;
+  }
+  .spotInputs input {
+    font-size: 16px;
+  }
+}

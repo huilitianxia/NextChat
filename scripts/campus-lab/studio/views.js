@@ -25,11 +25,11 @@ const paperSizes = [
 ];
 let stopped = null,
   readTicket = 0;
-function cancelJob() {
+export function cancelJob() {
   stopped?.();
   stopped = null;
 }
-function draw(job, hd = false) {
+export function draw(job, hd = false, shadows = false) {
   const uri = URL.createObjectURL(new Blob([__DRAW_WORKER__], { type: "text/javascript" }));
   const task = new Worker(uri);
   const running = new Promise((resolve, reject) => {
@@ -49,6 +49,7 @@ function draw(job, hd = false) {
     task.onmessage = (e) => (e.data?.error ? reject(Error(e.data.error)) : resolve(e.data?.views));
     task.postMessage({
       job,
+      shadows,
       pixels: hd
         ? [
             [2550, 1550],
@@ -61,7 +62,9 @@ function draw(job, hd = false) {
   return deadline(running, 35000, "模型出图超时。可在 Rhino 仅选需要的对象另存后再打开。")
     .then((views) => {
       if (!views) return null;
-      return views.map(({ width: w, height: h, pixels }) => {
+      return views.map(({ width, height, pixels, ...detail }) => {
+        const w = shadows ? detail.w : width,
+          h = shadows ? detail.h : height;
         const c = document.createElement("canvas");
         c.width = w;
         c.height = h;
@@ -71,7 +74,7 @@ function draw(job, hd = false) {
         const src = c.toDataURL("image/png");
         c.width = c.height = 1;
         need(src.startsWith("data:image/png;base64,"), "导出图片失败，请换小一些的模型。");
-        return { w, h, src };
+        return { ...detail, w, h, src };
       });
     })
     .finally(() => {
@@ -124,7 +127,7 @@ function modelIntro(s, r) {
     (f.approx || f.lost || f.wire ? "部分对象简化、跳过或只显示轮廓。" : "")
   );
 }
-async function load(f, ctx) {
+export async function load(f, ctx) {
   const s = ctx.session,
     k = ++readTicket;
   need(
@@ -139,6 +142,7 @@ async function load(f, ctx) {
   const hidden = geometry.groups.filter((g) => !g.shown).map((g) => g.id);
   s.hidden = hidden.length === geometry.groups.length ? [] : hidden;
   s.geometry = geometry;
+  if (ctx.def.id === "shade") s.spots = [];
   s.file = true;
   s.origin = "imported";
   s.render = null;
@@ -148,7 +152,7 @@ async function load(f, ctx) {
   ctx.focusTo("figure");
   ctx.notice("已在本机打开，读取到 " + info.count + " 个对象。");
 }
-function options(s) {
+export function options(s) {
   const geo = s.geometry;
   return `<div class="actions viewOptions">${button(
     "input3dm",
@@ -160,7 +164,7 @@ function options(s) {
    s.file ? "本地 3DM · " + geo.count + " 个对象" : "示例 · 波形格栅廊架"
  }　·　<a class="linkLike" href="../model/index.html" target="_blank" rel="noopener">犀牛模型台 ↗</a></p>`;
 }
-function layers(ctx) {
+export function layers(ctx) {
   const s = ctx.session,
     g = s.geometry.groups;
   const active = g.map((x) => !s.hidden.includes(x.id));
@@ -203,6 +207,12 @@ function layers(ctx) {
 const boundary =
   "课堂方案投影，按当前可见图层独立缩放。曲面可能只保留轮廓，未计入的对象会提示。剖线来自三角网格，不能代替施工图或精确几何。";
 const ready = (s) => JSON.stringify([s.p, s.hidden]);
+let waitingForSun = null;
+export function takeSunModel() {
+  const pending = waitingForSun;
+  waitingForSun = null;
+  return pending;
+}
 const notBusy = (r) => need(r?.images, "三张图还在生成，请稍候。");
 export const projections = {
   id: "views",
@@ -345,6 +355,7 @@ export const projections = {
       actions: images
         ? button("toPlate", "把三张图放进展板", "primary", "grid") +
           button("artifact", "保存三张图", "outline", "down", 'data-i="0"') +
+          button("sunModel", "看三时刻日影", "outline", "light") +
           button("showLayers", "筛选图层", "quiet", "gear")
         : "",
       metrics: [
@@ -476,6 +487,25 @@ export const projections = {
       return;
     }
     if (k === "showLayers") return layers(ctx);
+    if (k === "sunModel") {
+      const s = ctx.session;
+      need(
+        ctx.result.job.groups.some((g) => g.mesh.length),
+        "日影需要带网格的实体，先在图层里选中相应内容。",
+      );
+      waitingForSun = {
+        geometry: s.geometry,
+        spots: [],
+        hidden: s.hidden.slice(),
+        file: s.file,
+        noVisible: s.noVisible,
+        origin: s.origin,
+        render: null,
+        failed: null,
+      };
+      location.hash = "space/shade";
+      return;
+    }
     if (k === "toPlate") {
       notBusy(ctx.result);
       const s = ctx.session,

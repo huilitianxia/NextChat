@@ -64,16 +64,29 @@ export function flow(text, cap) {
   const lines = [];
   let cur = "",
     len = 0;
-  for (const t of text) {
-    const w = countWidth(t);
-    if (len + w > cap || t === "\n") {
-      lines.push(cur);
-      len = 0;
-      cur = "";
-      if (t === "\n") continue;
+  function push() {
+    lines.push(cur.trimEnd());
+    len = 0;
+    cur = "";
+  }
+  // Keep decimals, units and clock times intact. Long pasted identifiers may wrap.
+  const tokens =
+    text.match(
+      /[-+]?\d+(?:[.:]\d+)*(?:e[+-]?\d+)?(?:[ \u00a0]?(?:m[m²³]?|cm²?|ft|in|°|%|Hz))?|[a-zA-Z0-9]+|./gsu,
+    ) || [];
+  for (const part of tokens) {
+    if (part === "\n") {
+      push();
+      continue;
     }
-    len += w;
-    cur += t;
+    const w = Array.from(part).reduce((a, ch) => a + countWidth(ch), 0);
+    if (cur && w <= cap && len + w > cap) push();
+    for (const t of part) {
+      if (cur && len + countWidth(t) > cap + 1e-8) push();
+      if (!cur && t === " ") continue;
+      len += countWidth(t);
+      cur += t;
+    }
   }
   if (cur) lines.push(cur);
   return lines;

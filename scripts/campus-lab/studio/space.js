@@ -3,6 +3,7 @@ import { chart, clay, tint } from "./charts.js";
 import { planRoom, roomView } from "./classroom.js";
 import { playRoom, stopRoom, clip, renderRoom, wav } from "./room-audio.js";
 import { downloadModel } from "./room-file.js";
+import { shade } from "./shade.js";
 import { projections } from "./views.js";
 import { board, useClassroom } from "./board.js";
 const areas = (p, plan) => {
@@ -297,4 +298,4 @@ const sound = {
   },
 };
 useClassroom(acoustics(sound.initial().p));
-export const space = [sound, projections, board];
+export const space = [sound, projections, shade, board];

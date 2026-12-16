@@ -2,8 +2,8 @@ import { $, button, choose, fmt, esc, need, neat, save, safeFilename } from "./b
 import { boardArt, boardPdf, media } from "./board-art.js";
 let shared = null,
   queued = null;
-export function useModelViews(images, text) {
-  queued = { kind: "model", images: images.slice(), text: { ...text, labels: [...text.labels] } };
+export function useModelViews(images, text, kind = "model") {
+  queued = { kind, images: images.slice(), text: { ...text, labels: [...text.labels] } };
 }
 function selectContent(s, kind) {
   if (s.active !== kind) {
@@ -132,6 +132,7 @@ export const board = {
         ["room", "课堂教室 · 跟着声学页更新"],
         ["mine", "自己的图片与文字"],
         ...(s.stash.model ? [["model", "从 3DM 生成的图"]] : []),
+        ...(s.stash.shade ? [["shade", "三时刻日影图"]] : []),
       ],
       "可随时切换，本页保留已选的图片。",
     ),
@@ -227,9 +228,9 @@ export const board = {
     if (queued) {
       const item = queued;
       queued = null;
-      if (item.kind === "model") {
-        s.stash.model = { images: item.images, text: item.text };
-        if (s.active === "model") Object.assign(s, s.stash.model);
+      if (["model", "shade"].includes(item.kind)) {
+        s.stash[item.kind] = { images: item.images, text: item.text };
+        if (s.active === item.kind) Object.assign(s, s.stash[item.kind]);
       }
       selectContent(s, item.kind);
     }
@@ -254,9 +255,12 @@ export const board = {
         ["放入图片", count, "/ 3"],
       ],
       warnings: errors,
-      insight: own
-        ? "主图先说明空间特点，两张小图交代平面和剖面。建议放大检查每一处图名。"
-        : "这三幅图来自教室参数。声学页调整后，再回到这里，图和数字会一起更新。",
+      insight:
+        s.active === "shade"
+          ? "三张图采用同一投影比例，按 09:00、12:00、15:00 排序。检查模型真北、基准面和被隐藏的图层。"
+          : own
+          ? "主图先说明空间特点，两张小图交代平面和剖面。建议放大检查每一处图名。"
+          : "这三幅图来自教室参数。声学页调整后，再回到这里，图和数字会一起更新。",
       steps: [
         ["确定阅读顺序", "先看 01，再看 02 和 03。", "把最能体现方案特点的图片设成主图。"],
         [

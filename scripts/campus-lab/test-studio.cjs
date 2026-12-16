@@ -9,6 +9,9 @@ const build = es.buildSync({
       "base",
       "read-axis",
       "bench",
+      "sun-raster",
+      "board-art",
+      "sun-math",
       "units",
       "../study/practice",
       "../engine/notes",
@@ -279,6 +282,95 @@ const find = (set, key) => set.find((v) => v.id === key);
   assert(!T.unitOf("mg/kg"));
   assert(!T.unitOf("m/s"));
 }
+{
+  const p = { lat: 30, lon: 120, hour: 12, day: "winter", north: 0 };
+  const winter = T.solar(p),
+    summer = T.solar({ ...p, day: "summer" });
+  assert(winter.active && winter.altitude > 36 && winter.altitude < 37);
+  assert(summer.altitude > 83 && summer.altitude < 84);
+  assert(T.solar(p, 9).dx < 0 && T.solar(p, 15).dx > 0);
+  const east = T.solar({ ...p, north: 90 }, 9);
+  near(east.dx, T.solar(p, 9).dy);
+  near(east.dy, -T.solar(p, 9).dx);
+  assert(!T.solar(p, 0).active);
+  const box = [
+    [0, 0, 0],
+    [2, 0, 0],
+    [2, 2, 0],
+    [0, 2, 0],
+    [0, 0, 10],
+    [2, 0, 10],
+    [2, 2, 10],
+    [0, 2, 10],
+  ];
+  const indices = [
+    [0, 1, 2, 3],
+    [4, 5, 6, 7],
+    [0, 1, 5, 4],
+    [1, 2, 6, 5],
+    [2, 3, 7, 6],
+    [3, 0, 4, 7],
+  ];
+  const cube = indices.flatMap(([a, b, c, d]) => [a, b, c, a, c, d].flatMap((i) => box[i]));
+  const range = T.drawingRange([{ mesh: cube, lines: [], points: [] }]);
+  const scene = {
+    meshes: [cube],
+    range,
+    z: 0,
+    frames: [
+      { active: true, dx: 1, dy: 0 },
+      { active: true, dx: 0, dy: 0 },
+      { active: false, dx: 0, dy: 0 },
+    ],
+  };
+  const [flat, high, night] = T.drawShadows(scene, 1000, 500);
+  const points = T.drawShadows(
+    {
+      ...scene,
+      spots: [
+        [6, 1],
+        [11, 3],
+      ],
+      times: scene.frames,
+    },
+    700,
+    420,
+  );
+  assert.deepEqual(points[0].series, [
+    [1, 0, -1],
+    [0, 0, -1],
+  ]);
+  const custom = T.drawShadows(
+    { ...scene, frames: [...scene.frames, { active: true, dx: -11, dy: 0 }], fixedFrames: 3 },
+    1000,
+    500,
+  );
+  assert.equal(custom[0].area, flat.area);
+  assert.equal(custom[0].scale, custom[2].scale);
+  assert(custom[3].scale < custom[0].scale);
+  near(flat.area, 24, 0.15);
+  near(flat.offset, 10);
+  near(high.area, 4, 0.06);
+  assert.equal(night.area, null);
+  const pair = T.drawShadows({ ...scene, meshes: [cube, cube] }, 1000, 500);
+  near(pair[0].area, flat.area);
+  const raised = T.drawShadows({ ...scene, z: 4 }, 1000, 500);
+  near(raised[0].area, 16, 0.14);
+  const all = T.drawShadows(
+    {
+      ...scene,
+      meshes: [cube.map((x) => x + 1e6)],
+      range: { ...range, hi: range.hi.map((x) => x + 1e6), center: range.center.map((x) => x + 1e6) },
+      z: 1e6,
+    },
+    1000,
+    500,
+  );
+  near(all[0].area, flat.area);
+}
+assert(T.flow("图面 133.9 m²", 6).some((v) => v.includes("133.9 m²")));
+assert(T.flow("图面 08:30", 5).some((v) => v.includes("08:30")));
+assert.equal(T.flow("A".repeat(180), 20).join(""), "A".repeat(180));
 const docs = new Set();
 for (const list of [
   T.addReview(T.chem),
