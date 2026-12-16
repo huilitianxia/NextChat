@@ -17,6 +17,8 @@ const build = es.buildSync({
       "../engine/notes",
       "../engine/practice",
       "deck",
+      "pocket-frame",
+      "pocket",
       "spectrum",
       "mol-format",
       "vcd",
@@ -567,6 +569,30 @@ assert.equal(cards[1][1], "时间");
 assert.equal(cards[0][1], "解释");
 assert.throws(() => T.pastedCards("没有答案"));
 assert.throws(() => T.pastedCards("重复：答案\n重复：不同答案"));
+{
+  const samples = [
+    ["举例 </script> 与 <img>", "&quot; αβ <>", "已记住"],
+    ["（　）表示什么？", "读数", "还要练"],
+  ];
+  const clean = T.makePocket("<&>练习", samples),
+    graded = T.makePocket("讲义", samples, true);
+  const markup = T.pocketPage(graded, { hash: "sample", code: "", css: "" });
+  assert(!markup.includes("<img>"));
+  assert.deepEqual(
+    clean.items.map((row) => row[2]),
+    [0, 0],
+  );
+  assert.deepEqual(T.pocketRows(markup).rows, samples);
+  assert.throws(() => T.pocketRows("<html>无有效卡组</html>"));
+  assert.throws(() => T.pocketRows(markup.replace(",-1]", ",7]")));
+  assert(!T.worksheet(clean, false).includes("读数"));
+  for (let i = 0; i < 20; i++) {
+    const picked = T.drawFive([0, 1, 2, 3, 4, 5], (j) => [1, 0, -1, 0, -1, 0][j]);
+    assert.equal(new Set(picked).size, 5);
+    assert(!picked.includes(0));
+    assert(picked.slice(0, 3).every((q) => [1, 3, 5].includes(q)));
+  }
+}
 assert(!T.tsvText([["=1+1", "ok"]]).startsWith("="));
 const signal = T.spectrum.initial();
 for (const window of ["rect", "hann"]) {

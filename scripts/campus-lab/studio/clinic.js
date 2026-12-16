@@ -322,6 +322,7 @@ const consult = {
   symbol: "clinic",
   settings: "选择练习",
   wordLabel: "下载本次问诊复盘 Word",
+  reviewDeck:items.map(([,name,q])=>["练习「"+name+"」时，试着说一句自己的话。","可以这样说　"+q,"问诊表达"]),
   intro: "选一位虚构患者，试着听出对方最关心的事。可以自己提问，也可以用旁边的示范问句。",
   initial: () => ({ cases: cases.map(episode), p: { caseId: "0", mode: "practice" } }),
   controls: (s) => [

@@ -1,0 +1,97 @@
+/* Rules are scoped to the temporary sheet when used in the main studio. */
+#studioWorksheet {
+  display: none;
+}
+@page {
+  size: A4 portrait;
+  margin: 16mm 17mm;
+}
+@media print {
+  body.printingCards,
+  html:has(body.printingCards) {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  body.printingCards > *:not(#studioWorksheet) {
+    display: none !important;
+  }
+  body.printingCards #studioWorksheet {
+    display: block !important;
+  }
+  .pocketSheet,
+  .pocketSheet * {
+    box-sizing: border-box;
+    line-height: 1.55;
+    letter-spacing: normal;
+  }
+  .pocketSheet {
+    font:
+      11pt/1.55 system-ui,
+      "Microsoft Yahei",
+      sans-serif;
+    color: #111;
+    overflow-wrap: anywhere;
+  }
+  .pocketSheet .pocketPart {
+    margin: 0;
+    padding: 0;
+    display: block;
+  }
+  .pocketSheet .pocketPart + .pocketPart {
+    break-before: page;
+    page-break-before: always;
+  }
+  .pocketSheet .pocketHead {
+    display: flex;
+    justify-content: space-between;
+    gap: 4mm;
+    border-bottom: 2pt solid #263e3d;
+    padding-bottom: 2mm;
+    font-size: 10pt;
+    color: #354743;
+  }
+  .pocketSheet .pocketPart h1 {
+    margin: 5mm 0 2mm;
+    font-size: 19pt;
+    color: #101918;
+    overflow-wrap: anywhere;
+  }
+  .pocketSheet .pocketPart > p {
+    margin: 0 0 4.5mm;
+    color: #424b4b;
+    font-size: 10pt;
+  }
+  .pocketSheet .pocketItem {
+    display: grid;
+    grid-template-columns: 12mm minmax(0, 1fr);
+    gap: 1mm;
+    padding: 3mm 0;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border-top: 0.65pt solid #c5cdca;
+  }
+  .pocketSheet .pocketItem p {
+    margin: 0;
+    color: #111;
+    font-size: 11pt;
+  }
+  .pocketSheet .pocketItem small {
+    display: block;
+    font-size: 10pt;
+    color: #4b5c57;
+    margin-bottom: 1mm;
+  }
+  .pocketSheet .pocketItem b {
+    font-size: 11pt;
+    color: #244840;
+  }
+  .pocketSheet .pocketLines {
+    height: 8mm;
+    margin-top: 1.5mm;
+    border-bottom: 0.5pt dashed #9da8a6;
+  }
+}

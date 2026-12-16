@@ -70,14 +70,24 @@ function bundle(file, define = {}) {
     write: false,
   }).outputFiles[0].text;
 }
+const pocketCode = bundle("pocket-app.js")
+  .replace(/<\/script/gi, "<\\/script")
+  .replaceAll("\r\n", "\n");
+const paperCss = load("pocket-print.css");
+const pocket = {
+  code: pocketCode,
+  css: es.transformSync(load("pocket.css") + "\n" + paperCss, { loader: "css", minify: true }).code,
+  hash: crypto.createHash("sha256").update(pocketCode).digest("base64"),
+};
 const code = bundle("main.js", {
+  __POCKET_ASSETS__: JSON.stringify(pocket),
   __LAB_NOTICES__: JSON.stringify(require("./notices.cjs")("studio")),
   __VENDOR_PATHS__: JSON.stringify(links),
   __DRAW_WORKER__: JSON.stringify(bundle("ortho-worker.js")),
   __ROOM_WORKER__: JSON.stringify(bundle("room-worker.js")),
 });
 const template = load("index.html")
-  .replace("/*style*/", () => load("styles.css"))
+  .replace("/*style*/", () => load("styles.css") + "\n" + paperCss)
   .replace("/*script*/", () => code.replace(/<\/script/gi, "<\\/script"));
 for (const web of [true, false]) {
   const csp =

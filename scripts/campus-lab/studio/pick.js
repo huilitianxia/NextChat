@@ -96,7 +96,7 @@ const clues = {
   curve: "AUC 峰值 Tmax Cmax 药动学 药代 时间 浓度 半衰期 梯形",
   release: "药分 累计 溶出度 补液 取样",
   effect: "Emax EC50 药效学 浓度比较 效价",
-  cards: "药效 药动 药代 记忆 默写 抽背 Anki 药理学",
+  cards: "药效 药动 药代 记忆 默写 抽背 Anki 药理学 试卷 打印 离线 自测 错题",
   present: "OSCE 病史 汇报 复述 归纳 病史采集",
   consult: "OSCE 问诊 见习 患者 标准化病人 病史采集",
   slide: "遮挡识图 图谱 组织 切片 标注 图片",
@@ -127,7 +127,9 @@ export function findTask(track, d) {
       d.section,
       d.intro,
       track.title,
-      ...(general ? ["自测 错题 复习 抽背 笔记 翻卡 记忆 Anki"] : [...jobs[d.id], clues[d.id] || ""]),
+      ...(general
+        ? ["自测 错题 复习 抽背 笔记 翻卡 记忆 Anki 打印 试卷 离线 课间五题"]
+        : [...jobs[d.id], clues[d.id] || ""]),
     ].join(" "),
   );
 }

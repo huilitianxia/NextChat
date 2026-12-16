@@ -238,7 +238,7 @@ export function lessonCards(job, modal) {
   modal(
     "practiceDeck",
     "用课件做复习卡",
-    `<p>按页提取原文，带上页码和自测标记。在工作室里可以翻卡、选答案、只练错题，也能保存 Excel。</p>
+    `<p>按页提取原文，带上页码和自测标记。在工作室里可以翻卡、选答案、只练错题，也能保存 Excel。想带走一组题，点工作室里的「带走或打印」。</p>
  <div class="majorPair"><label>放在哪个专业<select id="cardSubject">${choices(
    preference(job),
  )}</select></label>
@@ -304,7 +304,7 @@ export function lessonCards(job, modal) {
             "text/tab-separated-values;charset=utf-8",
           ),
       },
-      "下载的 TSV 在「我的笔记做卡 → 打开 Excel 或文本」中选择。",
+      "下载的 TSV 在「我的笔记做卡 → 打开表格、文本或自测页」中选择。",
     );
   }
   for (const id of ["cardSubject", "cardSource", "courseFirst", "courseLast", "coursePending"])

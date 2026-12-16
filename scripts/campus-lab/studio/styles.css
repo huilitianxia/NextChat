@@ -4012,3 +4012,43 @@ dialog.boardModal {
     font-size: 16px;
   }
 }
+.pocketSetup {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+}
+.pocketSetup > * {
+  min-width: 0;
+}
+#pocketExample {
+  margin: 10px 0 16px;
+  overflow-wrap: anywhere;
+}
+.pocketConsent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pocketConsent input {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--main);
+}
+.pocketPrint {
+  border-top: 1px solid var(--line);
+  margin-top: 22px;
+  padding-top: 16px;
+}
+@media (max-width: 650px) {
+  .pocketSetup {
+    grid-template-columns: 1fr;
+  }
+  .pocketPrint .actions button {
+    flex: 1 0 auto;
+  }
+}

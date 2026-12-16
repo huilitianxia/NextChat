@@ -1,5 +1,7 @@
 import { $, esc, button, choose, neat, need, save } from "./base.js";
 import { loadTable, textRows } from "./office.js";
+import { drawFive } from "./pocket-frame.js";
+import { choosePocket, downloadPocket, makePocket, pocketRows } from "./pocket.js";
 
 const label = (x) => (x === 1 ? "已记住" : x === -1 ? "还要练" : "未练习");
 const code = (x) => (x === "已记住" ? 1 : x === "还要练" ? -1 : 0);
@@ -76,7 +78,8 @@ const sampleNotes = [
 ].join("\n");
 export function collect(ctx, incoming = null) {
   const s = ctx.session;
-  let cards = incoming ? cardRows(incoming) : null,
+  let cardTitle = "",
+    cards = incoming ? cardRows(incoming) : null,
     text = "",
     file = !!incoming;
   function revise(index, selection, scroll) {
@@ -115,10 +118,10 @@ export function collect(ctx, incoming = null) {
    <label class="stack">粘贴自己的课程笔记<textarea id="cardInput" rows="6" maxlength="160000" placeholder="${esc(
      sampleNotes,
    )}">${esc(text)}</textarea></label>
-   <p class="hint">也可在课件研读里点「翻卡自测 → 做成工作室复习卡」，直接带到这里，或打开下载的 TSV 和旧复习包里的「自测卡.txt」。</p><p class="hint">仅保留问题、答案与本工具的自评列。请勿填写真实病历、个人身份、口令或无权使用的材料。</p>
+   <p class="hint">也可在课件研读里点「翻卡自测 → 做成工作室复习卡」，直接带到这里，或打开 TSV 和复习包里的「自测卡.txt」。也能打开本工具的离线自测页，读回卡片和自评。</p><p class="hint">仅保留问题、答案与本工具的自评列。请勿填写真实病历、个人身份、口令或无权使用的材料。</p>
    <div class="actions">${
      button("parseCards", "预览卡片", "primary", "book") +
-     button("fileCards", "打开 Excel 或文本", "outline", "up") +
+     button("fileCards", "打开表格、文本或自测页", "outline", "up") +
      button("sampleCards", "试用示范", "quiet", "sample")
    }</div>`;
     const preview = cards
@@ -198,14 +201,20 @@ export function collect(ctx, incoming = null) {
       if (k === "parseCards") {
         text = $("cardInput").value;
         cards = pastedCards(text);
+        cardTitle = "";
         open();
       }
       if (k === "fileCards") {
         text = $("cardInput").value;
-        ctx.chooseFile(".xlsx,.csv,.tsv,.txt", async (f) => {
+        ctx.chooseFile(".xlsx,.csv,.tsv,.txt,.html", async (f) => {
           need(f.size <= 8 * 1024 * 1024, "请仅保留卡片需要的列，文件不超过 8 MB。");
-          let result;
-          if (/\.txt$/i.test(f.name)) result = pastedCards(await f.text());
+          let result,
+            title = "";
+          if (/\.html$/i.test(f.name)) {
+            const restored = pocketRows(await f.text());
+            result = cardRows(restored.rows);
+            title = restored.title;
+          } else if (/\.txt$/i.test(f.name)) result = pastedCards(await f.text());
           else {
             const book = await loadTable(f),
               sheet = book.find((x) => x.name === "概念卡") || book[0];
@@ -213,6 +222,7 @@ export function collect(ctx, incoming = null) {
           }
           if (!ctx.current(s) || !ctx.dialogIs("makeCards")) return;
           file = true;
+          cardTitle = title;
           cards = result;
           open();
         });
@@ -222,6 +232,7 @@ export function collect(ctx, incoming = null) {
         need(selected.length, "请至少勾选一张卡片。");
         cards = selected;
         s.mine = cards;
+        s.cardTitle = cardTitle;
         const prev = Object.entries(s.grades).filter(([id]) => !id.startsWith("m"));
         s.grades = Object.fromEntries(prev);
         cards.forEach((v, i) => {
@@ -238,7 +249,8 @@ export function collect(ctx, incoming = null) {
   }
   open();
 }
-function begin(s, chosen = null) {
+function begin(s, chosen = null, drawn = false) {
+  s.drawn = drawn;
   s.review = chosen;
   s.show = false;
   s.i = 0;
@@ -336,12 +348,14 @@ export function revisionCards(defaults, spec = {}) {
       "粘贴示例「自变量：放在横轴的量」。每行只做一张，也可以粘贴「这张图的横轴是【时间】」做填空题。",
       "老师给了 PDF？打开课件研读，点「翻卡自测 → 做成工作室复习卡」，选好页码和专业。再核对题目、取消不需要的题，就能开始。",
       "Excel 第一列放题目，第二列放答案。若上传本页导出的 Excel，将优先读取「概念卡」这张工作表。表里原有的自评标记也会恢复。",
+      "点「带走或打印」做成单独的离线自测页，能抽五张或打印成试卷。网页内点「保存进度」，下次打开新文件即可继续。自测页也能在「我的笔记做卡」中读回题目和自评。",
       "答过的题会在本页记录。导出 Word 查看复习记录，或导出制表符文本导入支持两列题卡的软件。刷新前请先保存。",
     ],
     panel() {
       return (
         '<div class="actions cardActions">' +
         button("makeCards", "我的笔记做卡", "outline full", "plus") +
+        button("pocket", "带走或打印", "outline full", "down") +
         "</div>"
       );
     },
@@ -404,19 +418,22 @@ export function revisionCards(defaults, spec = {}) {
         ? button("miss", "还要练", "outline", "undo") + button("yes", "记住了", "primary", "check")
         : button("flip", "翻开答案", "primary", "book");
       return {
-        title: s.review ? "回顾卡片" : options ? "三选一配对" : "主动回忆",
+        title: s.drawn ? "课间五题" : s.review ? "回顾卡片" : options ? "三选一配对" : "主动回忆",
         hint: done ? "已完成" : "第 " + (s.i + 1) + " / " + active.length + " 张",
         viz: face,
         actions,
+        selection: s.drawn && s.review ? s.review.map((i) => list.indexOf(i)) : null,
         metrics: [
           ["已记住", ok, "张"],
           ["还要练", missed, "张"],
           ["没做过", list.length - ok - missed, "张"],
         ],
         tail:
+          (list.length > 5 ? button("fiveCards", "课间抽五张", "outline full", "swap") : "") +
           button("wrong", "只练没记住的", "outline full", "undo", !missed ? "disabled" : "") +
           button("allCards", "本组从头开始", "linkLike"),
-        insight: "按现在的分组统计最近一次作答。离开前保存 Excel，可带走本组题目、答案和自评。",
+        insight:
+          "统计本组最近一次自评。点「带走或打印」，可下载独立的自测网页，也能把题目和答案分开打印。",
         warnings: s.p.way === "pick" && !options && !done ? ["本组不同答案不足三个，暂用翻卡。"] : [],
         tables: [
           {
@@ -435,13 +452,25 @@ export function revisionCards(defaults, spec = {}) {
         () => save(title + ".tsv", tsvText(set), "text/tab-separated-values;charset=utf-8"),
       ];
       const missed = a.filter((v) => v[2] === "还要练");
-      return [entry("全部复习卡", a), ...(missed.length ? [entry("只收还要练的题", missed)] : [])];
+      return [
+        entry("全部复习卡", a),
+        ...(missed.length ? [entry("只收还要练的题", missed)] : []),
+        [
+          "离线自测页 · HTML",
+          "带走本组全部题目和答案，无需联网，默认不带自评。要选范围或打印，请点「带走或打印」。",
+          (ctx) =>
+            downloadPocket(
+              makePocket((s.p.set === "mine" && s.cardTitle) || ctx.track.title + "复习卡", a),
+            ),
+        ],
+      ];
     },
     action(k, b, ctx) {
       const s = ctx.session,
         list = rows(s),
         id = (s.review || list)[s.i];
       if (k === "makeCards") return collect(ctx);
+      if (k === "pocket") return choosePocket(ctx);
       if (k === "flip" && id != null) s.show = !s.show;
       else if (k === "chooseCard" && s.picked == null && id != null) {
         s.picked = +b.dataset.i;
@@ -451,10 +480,18 @@ export function revisionCards(defaults, spec = {}) {
         s.i++;
         s.show = false;
         s.picked = null;
+      } else if (k === "fiveCards") {
+        begin(
+          s,
+          drawFive(list, (i) => s.grades[itemKey(s, i)]),
+          true,
+        );
+        ctx.notice("优先抽取没练过的题，其次是要重练的题。");
       } else if (k === "wrong" || k === "allCards") {
         begin(s, k === "wrong" ? list.filter((i) => s.grades[itemKey(s, i)] === -1) : null);
       } else return;
       ctx.update();
+      if (["wrong", "allCards", "fiveCards"].includes(k)) ctx.focusTo("figure");
     },
   };
 }
@@ -462,5 +499,6 @@ export function addReview(lessons) {
   const deck = lessons
     .filter((d) => d.quiz)
     .map((d) => [d.quiz[0], d.quiz[1][d.quiz[2]] + "。" + d.quiz[3], d.section]);
+  for (const step of lessons) if (step.reviewDeck) deck.push(...step.reviewDeck);
   return deck.length ? [...lessons, revisionCards(deck)] : lessons;
 }
