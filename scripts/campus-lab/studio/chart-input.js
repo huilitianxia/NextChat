@@ -4,7 +4,7 @@ import { loadImage } from "./scan.js";
 import { calibrate, estimateNote } from "./read-axis.js";
 import { tickNames, chartPractice, pointSurface } from "./point-surface.js";
 
-export function readChart(ctx, fields, back, apply) {
+export function readChart(ctx, fields, back, apply, incoming = null) {
   const { session, def, modal, notice } = ctx;
   let picture = null,
     demo = null,
@@ -19,6 +19,7 @@ export function readChart(ctx, fields, back, apply) {
     sig = "",
     ticket = 0,
     reference = "",
+    classExample = false,
     order = def.id !== "plot";
   const hint = () => fields.map(esc).join("　·　");
   const here = () => ctx.current(session) && ctx.dialogIs("readChart");
@@ -26,9 +27,10 @@ export function readChart(ctx, fields, back, apply) {
     surface?.dispose();
     surface = null;
   }
-  function setup(im, example = null) {
+  function setup(im, example = null, sheet = null) {
     ticket++;
-    reference = "";
+    reference = sheet ? "课件第 " + sheet.page + " 页" : "";
+    classExample = !!sheet?.example;
     picture = im;
     demo = example;
     ticks = [null, null, null, null];
@@ -40,11 +42,11 @@ export function readChart(ctx, fields, back, apply) {
     toValue = null;
     mark(true);
   }
-  async function select(f) {
+  async function select(f, sheet = null) {
     const request = ++ticket;
     try {
       const im = await loadImage(f);
-      if (here() && ticket === request) setup(im);
+      if (here() && ticket === request) setup(im, null, sheet);
     } catch (e) {
       if (here() && ticket === request) notice(e.message, true);
     }
@@ -386,11 +388,12 @@ export function readChart(ctx, fields, back, apply) {
         const detail = [demo ? "课内练习图" : neat(reference, 70), ...scales]
           .filter(Boolean)
           .join("　·　");
-        apply(rows, demo ? "estimatedDemo" : "estimated", detail);
+        apply(rows, demo || classExample ? "estimatedDemo" : "estimated", detail);
       }
     } catch (e) {
       notice(e.message, true);
     }
   }
   start();
+  if (incoming) select(incoming.file, incoming);
 }

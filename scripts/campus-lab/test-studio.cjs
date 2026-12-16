@@ -8,6 +8,9 @@ const build = es.buildSync({
     contents: [
       "base",
       "read-axis",
+      "../study/practice",
+      "../engine/notes",
+      "../engine/practice",
       "deck",
       "spectrum",
       "mol-format",
@@ -125,6 +128,43 @@ const find = (set, key) => set.find((v) => v.id === key);
     near(x, 70.7);
     near(y, 10 ** 2.25);
   }
+}
+{
+  const pages = [
+    {
+      n: 1,
+      text: "第 1 章 记录与单位\n0 0\n2 40\n记录读数时需要同时保留物理量的单位。",
+      lead: "0 0",
+      method: "text",
+      grade: -1,
+    },
+    {
+      n: 2,
+      text: "第 2 章 时间序列\n时间 (h)\n浓度 (mg/L)\n时间序列需要按时间先后排列，才能看清先后的变化。",
+      lead: "第 2 章 时间序列",
+      method: "text",
+    },
+    { n: 3, text: "0 0\n1 23\n4 12", method: "ocr", score: 55 },
+    { n: 4, text: "", method: "blank" },
+  ];
+  const book = T.outline(pages);
+  assert.equal(book.entries[0].title, "记录与单位");
+  assert.equal(book.entries[1].title, "时间序列");
+  assert.equal(book.entries[2].title, "请核对原页");
+  const cards = T.courseCards(book.entries).map((q) => q.row);
+  assert.equal(cards.length, 2);
+  assert.equal(cards[0][2], "还要练");
+  const imported = T.pastedCards(T.cardFile(cards));
+  assert.equal(imported[0][3], -1);
+  assert.equal(imported[1][1], cards[1][1]);
+  const old = T.pastedCards(
+    "第 1 页　关于第一节？\n这是参考原文\n\n第 2 页　问题二\n本页可用正文较少，建议对照原页。",
+  );
+  assert.equal(old.length, 1);
+  assert.equal(old[0][1], "这是参考原文");
+  assert(T.eligible("table", "power/scope") && !T.eligible("graph", "power/scope"));
+  for (const key of Object.keys(T.majors)) assert(T.eligible("cards", key + "/cards"));
+  assert(!T.eligible("table", "__proto__"));
 }
 const docs = new Set();
 for (const list of [

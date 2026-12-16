@@ -46,7 +46,9 @@ function suppress(lines){
    }
  };
 }
-const titleOkay=s=>s&&lineOk(s)&&!chapter(s)&&s.length<=84&&!/^(?:思考|练习)[题\s：:]/.test(s)&&!/[。、；]$/.test(s);
+// Numbers from an OCR table and an axis unit are not chapter headings.
+const axisLabel=/^.{1,16}[（(]\s*(?:ms|s|min|h|d|hr|°c|k|m[lL]?|mm|nm|mV|V|[mk]?Hz|[km]?Pa|[μu]?g|mg|kg|%|(?:[μum]?g|m?mol)\s*\/\s*[ml]?L)\s*[）)]$/i;
+const titleOkay=s=>s&&lineOk(s)&&/\p{L}/u.test(s)&&!axisLabel.test(s)&&!chapter(s)&&s.length<=84&&!/^(?:思考|练习)[题\s：:]/.test(s)&&!/[。、；]$/.test(s);
 const rank=(s,i,title)=>{
  const len=s.replace(/\s/g,'').length;
  let q=5/(1+i*.46);
@@ -90,7 +92,10 @@ export function outline(pages,bookmarks={}){
    const ll=raw.filter((line,j)=>!chapter(line)&&!(j<2||j>=raw.length-2?remove.repeated(line):false));
    const lead=p.lead||'';
    let title=p.custom||((titleOkay(lead)&&(!remove.repeated(lead)||[...ll].includes(lead)))?lead:ll.slice(0,3).find(titleOkay))||label;
-   if(!title)title=ll[0]?slice(ll[0],32):p.method==='error'?'本页未读出':p.method==='blank'?'空页或图页':'请核对原页';
+   if(!title){
+     const readable=ll.find(t=>/\p{L}/u.test(t)&&!axisLabel.test(t));
+     title=readable?slice(readable,32):p.method==='error'?'本页未读出':p.method==='blank'?'空页或图页':'请核对原页';
+   }
    title=slice(title,64);
    const body=ll.filter(x=>norm(x)!==norm(title)&&x.length>1);
    let parts=[];

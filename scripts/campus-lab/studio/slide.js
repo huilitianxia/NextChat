@@ -96,6 +96,39 @@ function checkCard(s, i) {
   s.shown = false;
   s.mode = "quiz";
 }
+export async function openAtlasFile(ctx, file, fromCourse) {
+  const s = ctx.session;
+  need(
+    file.size > 0 && file.size < 8388609 && ["image/png", "image/jpeg"].includes(file.type),
+    "请选择 8 MB 内的 JPG 或 PNG 图片。",
+  );
+  const url = URL.createObjectURL(file),
+    img = new Image();
+  try {
+    img.src = url;
+    await img.decode();
+    if (!ctx.current(s) || !ctx.dialogIs(fromCourse ? "courseImage" : "pickPic")) {
+      URL.revokeObjectURL(url);
+      return;
+    }
+    need(
+      img.naturalWidth * img.naturalHeight < 26000000 &&
+        Math.min(img.naturalWidth, img.naturalHeight) > 40,
+      "图片太小或过大，请截取要看的区域。",
+    );
+    if (s.pic) URL.revokeObjectURL(s.pic.url);
+    clear(s);
+    s.pic = { url, w: img.naturalWidth, h: img.naturalHeight };
+    s.scroll = [0, 0];
+    s.origin = "imported";
+    ctx.close();
+    ctx.update(true);
+    ctx.focusTo("lens");
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    throw e;
+  }
+}
 export const atlas = {
   id: "slide",
   title: "看图认结构",
@@ -341,38 +374,7 @@ export const atlas = {
       );
       ctx.setHandler((a) => {
         if (a !== "confirmPic") return;
-        ctx.chooseFile("image/jpeg,image/png", async (file) => {
-          need(
-            file.size > 0 && file.size < 8388609 && ["image/png", "image/jpeg"].includes(file.type),
-            "请选择 8 MB 内的 JPG 或 PNG 图片。",
-          );
-          const url = URL.createObjectURL(file),
-            img = new Image();
-          try {
-            img.src = url;
-            await img.decode();
-            if (!ctx.current(s) || !ctx.dialogIs("pickPic")) {
-              URL.revokeObjectURL(url);
-              return;
-            }
-            need(
-              img.naturalWidth * img.naturalHeight < 26000000 &&
-                Math.min(img.naturalWidth, img.naturalHeight) > 40,
-              "图片太小或过大，请截取要看的区域。",
-            );
-            if (s.pic) URL.revokeObjectURL(s.pic.url);
-            clear(s);
-            s.pic = { url, w: img.naturalWidth, h: img.naturalHeight };
-            s.scroll = [0, 0];
-            s.origin = "imported";
-            ctx.close();
-            ctx.update(true);
-            ctx.focusTo("lens");
-          } catch (e) {
-            URL.revokeObjectURL(url);
-            throw e;
-          }
-        });
+        ctx.chooseFile("image/jpeg,image/png", (file) => openAtlasFile(ctx, file, false));
       });
       return;
     }

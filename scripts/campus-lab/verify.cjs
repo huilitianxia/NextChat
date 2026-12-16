@@ -40,6 +40,10 @@ for (const [, name] of home.matchAll(/href="\.\/(examples\/[a-z0-9-]+\.3dm)"/g))
   assert.equal(asset(name).toString("ascii", 0, 23), "3D Geometry File Format");
 }
 const studio = asset("studio/index.html").toString();
+for (const item of ["做成工作室复习卡", "拿这页练习", "campus.practice.v1."]) {
+  assert(asset("study/index.html").toString().includes(item), item);
+}
+for (const item of ["图上取数", "校订第", "campus.practice.v1."]) assert(studio.includes(item), item);
 for (const route of [
   "chem/rate",
   "pharm/curve",

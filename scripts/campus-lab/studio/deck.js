@@ -1,4 +1,4 @@
-import { $, esc, button, choose, neat, need, save, tableHTML } from "./base.js";
+import { $, esc, button, choose, neat, need, save } from "./base.js";
 import { loadTable, textRows } from "./office.js";
 
 const label = (x) => (x === 1 ? "已记住" : x === -1 ? "还要练" : "未练习");
@@ -34,6 +34,18 @@ export function cardRows(source) {
 export function pastedCards(raw) {
   need(String(raw).trim(), "请先粘贴笔记。点「试用示范」可看填写方法。");
   need(raw.length <= 160000, "内容太长，请分章节制作。");
+  const input = raw
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n?/g, "\n")
+    .trim();
+  if (/^第\s*\d+\s*页　/.test(input) && !input.includes("\t") && input.includes("\n")) {
+    const rows = input.split(/\n\s*\n(?=第\s*\d+\s*页　)/).map((part) => {
+      const [q, ...a] = part.split("\n");
+      return [q, a.join(" ")];
+    });
+    need(rows.length <= 300, "这组超过 300 张。请在课件研读的「做成工作室复习卡」里按页码分组。");
+    return cardRows(rows.filter((r) => !r[1].includes("本页可用正文较少")));
+  }
   if (raw.includes("\t")) return cardRows(textRows(raw));
   const lines = raw
     .split(/\r?\n/)
@@ -62,31 +74,79 @@ const sampleNotes = [
   "残差：观测值减去拟合值。",
   "有序数据中居中的位置用【中位数】描述。",
 ].join("\n");
-function collect(ctx) {
+export function collect(ctx, incoming = null) {
   const s = ctx.session;
-  let cards = null,
+  let cards = incoming ? cardRows(incoming) : null,
     text = "",
-    file = false;
-  function open() {
+    file = !!incoming;
+  function revise(index, selection, scroll) {
+    const [question, answer] = cards[index];
+    ctx.modal(
+      "cardCorrection",
+      "校订第 " + (index + 1) + " 张",
+      `<p>对照课件改正错字，可以把课件页码留在题目前。修改后这张卡会回到未练习。</p>
+    <label class="stack">题目<textarea id="revisedQuestion" rows="3" maxlength="210">${esc(
+      question,
+    )}</textarea></label>
+    <label class="stack">参考要点<textarea id="revisedAnswer" rows="5" maxlength="400">${esc(
+      answer,
+    )}</textarea></label>
+    <div class="dlgFoot">${
+      button("ignoreRevision", "保留原文", "quiet", "back") +
+      button("saveRevision", "保存校订", "primary", "check")
+    }</div>`,
+    );
+    ctx.setHandler((k) => {
+      if (k === "ignoreRevision") return open(selection, scroll);
+      if (k !== "saveRevision") return;
+      const q = clean($("revisedQuestion").value),
+        a = clean($("revisedAnswer").value);
+      need(q && a, "题目和参考要点都不能空着。");
+      need(
+        !cards.some(([v], i) => i !== index && q === v),
+        "题目重复了。请加上页码或更具体的关键词。",
+      );
+      if (q !== question || a !== answer) cards[index] = [q, a, "我的卡片", 0];
+      open(selection, scroll);
+    });
+  }
+  function open(selection, scroll = 0) {
     const form = `<p>一行一张。用冒号分开词条和解释，也可以在一句话里把要背的词放进【】。还可以复制 Excel 的问题和答案两列。</p>
    <label class="stack">粘贴自己的课程笔记<textarea id="cardInput" rows="6" maxlength="160000" placeholder="${esc(
      sampleNotes,
    )}">${esc(text)}</textarea></label>
-   <p class="hint">仅保留问题、答案与本工具的自评列。请勿填写真实病历、个人身份、口令或无权使用的材料。</p>
+   <p class="hint">也可在课件研读里点「翻卡自测 → 做成工作室复习卡」，直接带到这里，或打开下载的 TSV 和旧复习包里的「自测卡.txt」。</p><p class="hint">仅保留问题、答案与本工具的自评列。请勿填写真实病历、个人身份、口令或无权使用的材料。</p>
    <div class="actions">${
      button("parseCards", "预览卡片", "primary", "book") +
      button("fileCards", "打开 Excel 或文本", "outline", "up") +
      button("sampleCards", "试用示范", "quiet", "sample")
    }</div>`;
     const preview = cards
-      ? `<div class="notice">将导入 ${cards.length} 张。请先核对正面和背面是否放对了。${
+      ? `<div class="notice">共 ${cards.length} 张。去掉不想练的勾选，点「校订」能改错字。${
           cards.some((v) => v[3]) ? "会一并恢复表里的自评标记。" : ""
         }</div>
-     ${tableHTML(
-       ["题目", "参考要点", "自评"],
-       cards.map(([q, a, t, state]) => [q, a, label(state)]),
-       300,
-     )}
+     <label class="remember"><input type="checkbox" id="keepEveryCard" checked>全选　<span id="selectedCardCount">已选 ${
+       cards.length
+     } 张</span></label>
+     <div class="scrollTable chooseCardRows"><table>
+     <thead><tr><th>选</th><th>题目</th><th>参考要点</th><th>自评</th></tr></thead>
+     <tbody>${cards
+       .map(
+         ([q, a, t, state], i) =>
+           `<tr><td><input type="checkbox" data-keep="${i}" aria-label="保留第 ${
+             i + 1
+           } 张" checked></td><td>${esc(q)}</td><td>${esc(a)}</td><td>${esc(
+             label(state),
+           )}<br>${button(
+             "reviseCard",
+             "校订",
+             "linkLike",
+             "",
+             `data-i="${i}" aria-label="校订第 ${i + 1} 张"`,
+           )}</td></tr>`,
+       )
+       .join("")}</tbody>
+     </table></div>
      <p class="hint">随时可以切回内置练习。离开页面前，导出 Excel 可保留这组卡和自评。</p>
      ${
        s.mine.length
@@ -99,7 +159,33 @@ function collect(ctx) {
      }</div>`
       : form;
     ctx.modal("makeCards", cards ? "核对卡片" : "用自己的笔记做卡片", preview, "roomy");
-    ctx.setHandler(async (k) => {
+    const boxes = Array.from($("dialog").querySelectorAll("input[data-keep]"));
+    if (cards) {
+      const all = $("keepEveryCard");
+      const mark = () => {
+        const selected = boxes.filter((t) => t.checked).length;
+        $("selectedCardCount").textContent = "已选 " + selected + " 张";
+        all.indeterminate = selected > 0 && selected < boxes.length;
+        all.checked = selected === boxes.length;
+      };
+      all.onchange = () => {
+        boxes.forEach((t) => (t.checked = all.checked));
+        mark();
+      };
+      boxes.forEach((t, i) => {
+        t.onchange = mark;
+        if (selection) t.checked = selection[i];
+      });
+      mark();
+      document.querySelector(".chooseCardRows").scrollTop = scroll;
+    }
+    ctx.setHandler(async (k, el) => {
+      if (k === "reviseCard")
+        return revise(
+          Number(el.dataset.i),
+          boxes.map((x) => x.checked),
+          document.querySelector(".chooseCardRows").scrollTop,
+        );
       if (k === "editCardSource") {
         cards = null;
         file = false;
@@ -132,6 +218,9 @@ function collect(ctx) {
         });
       }
       if (k === "takeCards" && cards) {
+        const selected = cards.filter((_, i) => boxes[i]?.checked);
+        need(selected.length, "请至少勾选一张卡片。");
+        cards = selected;
         s.mine = cards;
         const prev = Object.entries(s.grades).filter(([id]) => !id.startsWith("m"));
         s.grades = Object.fromEntries(prev);
@@ -245,6 +334,7 @@ export function revisionCards(defaults, spec = {}) {
       "用于课堂知识自测。配对题按原卡片的对应关系判断，请回看课本核对。不要填入真实个人信息或患者资料。",
     tutorial: [
       "粘贴示例「自变量：放在横轴的量」。每行只做一张，也可以粘贴「这张图的横轴是【时间】」做填空题。",
+      "老师给了 PDF？打开课件研读，点「翻卡自测 → 做成工作室复习卡」，选好页码和专业。再核对题目、取消不需要的题，就能开始。",
       "Excel 第一列放题目，第二列放答案。若上传本页导出的 Excel，将优先读取「概念卡」这张工作表。表里原有的自评标记也会恢复。",
       "答过的题会在本页记录。导出 Word 查看复习记录，或导出制表符文本导入支持两列题卡的软件。刷新前请先保存。",
     ],

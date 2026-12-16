@@ -7,6 +7,7 @@ import {guideWord,packets,studyTypes,rawText,markdown,word,wordType,zipped} from
 import {memoKey,encodeMemo,validateMemo,saveMemo,readMemo,eraseMemo,clearAll} from '../engine/cache.js';
 import {receiveFromChat} from './receive.js';
 import {paint,icon} from './icons.js';
+import {endPreparation,lessonCards,lessonPicture} from './practice.js';
 paint();
 let live=null,run=0,busy=false,dialogMode='',timer=null,sourceTick=0,zoomTick=0,lastControl=null,deck=[],card=0,reveal=false,focus='',plan=0,pickBatch=0,rememberedRead=null;
 const text=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v};
@@ -27,6 +28,7 @@ const flash=(v,fail=false)=>{
 };
 const loading=(msg='')=>{busy=!!msg;$('mask').hidden=!busy;if(busy)text('loading',msg)};
 function close(){
+ endPreparation();
  if(!$('dialog').open)return;
  if(dialogMode==='replace')rememberedRead=null;
  if($('large'))release($('large'));
@@ -34,6 +36,7 @@ function close(){
  if(lastControl?.isConnected)lastControl.focus({preventScroll:true});lastControl=null;
 }
 function modal(mode,name,body,wide=false){
+ endPreparation();
  const d=$('dialog');if(!d.open)lastControl=document.activeElement;
  if($('large'))release($('large'));
  dialogMode=mode;d.className=wide?'enlarge':'';
@@ -53,6 +56,7 @@ function help(){
  <h3>打开一次，按页读完</h3><p>选 PDF，或用 52 页自编样例先试试。每页先检查文字层，只有文字缺失、乱码或带大图且正文很少时才在本机识别图片。没有调用付费模型。</p>
  <h3>核对原件</h3><p>点提纲中的要点会定位到原页。用「待核对」优先检查读失败的页、公式和图表。扫描件的识别不等于逐字准确。可以旋转后重识别，也可以直接校订文字。</p>
  <h3>复习或导出</h3><p>点「考前速览」可先按章节选读，优先回顾自己标过的重点和自测没记住的内容。每页的短句来自原文摘录。目录优先用 PDF 书签，其次找章标题，找不到就按连续页分组。自测先回忆再看原文。需要更深入的归纳时，下载带完整文字的任务文件，或按批次交给自己的 GPT。</p>
+ <h3>拿一页或一章去练习</h3><p>在「原页」下方点「拿这页练习」，框出曲线图、数字表或教学插图。点「翻卡自测 → 做成工作室复习卡」，可以按页码筛选课件摘录。网页版在同一个浏览器打开新页面，离线可保存选图或卡片文件再打开。</p>
  <h3>关掉页面前</h3><p>手机切到后台可能暂停。在本机保存进度或导出进度文件，下次重新选择同一个 PDF。建议始终保留原文件。</p><div class="btns">${hot('privacy','本机记录')+hot('close','知道了','primary')}</div>`);
 }
 function privacy(){
@@ -367,6 +371,7 @@ function review(){
  ${row('allCards','cards','全部可读页',b.read+' 张，按页码顺序回顾')}
  ${row('starCards','star','我的重点',stars.length+' 张已标记',!stars.length)}
  ${row('wrongCards','rotate','再学一遍',b.entries.filter(e=>e.usable&&e.p.grade===-1).length+' 张需要回顾',!b.entries.some(e=>e.usable&&e.p.grade===-1))}
+ ${row('studioDeck','layers','做成工作室复习卡','按页码筛选，带到你的专业练习，也可下载卡片文件。')}
  <div class="btns">${hot('close','返回')}</div>`);
 }
 function beginCards(kind){
@@ -413,6 +418,7 @@ function download(){
  modal('export','导出复习材料',`${warnings(b)}
  ${row('miniWord','layers','考前速览 · Word','按章选读，附原文练习、计算线索和图表索引。')}
  ${row('word','doc','逐页提纲 · Word','按章排列重点、练习和原页编号，重要内容可以手工补充。')}
+ ${row('studioDeck','cards','做成工作室复习卡','每页一张，带走页码、原文摘录和自测标记。')}
  ${row('markdown','edit','提纲 · Markdown','适合导入笔记软件或继续排版。')}
  ${row('txt','layers','逐页全文 · TXT','保留当前原文和页码，标出没有读出的部分。')}
  ${row('prompt','send','交给自己的 GPT','选择提纲、公式或模拟问答，生成一份带任务说明的材料。')}
@@ -564,6 +570,8 @@ async function action(k,b){
   case 'guidePage':
     j.search=$('query').value='';j.filter='all';j.part=0;$('find').hidden=true;close();refresh(false);await jump(n,true,false,true);break;
   case 'quiz':if(j.book.read)review();break;
+  case 'studioDeck':lessonCards(j,modal);break;
+  case 'pagePractice':lessonPicture(j,modal);break;
   case 'allCards':case 'starCards':case 'wrongCards':beginCards(k);break;
   case 'answer':reveal=true;renderCard();break;
   case 'miss':case 'ok':j.pages[deck[card]-1].grade=k==='ok'?1:-1;card++;reveal=false;store(j,true);renderCard();break;

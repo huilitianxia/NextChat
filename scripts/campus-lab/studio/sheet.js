@@ -34,7 +34,7 @@ function exampleSheet(def, session) {
 export async function saveTemplate(d, s) {
   save(d.title + "-填写模板.xlsx", await xlsx(exampleSheet(d, s)), dataType);
 }
-export function editGrid(ctx) {
+export function editGrid(ctx, incoming = null) {
   const { def: d, session: s, modal, close, update, chooseFile, notice } = ctx;
   const fields = d.columns(s.p);
   const unitLabel = (text) => {
@@ -257,7 +257,14 @@ export function editGrid(ctx) {
     );
   }
   function photo(start) {
-    readPhoto(ctx, fields, layout, (data) => commitImage(data), start);
+    readPhoto(
+      ctx,
+      fields,
+      layout,
+      (data) =>
+        commitImage(data, incoming?.example && start === incoming?.file ? "adjusted" : "photo"),
+      start,
+    );
   }
   function layout() {
     let body =
@@ -504,5 +511,8 @@ export function editGrid(ctx) {
     layout();
     $("sampleRows")?.scrollIntoView({ block: "nearest" });
   }
+  if (incoming?.kind === "graph" && canTrace(d))
+    return readChart(ctx, fields, layout, commitImage, incoming);
+  if (incoming?.kind === "table") return photo(incoming.file);
   layout();
 }

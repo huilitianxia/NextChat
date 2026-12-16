@@ -59,7 +59,9 @@ export function pickTool({ def, track, modal }) {
         : "选一件现在想做的事，打开就有可用的示例。"
     }</p>
  <div class="pickList">${options}
- <a class="pickTool" href="../study/index.html" target="_blank" rel="noopener"><div><b>我只有一份课件或扫描 PDF</b><p>先用研读页按章查找、对照原页，整理复习材料。</p></div><small>课件研读</small>${icon(
+ <a class="pickTool" href="../study/index.html#${
+   track.id
+ }" target="_blank" rel="noopener"><div><b>我只有一份课件或扫描 PDF</b><p>先用研读页按章查找、对照原页，整理复习材料。</p></div><small>课件研读</small>${icon(
    "right",
  )}</a>
  ${

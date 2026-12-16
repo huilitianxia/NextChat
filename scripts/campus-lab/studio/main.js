@@ -17,7 +17,9 @@ import {
 import { xlsx, docx, wordType, dataType, csv, zipFiles, raster } from "./office.js";
 import { editGrid, saveTemplate } from "./sheet.js";
 import { estimateNote, estimated } from "./read-axis.js";
-import { addReview } from "./deck.js";
+import { addReview, collect } from "./deck.js";
+import { collectFromCourse } from "../engine/practice.js";
+import { openAtlasFile } from "./slide.js";
 import { chem } from "./chem.js";
 import { pharm } from "./pharm.js";
 import { power } from "./power.js";
@@ -335,7 +337,9 @@ function allTracks() {
    <div class="actions replayBtn">${
      button("openBook", "打开上次保存的 Excel", "outline", "book") +
      (/^https?:$/.test(location.protocol) ? button("copyTopic", "复制本题链接", "quiet", "copy") : "")
-   }</div><p id="noneFound" hidden class="notice amber">暂时没有匹配的题目。试试缩短关键词，或点「全部」。</p>${plans}<div class="links"><a href="../study/index.html" target="_blank" rel="noopener">整份课件研读 ↗</a><a href="../model/index.html" target="_blank" rel="noopener">犀牛模型台 ↗</a></div>`,
+   }</div><p id="noneFound" hidden class="notice amber">暂时没有匹配的题目。试试缩短关键词，或点「全部」。</p>${plans}<div class="links"><a href="../study/index.html#${
+     track.id
+   }" target="_blank" rel="noopener">整份课件研读 ↗</a><a href="../model/index.html" target="_blank" rel="noopener">犀牛模型台 ↗</a></div>`,
     "roomy",
   );
   listenToSearch(dialog);
@@ -369,7 +373,7 @@ function renderRail() {
        icon("logo") +
        "犀牛模型台 ↗</a>"
      : ""
- }<a class="asideLink" href="../study/index.html" rel="noopener" target="_blank">${icon(
+ }<a class="asideLink" href="../study/index.html#${track.id}" rel="noopener" target="_blank">${icon(
    "book",
  )}整份课件研读 ↗</a>
  ${button("subjects", "切换专业", "asideLink", "swap")}
@@ -969,7 +973,7 @@ function view() {
     unit.list.find((x) => x.id === b) ||
     unit.list.find((x) => x.id === visited.get(unit.id)) ||
     unit.list[0];
-  if (def === mode) {
+  if (def === mode && track === unit) {
     if (dialog.open) close();
     return;
   }
@@ -1175,3 +1179,28 @@ watchLayout(self);
 view();
 $("startup").remove();
 if (chooseAtStart) allTracks();
+else
+  collectFromCourse(
+    track.id + "/" + def.id,
+    (payload) => {
+      const ctx = self();
+      if (dialog.open) throw Error("busy");
+      if (payload.kind === "cards") return collect(ctx, payload.cards);
+      if (payload.kind === "slide") {
+        modal(
+          "courseImage",
+          "练习第 " + payload.page + " 页的教学图",
+          `<p>只带入了课件里的选区。请使用已去掉个人信息的教学图片，切勿使用真实病历。</p><div class="dlgFoot">${
+            button("close", "取消", "quiet") +
+            button("useLessonImage", "打开这张图", "primary", "photo")
+          }</div>`,
+        );
+        ctx.setHandler((k) => {
+          if (k === "useLessonImage") return openAtlasFile(ctx, payload.file, true);
+        });
+        return;
+      }
+      editGrid(ctx, payload);
+    },
+    notice,
+  );
