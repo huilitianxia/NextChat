@@ -43,7 +43,22 @@ function wrap(name,offline,folder,inputs){
  const packed=html.replace('<!--policy-->',()=>`<meta http-equiv="Content-Security-Policy" content="${csp}">${meta}`)
   .replace('/*style*/',()=>css).replace('<!--files-->',()=>files).replace('/*script*/',()=>js.replace(/<\/script/gi,'<\\/script'));
  if(/%%ASSET%|<!--files-->|\/\*script\*\//.test(packed))throw Error('slots');
- return packed;
+ if(offline)return packed;
+ // The network can pause after the controls arrive but before the inline
+ // application script. Keep layout measurable (including WebGL) without
+ // advertising a file picker or other controls until handlers are attached.
+ const bootCss=[
+   '#lab-start{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:10px;color:#185f55;background:#f6f7f1;font-size:15px;z-index:9999}',
+   '#lab-start~*{visibility:hidden!important;pointer-events:none!important}',
+   '#lab-start strong:before{content:"";display:inline-block;vertical-align:1px;width:9px;height:9px;background:#bb603b;border-radius:50%;margin-right:10px}',
+   '#lab-start a{font-size:13px;color:inherit;text-underline-offset:3px}'
+ ].join('\n');
+ const label=name==='study'?'课件研读':'犀牛模型台';
+ const boot='<div id="lab-start" role="status"><strong>正在打开'+label+'…</strong><noscript>请启用 JavaScript 后刷新。</noscript><a href="">重新加载</a></div>';
+ const entry=packed.replace('</style>',()=>bootCss+'</style>').replace('<body>',()=>'<body>'+boot);
+ const end=entry.lastIndexOf('</script>');
+ if(end<0||!entry.includes(boot))throw Error('Missing startup boundary');
+ return entry.slice(0,end)+'\n;document.getElementById("lab-start").remove();\n'+entry.slice(end);
 }
 function run(name,filename){
  const quick=process.argv.includes('--quick'),experiment=name==='probe';
