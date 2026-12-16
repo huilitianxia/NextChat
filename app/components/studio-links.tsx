@@ -6,14 +6,17 @@ import styles from "./studio-links.module.scss";
 
 const topics: Record<string, readonly (readonly [string, string, string])[]> = {
   chem: [
+    ["chem/table","从一张表开始","先选文件或粘贴，按表头找合适的练习"],
     ["chem/rate", "物理化学", "判断反应级数，拟合蒸气压数据"],
     ["chem/pipe", "化工原理", "流动阻力、换热与温差"],
     ["chem/plot", "两列数据作图", "读表格截图或手填，导出 Word 和 Excel"],
     ["chem/vle", "气液相图", "移动总压，区分泡点与露点"],
     ["chem/trays", "精馏图解", "逐级核对横步和竖步坐标"],
+    ["chem/standard","标准曲线","分开填标准液和未知样，核对浓度范围"],
     ["chem/mol", "分子与谱图", "选原子量键角，选谱峰看面积"],
   ],
   ee: [
+    ["power/table","从波形表开始","用时间与电压数据找示波器或频谱练习"],
     ["power/syslab", "MWORKS", "调阶跃响应，下载 Syslab 脚本"],
     ["power/logic", "Quartus", "填真值表，导出 Verilog 和仿真文件"],
     ["power/filter", "Multisim", "打开示例工程，改参数后下载 SPICE 网表"],
@@ -28,6 +31,7 @@ const topics: Record<string, readonly (readonly [string, string, string])[]> = {
     ["clinic/slide", "标图自测", "用无隐私的教学图，遮住答案再练一次"],
   ],
   pharm: [
+    ["pharm/table","从一张表开始","粘贴实验数据，看懂药时、溶出和标准曲线的区别"],
     ["pharm/curve", "药时曲线", "找出峰值，用小梯形算面积"],
     ["pharm/standard", "标准曲线", "已知点画线，未知样品单独输入"],
     ["pharm/release", "溶出曲线", "按行核对取样前后的累计量"],

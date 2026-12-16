@@ -148,7 +148,7 @@ export function planUnits(headers, mapping, fields, assumed = {}, lesson = "") {
   }
   return { pending, unknown, reasons, seen };
 }
-export function unitPreview(plan, raw, active) {
+export function unitPreview(plan, raw, active, sample = []) {
   const choose = plan.unknown.length
     ? `<details class="manualUnit" ${
         plan.unknown.some((v) => v.current) ? "open" : ""
@@ -179,10 +179,16 @@ export function unitPreview(plan, raw, active) {
   if (!plan.pending.length) return choose + missing;
   const tips = plan.pending
     .map((change) => {
-      const v = raw?.[change.column],
+      const firstUseful = sample.findIndex((row) => {
+        const x = number(row[change.column]);
+        return Number.isFinite(x) && x !== 0;
+      });
+      const v = (sample[firstUseful] || raw)?.[change.column],
         to = change.convert(v);
       const example = Number.isFinite(number(v))
-        ? `<small>首行　${esc(v)} ${change.from} → ${fmt(number(to), 7)} ${change.to}</small>`
+        ? `<small>${firstUseful > 0 ? "第 " + (firstUseful + 1) + " 个读数" : "首行"}　${esc(v)} ${
+            change.from
+          } → ${fmt(number(to), 7)} ${change.to}</small>`
         : "";
       return "<div>" + esc(change.note) + example + "</div>";
     })

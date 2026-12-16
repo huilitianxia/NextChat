@@ -13,6 +13,7 @@ const build = es.buildSync({
       "board-art",
       "sun-math",
       "units",
+      "sheet-guess",
       "../study/practice",
       "../engine/notes",
       "../engine/practice",
@@ -373,6 +374,32 @@ const find = (set, key) => set.find((v) => v.id === key);
 assert(T.flow("图面 133.9 m²", 6).some((v) => v.includes("133.9 m²")));
 assert(T.flow("图面 08:30", 5).some((v) => v.includes("08:30")));
 assert.equal(T.flow("A".repeat(180), 20).join(""), "A".repeat(180));
+{
+  const head = T.tableHeaders(
+    [
+      ["时间", "浓度"],
+      ["min", "mg/L"],
+      [0, 8],
+    ],
+    2,
+  );
+  assert.deepEqual(head, ["时间 (min)", "浓度 (mg/L)"]);
+  assert.deepEqual(T.recommendedAxes(head, [0, 1]), { x: "时间", xu: "min", y: "浓度", yu: "mg/L" });
+  assert.equal(T.recommendedAxes(["=3+3", "沉淀"], [0, 1]), null);
+  assert.deepEqual(T.suggestMapping("vapor", ["序号", "饱和蒸气压 (Pa)", "温度 (℃)"]), [2, 1]);
+  assert.deepEqual(T.suggestMapping("standard", ["吸光度", "编号", "标准液浓度"]), [2, 0]);
+  assert.deepEqual(T.suggestMapping("scope", ["通道 2 (V)", "时间 (ms)", "通道 1 (V)"]), [1, 2, 0]);
+  assert.deepEqual(T.suggestMapping("plot", ["序号", "信号", "时间"]), [2, 1]);
+  assert.equal(T.suggestMapping("vapor", ["温度", "压强", "温度"]), null);
+  assert.deepEqual(T.repeatHeaders(["编号", "第1次(mg)", "第2次(mg)"], 3), ["编号", "读数 (mg)"]);
+  assert.throws(() => T.repeatHeaders(["编号", "第1次(mg)", "第2次(g)"], 3), /不一致/);
+  const routes = (list, h) => T.tableIdeas({ list }, [h, [1, 2]]).map((q) => q.id);
+  assert.deepEqual(routes(T.pharm, head), ["curve", "release", "plot"]);
+  assert.deepEqual(routes(T.chem, head), ["plot"]);
+  assert.deepEqual(routes(T.chem, ["温度 (℃)", "表压 (Pa)"]), ["plot"]);
+  assert.deepEqual(routes(T.chem, ["标准浓度", "吸光度"]), ["standard", "plot"]);
+  assert.deepEqual(routes(T.power, ["时间 (ms)", "通道 1", "通道 2"]), ["scope"]);
+}
 const docs = new Set();
 for (const list of [
   T.addReview(T.chem),

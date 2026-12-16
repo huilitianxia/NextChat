@@ -1231,8 +1231,21 @@ body:has(dialog[open]) {
 }
 .mapCols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+}
+.mapCols label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mapCols select {
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+@media (max-width: 680px) {
+  .mapCols label:has(select) {
+    grid-column: 1/-1;
+  }
 }
 .remember {
   font-size: 13px;
@@ -4037,7 +4050,7 @@ dialog.boardModal {
   width: 18px;
   height: 18px;
   margin: 0;
-  accent-color: var(--main);
+  accent-color: var(--accent);
 }
 .pocketPrint {
   border-top: 1px solid var(--line);
@@ -4118,7 +4131,7 @@ dialog.boardModal {
   background: var(--accent);
   border-color: var(--accent);
 }
-.pairKey,
+.pairKeys,
 .pairReply {
   scroll-margin-top: 85px;
 }
@@ -4238,5 +4251,174 @@ dialog.boardModal {
   }
   .paperPair .paperCues > div b {
     font-weight: 600;
+  }
+}
+.intakeWrap .stack + .stack {
+  margin-top: 14px;
+}
+.sheetMajor {
+  max-width: 330px;
+}
+.intakeWrap p,
+.intakeWrap small,
+.intakeWrap button {
+  overflow-wrap: anywhere;
+}
+.intakeWrap textarea {
+  width: 100%;
+  font:
+    14px/1.7 Consolas,
+    "Microsoft YaHei",
+    monospace;
+  white-space: pre;
+  overflow: auto;
+}
+.intakePreview {
+  margin: 14px 0;
+}
+.intakeWrap .scrollTable {
+  margin: 9px 0;
+}
+.intakeWrap .scrollTable td,
+.intakeWrap .scrollTable th {
+  text-align: left;
+}
+#ideaNote {
+  line-height: 1.7;
+  color: var(--ink);
+  font-size: 14px;
+}
+.ideaList {
+  display: grid;
+  gap: 9px;
+}
+.ideaItem {
+  padding: 14px 17px;
+  border: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  border-radius: 10px;
+  width: 100%;
+  background: white;
+  white-space: normal;
+}
+.ideaItem:first-child {
+  background: var(--pale);
+  background: var(--tint);
+}
+.ideaItem:hover {
+  border-color: var(--accent);
+}
+.ideaItem b {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--accent);
+}
+.ideaItem small {
+  display: block;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.6;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.manualSheet {
+  display: flex;
+  gap: 13px;
+  margin-top: 18px;
+  align-items: flex-end;
+}
+.manualSheet .stack {
+  min-width: 0;
+  flex: 1;
+}
+.manualSheet select {
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.fromSheet {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--accent);
+  font-size: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.acceptAxes {
+  background: var(--pale);
+  padding: 11px 13px;
+  border-radius: 8px;
+  margin-top: 12px;
+}
+.matchedCols {
+  color: var(--accent);
+}
+@media (max-width: 600px) {
+  .manualSheet {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .manualSheet .stack {
+    flex: 1 0 100%;
+  }
+  .sheetMajor {
+    max-width: 100%;
+  }
+  .manualSheet button {
+    width: 100%;
+  }
+  .intakeWrap textarea {
+    font-size: 16px;
+  }
+}
+.labSettings {
+  margin: 17px 0;
+  padding: 15px;
+  border-radius: 11px;
+  background: #fbf6ea;
+  color: var(--ink);
+  border: 1px solid #ebdcc2;
+}
+.labSettings b {
+  font-size: 15px;
+}
+.labSettings p {
+  font-size: 13px;
+  color: #705232;
+  margin: 5px 0 10px;
+  line-height: 1.6;
+}
+.labSettings > div {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.labSettings label.stack {
+  margin: 0;
+  min-width: 0;
+}
+.labSettings input,
+.labSettings select {
+  background: #fff;
+  min-height: 39px;
+  width: 100%;
+  margin: 6px 0 0;
+  font-size: 15px;
+  text-overflow: ellipsis;
+}
+@media (max-width: 560px) {
+  .labSettings > div {
+    grid-template-columns: 1fr;
+  }
+  .labSettings input,
+  .labSettings select {
+    font-size: 16px;
+    min-height: 43px;
   }
 }

@@ -1,0 +1,207 @@
+// Header hints only. Never infer a physical unit from a column of numbers.
+import { neat, number, need } from "./base.js";
+import { unitOf } from "./units.js";
+
+const tidy = (v) =>
+  String(v ?? "")
+    .normalize("NFKC")
+    .trim();
+const key = (v) => tidy(v).replace(/\s+/g, "").toLowerCase();
+export function firstData(data) {
+  const row = data.findIndex((r) => r.some((x) => Number.isFinite(number(x))));
+  return row > 0 ? row : 0;
+}
+export function tableHeaders(data, skip) {
+  const current = skip ? data[skip - 1] : [];
+  const prev = skip >= 2 ? data[skip - 2] : [];
+  if (!prev.length || prev.length < current.length) return current;
+  const unitOnly = (v) =>
+    unitOf(v) &&
+    (!/[\u3400-\u9fff]/.test(v) ||
+      /^(?:秒|毫秒|分钟|小时|摄氏度|伏|毫伏|微秒|开尔文|千帕|帕|毫克每升|微克每毫升)$/.test(v)) &&
+    tidy(v).length <= 12 &&
+    !/\s/.test(tidy(v));
+  if (
+    !current.some(unitOnly) ||
+    current.some((t) => tidy(t) && !unitOnly(t) && !/^[-—]+$/.test(tidy(t)))
+  )
+    return current;
+  return prev.map((t, i) =>
+    t && unitOnly(current[i]) && !unitOf(t) && tidy(t).length <= 30
+      ? neat(t, 30) + " (" + neat(current[i], 12) + ")"
+      : current[i] || t,
+  );
+}
+const matchers = {
+  time: /时间|时刻|分钟|秒数|time|^t(?:$|[(/[])/i,
+  temperature: /温度|temperature|^temp(?:$|[(/[])/i,
+  pressure: /压强|压降|压力|蒸[气汽]压|差压|压差|pressure|[Δ△]p/i,
+  flow: /流量|流率|flow/i,
+  concentration: /浓度|标准液|concentration|^conc(?:$|[(/[])|^c(?:$|[(/[])/i,
+  absorb: /吸光|光密度|光度值|absorbance|^abs(?:$|[(/[])|^od\d{0,3}$|^a$/i,
+  response: /响应|强度|信号值|intensity|response/i,
+  wavelength: /波长|wavelength|保留时间/i,
+  group: /组别|组号|分组|group|实验组|样品编号|样本组/i,
+  value: /读数|测量值|测定值|质量|示数|result|value/i,
+  voltage: /电压|通道[12ab]|channel|^ch[12ab]|^u[12]|^v[12]|voltage/i,
+};
+const dimensional = {
+  time: "time",
+  temperature: "temperature",
+  pressure: "pressure",
+  flow: "flow",
+  massConcentration: "concentration",
+  moleConcentration: "concentration",
+  voltage: "voltage",
+};
+const specs = {
+  rate: ["time", "concentration"],
+  curve: ["time", "concentration"],
+  release: ["time", "concentration"],
+  vapor: ["temperature", "pressure"],
+  pipe: ["flow", "pressure"],
+  standard: ["concentration", "absorb"],
+  peak: ["wavelength", "response"],
+  repeat: ["group", "value"],
+  spectrum: ["time", "voltage"],
+  scope: ["time", "voltage", "voltage"],
+};
+function groupOf(header) {
+  const unit = unitOf(header);
+  const v = key(header);
+  const hits = new Set(Object.keys(matchers).filter((k) => matchers[k].test(v)));
+  if (dimensional[unit?.kind]) hits.add(dimensional[unit.kind]);
+  return hits;
+}
+const ordinal = (v) =>
+  /^(id|编号|序号|序列号|顺序|序数|行号|序|no\.?|index|读数编号|记录编号)$/i.test(key(v));
+
+export function suggestMapping(tool, labels, fields = []) {
+  const exact = fields.map((f) => labels.findIndex((t) => key(f) === key(t)));
+  if (exact.length && exact.every((i) => i >= 0) && new Set(exact).size === fields.length)
+    return exact;
+  if (!labels.length) return null;
+  const roles = specs[tool];
+  if (!roles) {
+    if (tool !== "plot") return null;
+    const useful = labels.map((v, i) => (!ordinal(v) && key(v) ? i : -1)).filter((i) => i !== -1);
+    if (useful.length !== 2) return null;
+    const preferred = useful.filter(
+      (i) => groupOf(labels[i]).has("time") || /^(x|横轴|横坐标)/i.test(key(labels[i])),
+    );
+    if (preferred.length === 1 && preferred[0] === useful[1]) useful.reverse();
+    return useful;
+  }
+  const lines = labels.map(groupOf),
+    out = [];
+  for (const role of new Set(roles)) {
+    const found = lines.map((g, i) => (g.has(role) ? i : -1)).filter((i) => i !== -1);
+    if (found.length !== roles.filter((v) => v === role).length) return null;
+    if (tool === "scope" && role === "voltage") {
+      const names = found.map((i) => key(labels[i]));
+      if (
+        /^(?:ch(?:annel)?|通道|u|v)[2b]/.test(names[0]) &&
+        /^(?:ch(?:annel)?|通道|u|v)[1a]/.test(names[1])
+      )
+        found.reverse();
+    }
+    out.push(...found);
+  }
+  return new Set(out).size === roles.length ? out : null;
+}
+function axis(raw) {
+  const label = neat(raw, 120);
+  if (
+    !label ||
+    /^[+=@#-]/.test(label) ||
+    !/\p{L}/u.test(label) ||
+    /[<>{}]/.test(label) ||
+    Number.isFinite(number(label))
+  )
+    return null;
+  const match = label.match(/^(.+?)\s*[（(【[]([^()[\]（）【】]{1,10})[）)】\]]$/u);
+  let name = label,
+    unit = "";
+  if (match) {
+    name = match[1].trim().replace(/\s*\/$/, "");
+    unit = match[2].trim();
+  } else if (unitOf(label)) {
+    const part = label.match(/^(.+?)\s*(?:[/／]|\s+)\s*(.+)$/);
+    if (part && unitOf(part[2]) && unitOf(part[2]).name === unitOf(label).name) {
+      name = part[1].trim();
+      unit = part[2].trim();
+    } else if (unitOf(label)?.name === tidy(label)) return null;
+  }
+  if (!name || name.length > 12 || unit.length > 10) return null;
+  return [name, unit];
+}
+export function recommendedAxes(head, map) {
+  if (map.length !== 2 || map[0] === map[1]) return null;
+  const a = axis(head[map[0]]),
+    b = axis(head[map[1]]);
+  return a && b && key(head[map[0]]) !== key(head[map[1]])
+    ? { x: a[0], xu: a[1], y: b[0], yu: b[1] }
+    : null;
+}
+export function repeatHeaders(head, columns) {
+  if (!head.length) return [];
+  const units = Array.from({ length: columns - 1 }, (_, i) => unitOf(head[i + 1])?.name);
+  const known = units.filter(Boolean);
+  need(
+    new Set(known).size < 2 && (!known.length || units.length === known.length),
+    "重复读数的单位不一致或有缺失。请把每次读数统一成同一个单位再展开。",
+  );
+  return [head[0], known.length ? "读数 (" + known[0] + ")" : "读数"];
+}
+
+const explain = {
+  rate: "物化反应动力学，判断反应级数。需要同一反应物的时间和浓度。",
+  vapor: "物化蒸气压实验。只用温度与绝对饱和蒸气压。",
+  pipe: "化工原理。用流量和沿程压降比较阻力。",
+  standard: "已知浓度与吸光度拟合。未知样品请单独填，不进拟合表。",
+  peak: "框选峰两端，从光谱或色谱读峰面积。",
+  curve: "课堂药时数据。找峰值、达峰时间和曲线下面积。",
+  release: "溶出课题。需要核对取样体积、补液和理论总量。",
+  repeat: "同一个条件测了好几次，算均值并画误差棒。",
+  scope: "同一时间轴有两路电压，比较相位和频率。",
+  spectrum: "一列时间、一列电压，查频谱主峰。",
+  plot: "还没决定分析方法？先核对两列的变化趋势，支持散点、折线和直线拟合。",
+};
+export function tableIdeas(track, data) {
+  const skip = firstData(data),
+    head = tableHeaders(data, skip);
+  const cols = data.reduce((max, r) => Math.max(max, r.length), 0);
+  const suggestions = [];
+  const many =
+    head.length > 2 &&
+    head
+      .slice(1)
+      .every((t) =>
+        /(?:次数?|测量|读数|平行|重复)\s*[一二三四五六七八九十0-9]|第\s*\d+\s*次/i.test(t),
+      );
+  for (const d of track.list) {
+    if (!d.columns || !explain[d.id]) continue;
+    const fields = d.columns(d.initial().p);
+    if (cols < fields.length) continue;
+    const mapped = suggestMapping(d.id, head, fields);
+    const units = (mapped || []).map((i) => unitOf(head[i])?.kind);
+    if (d.id === "rate" && units.includes("massConcentration")) continue;
+    if (["curve", "standard", "release"].includes(d.id) && units.includes("moleConcentration"))
+      continue;
+    if (
+      d.id === "vapor" &&
+      head.some((t) => /表压|差压|压差|相对压|真空度|温差|压降|gauge|[Δ△]p/i.test(t))
+    )
+      continue;
+    const stack = d.id === "repeat" && many;
+    if (!stack && d.id !== "plot" && !mapped) continue;
+    suggestions.push({
+      id: d.id,
+      name: d.short,
+      detail: (stack ? "先点「展开多列重复值」。" : "") + explain[d.id],
+      priority: stack ? 0 : d.id === "plot" ? 2 : 1,
+      columns: mapped,
+    });
+  }
+  return suggestions.sort((a, b) => a.priority - b.priority);
+}

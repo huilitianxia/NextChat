@@ -66,6 +66,11 @@ export function pickTool({ def, track, modal }) {
         ? "不用先装软件。没有数据也可以选一项，直接用例题跟着做。"
         : "选一件现在想做的事，打开就有可用的示例。"
     }</p>
+ ${
+   n || track.id === "power"
+     ? button("fromTable", "还没选好？先放表格，看能算什么", "outline full", "grid")
+     : ""
+ }
  <div class="pickList">${options}
  <a class="pickTool" href="../study/index.html#${
    track.id

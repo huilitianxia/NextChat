@@ -834,4 +834,17 @@ const peaks = {
     };
   },
 };
-export const chem = [kinetics, vapor, vle, pipe, heat, trays, plot, repeat, peaks, molecules];
+import { calib } from "./pharm.js";
+export const chem = [
+  kinetics,
+  vapor,
+  vle,
+  pipe,
+  heat,
+  trays,
+  plot,
+  repeat,
+  { ...calib, section: "数据与作图" },
+  peaks,
+  molecules,
+];

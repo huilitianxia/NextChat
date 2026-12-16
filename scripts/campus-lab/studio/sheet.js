@@ -1,11 +1,19 @@
 import { $, esc, button, neat, number, need, save } from "./base.js";
 import { xlsx, dataType, loadTable, textRows, colIndex } from "./office.js";
+import { extraFields } from "./lab-settings.js";
 import { readPhoto } from "./photo.js";
 import { readChart } from "./chart-input.js";
 import { canTrace, estimated } from "./read-axis.js";
 import { transpose, stack } from "./reshape.js";
 import { moveCell } from "./rowkeys.js";
 import { planUnits, unitPreview } from "./units.js";
+import {
+  firstData,
+  tableHeaders,
+  repeatHeaders,
+  recommendedAxes,
+  suggestMapping,
+} from "./sheet-guess.js";
 const maxManual = 90;
 const fullHint =
   "从 Excel 选中两列或多列，按 Ctrl + C，点这里再按 Ctrl + V。也可以直接输入，用空格分开数字，每组占一行。横排数据粘贴后可点「横竖互换」。";
@@ -37,7 +45,28 @@ export async function saveTemplate(d, s) {
 }
 export function editGrid(ctx, incoming = null) {
   const { def: d, session: s, modal, close, update, chooseFile, notice } = ctx;
-  const fields = d.columns(s.p);
+  const originalFields = d.columns(s.p);
+  const extras = extraFields(d, s);
+  let fields = originalFields,
+    axisDraft = null,
+    useDraft = false,
+    bookReceipt = 0;
+  let hinted = false;
+  const viaTable = incoming?.kind === "worksheet";
+  let demo = !!(viaTable && incoming.demo);
+  const sampleAxes =
+    d.id === "plot" && s.p.x === "横轴 X" && s.p.y === "纵轴 Y" && !s.p.xu && !s.p.yu;
+  const projected = () => ({
+    ...s.p,
+    ...(batch && useDraft && axisDraft ? axisDraft : {}),
+    ...extras?.values(),
+  });
+  function setHeaders(prefer) {
+    axisDraft = d.id === "plot" ? recommendedAxes(headers, mapping) : null;
+    useDraft = !!(axisDraft && prefer);
+    fields = useDraft ? d.columns({ ...s.p, ...axisDraft }) : originalFields;
+    resetMapping();
+  }
   let headers = [],
     assumed = {},
     converted = false;
@@ -129,7 +158,7 @@ export function editGrid(ctx, incoming = null) {
       data.push(nums);
     }
     need(data.length > 0, "还没填数据。可以先用右下角的示例练一次。");
-    const check = d.calc({ ...s, rows: data });
+    const check = d.calc({ ...s, p: projected(), rows: data });
     need(check?.metrics, "输入暂时不能计算，请检查表头和数字。");
     return data;
   }
@@ -209,6 +238,14 @@ export function editGrid(ctx, incoming = null) {
    <label>结束行<input type="number" id="lastRow" inputmode="numeric" min="${skip + 1}" max="${
      batch.length
    }" value="${endRow}"></label></div>
+   ${hinted ? '<p class="hint matchedCols">已按表头预选列，请核对顺序。选错了可以直接改。</p>' : ""}
+   ${
+     axisDraft
+       ? `<label class="remember acceptAxes"><input type="checkbox" id="sourceAxes" ${
+           useDraft ? "checked" : ""
+         }>按表头给图命名　${esc(d.columns({ ...s.p, ...axisDraft }).join(" × "))}</label>`
+       : ""
+   }
    <p class="hint" id="sampleRows">共 ${examples.length} 行。${
      examples.length <= 6 ? "已全部显示。" : "显示前四行和末行。"
    } ${
@@ -218,7 +255,7 @@ export function editGrid(ctx, incoming = null) {
        ? "当前仍是原表数值。"
        : "按本题表头读取，数字未更改。"
    }</p>
-   ${unitPreview(plan, batch[skip], converted)}
+   ${unitPreview(plan, batch[skip], converted, batch.slice(skip, Math.min(skip + 6, endRow)))}
    <div class="scrollTable" id="mappedValues"><table><thead><tr><th>行</th>${fields
      .map(
        (t, i) =>
@@ -246,9 +283,11 @@ export function editGrid(ctx, incoming = null) {
   }
   function commitImage(data, kind = "photo", detail = "") {
     need(data.length > 0, "还没有填写数字。");
-    const check = d.calc({ ...s, rows: data });
+    const picked = { ...s.p, ...extras?.values() };
+    const check = d.calc({ ...s, p: picked, rows: data });
     need(check?.metrics, "请检查数字。");
     ctx.checkpoint?.();
+    s.p = picked;
     s.origin =
       JSON.stringify(data) === JSON.stringify(example)
         ? estimated(kind)
@@ -279,6 +318,11 @@ export function editGrid(ctx, incoming = null) {
   }
   function layout() {
     let body =
+      (viaTable
+        ? `<div class="fromSheet"><div><b>${esc(d.short)}</b>　${
+            demo ? "课堂示例" : "核对后再计算"
+          }</div>${button("backToIntake", "换项分析", "quiet", "back")}</div>`
+        : "") +
       info() +
       `<div class="subtabs">${
         rawButton("grid", "逐行填写") +
@@ -313,6 +357,7 @@ export function editGrid(ctx, incoming = null) {
            .join("")}</select></label>`
        : ""
    }${mapped()}`;
+    if (extras && (stage === "grid" || batch)) body += extras.render();
     body += `<div class="notice amber" id="sheetWarning" role="alert" ${
       warning ? "" : "hidden"
     }>${esc(warning)}</div>
@@ -329,6 +374,7 @@ export function editGrid(ctx, incoming = null) {
       t.onkeydown = (e) => moveCell(e, dlg, fields.length);
     dlg.oninput = (e) => {
       const t = e.target;
+      extras?.set(t);
       if (t.hasAttribute("data-r")) {
         rows[+t.dataset.r][+t.dataset.c] = t.value;
         modified = true;
@@ -337,8 +383,10 @@ export function editGrid(ctx, incoming = null) {
       if (t.id === "rawPaste") {
         paste = t.value;
         modified = true;
+        demo = false;
         if (batch) {
           batch = null;
+          setHeaders(false);
           const start = t.selectionStart;
           layout();
           $("rawPaste").focus();
@@ -348,6 +396,7 @@ export function editGrid(ctx, incoming = null) {
     };
     dlg.onchange = async (e) => {
       const t = e.target;
+      extras?.set(t);
       try {
         if (t.hasAttribute("data-source-unit")) {
           assumed[+t.dataset.sourceUnit] = t.value;
@@ -355,9 +404,16 @@ export function editGrid(ctx, incoming = null) {
           layout();
           ($("alignUnits") || $("sampleRows"))?.scrollIntoView({ block: "nearest" });
         }
+        if (t.id === "sourceAxes") {
+          setHeaders(t.checked);
+          layout();
+          $("sourceAxes")?.focus({ preventScroll: true });
+        }
         if (t.hasAttribute("data-col")) {
           mapping[+t.dataset.col] = +t.value;
-          resetMapping();
+          const was = useDraft || (!axisDraft && sampleAxes);
+          setHeaders(was);
+          hinted = false;
           warning = "";
           layout();
         }
@@ -375,8 +431,12 @@ export function editGrid(ctx, incoming = null) {
         }
         if (t.id === "sheetName") {
           index = +t.value;
+          const receipt = ++bookReceipt;
           batch = null;
-          prepare(await wbook[index].rows());
+          setHeaders(false);
+          layout();
+          const data = await wbook[index].rows();
+          if (receipt === bookReceipt && stage === "file") prepare(data);
         }
       } catch (e) {
         warning = e.message;
@@ -395,6 +455,7 @@ export function editGrid(ctx, incoming = null) {
       if (/\n|\t/.test(t)) {
         e.preventDefault();
         paste = t;
+        demo = false;
         stage = "paste";
         try {
           prepare(textRows(paste));
@@ -407,6 +468,18 @@ export function editGrid(ctx, incoming = null) {
     ctx.setHandler(async (action, el) => {
       try {
         warning = "";
+        if (action === "backToIntake" && viaTable) {
+          if (original && (stage === "file" || stage === "paste") && batch)
+            return ctx.openTableStart({
+              major: ctx.track.id,
+              data: original,
+              paste,
+              workbook: stage === "file" ? wbook : null,
+              index,
+              demo,
+            });
+          return ctx.openTableStart({ major: ctx.track.id, paste: stage === "paste" ? paste : "" });
+        }
         if (action === "alignOn" || action === "alignOff") {
           need(!changes().reasons.length, problem());
           converted = action === "alignOn";
@@ -419,9 +492,14 @@ export function editGrid(ctx, incoming = null) {
         if (action === "transpose")
           return shape === "rotate" ? prepare(original) : prepare(transpose(batch), "rotate");
         if (action === "undoShape") return prepare(original);
-        if (action === "stack") return prepare(stack(batch, skip, endRow), "stack");
+        if (action === "stack") {
+          const head = repeatHeaders(headers, names.length);
+          return prepare(stack(batch, skip, endRow), "stack", head);
+        }
         if (["paste", "file", "grid"].includes(action)) {
           batch = null;
+          bookReceipt++;
+          setHeaders(false);
           stage = action;
           if (stage === "file" && wbook) prepare(await wbook[index].rows());
           else layout();
@@ -457,13 +535,20 @@ export function editGrid(ctx, incoming = null) {
         } else if (action === "pickData") {
           chooseFile(".xlsx,.csv,.tsv,.txt", async (file) => {
             try {
-              wbook = await loadTable(file);
+              const receipt = ++bookReceipt;
+              const next = await loadTable(file);
+              if (receipt !== bookReceipt || stage !== "file" || !ctx.dialogIs("sheet")) return;
+              demo = false;
+              wbook = next;
               index = Math.max(
                 0,
                 wbook.findIndex((x) => x.name === "输入数据"),
               );
               batch = null;
-              prepare(await wbook[index].rows());
+              setHeaders(false);
+              layout();
+              const picked = await wbook[index].rows();
+              if (receipt === bookReceipt && stage === "file") prepare(picked);
             } catch (err) {
               if (ctx.dialogIs("sheet")) {
                 warning = err.message;
@@ -482,8 +567,11 @@ export function editGrid(ctx, incoming = null) {
           if (batch) need($("unitsOK").checked, "确认读数顺序和单位无误后，勾选表格下的确认框。");
           const data = validate();
           ctx.checkpoint?.();
+          s.p = projected();
           s.origin = batch
-            ? "imported"
+            ? demo
+              ? "sample"
+              : "imported"
             : modified
             ? estimated(mark)
               ? mark
@@ -511,7 +599,7 @@ export function editGrid(ctx, incoming = null) {
       }
     });
   }
-  function prepare(data, kind = "original") {
+  function prepare(data, kind = "original", suppliedHead = null) {
     if (!ctx.dialogIs("sheet")) return;
     need(data.length > 0, "表中没有数据，请换一张工作表。");
     const n = Math.max(...data.map((a) => a.length));
@@ -522,26 +610,19 @@ export function editGrid(ctx, incoming = null) {
     if (kind === "original") original = data;
     shape = kind;
     endRow = data.length;
-    const first = data.findIndex((row) => row.some((v) => Number.isFinite(number(v))));
-    skip = first > 0 ? first : 0;
-    const head = skip ? data[skip - 1] : [];
+    skip = firstData(data);
+    const head = suppliedHead || tableHeaders(data, skip);
     headers = head;
     resetMapping();
     names = Array.from(
       { length: n },
       (_, j) => colIndex(j) + " 列" + (head[j] ? " · " + neat(head[j], 27) : ""),
     );
-    const key = (t) =>
-      String(t || "")
-        .normalize("NFKC")
-        .replace(/\s+/g, "")
-        .toLowerCase();
-    const exact = fields.map((f) => head.findIndex((v) => key(v) === key(f)));
-    mapping =
-      exact.every((x) => x >= 0) && new Set(exact).size === fields.length
-        ? exact
-        : fields.map((v, j) => j);
+    const guess = suggestMapping(d.id, head, originalFields);
+    hinted = !!guess;
+    mapping = guess || originalFields.map((v, j) => j);
     batch = data;
+    setHeaders(sampleAxes);
     warning = "";
     layout();
     $("sampleRows")?.scrollIntoView({ block: "center" });
@@ -549,5 +630,14 @@ export function editGrid(ctx, incoming = null) {
   if (incoming?.kind === "graph" && canTrace(d))
     return readChart(ctx, fields, layout, commitImage, incoming);
   if (incoming?.kind === "table") return photo(incoming.file);
+  if (viaTable) {
+    paste = incoming.paste || "";
+    wbook = incoming.workbook;
+    index = incoming.index;
+    stage = wbook ? "file" : "paste";
+    layout();
+    prepare(incoming.data);
+    return;
+  }
   layout();
 }

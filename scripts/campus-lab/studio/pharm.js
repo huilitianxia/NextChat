@@ -288,7 +288,7 @@ const curve = {
     };
   },
 };
-const calib = {
+export const calib = {
   id: "standard",
   short: "标准曲线",
   title: "用标准曲线反算浓度",

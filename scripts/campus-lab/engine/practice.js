@@ -8,6 +8,7 @@ export const majors = {
   clinic: "临床医学",
 };
 export const imageTasks = {
+  "chem/standard": ["标准曲线", "标准浓度、吸光度"],
   "chem/plot": ["两列数据作图", "横坐标、纵坐标"],
   "chem/rate": ["反应级数", "时间、浓度"],
   "chem/vapor": ["汽化焓", "温度、饱和蒸气压"],

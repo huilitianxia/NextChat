@@ -15,7 +15,9 @@ import {
   safeFilename,
 } from "./base.js";
 import { xlsx, docx, wordType, dataType, csv, zipFiles, raster } from "./office.js";
+import { checkExperiment } from "./lab-settings.js";
 import { editGrid, saveTemplate } from "./sheet.js";
+import { tableStart, tableMajors } from "./intake.js";
 import { estimateNote, estimated } from "./read-axis.js";
 import { addReview, collect } from "./deck.js";
 import { collectFromCourse } from "../engine/practice.js";
@@ -222,6 +224,7 @@ const self = () => ({
   chooseFile,
   ask,
   exportMenu,
+  openTableStart,
   update,
   focusTo,
   dialogIs: (k) => dialogType === k,
@@ -335,6 +338,7 @@ function allTracks() {
      .join("")}</div>
    <p class="hint">每道题都有示例。已有工作室明细表，可以恢复上次的计算。</p>
    <div class="actions replayBtn">${
+     button("fromTable", "从一张表开始", "outline", "grid") +
      button("openBook", "打开上次保存的 Excel", "outline", "book") +
      (/^https?:$/.test(location.protocol) ? button("copyTopic", "复制本题链接", "quiet", "copy") : "")
    }</div><p id="noneFound" hidden class="notice amber">暂时没有匹配的题目。试试缩短关键词，或点「全部」。</p>${plans}<div class="links"><a href="../study/index.html#${
@@ -651,6 +655,8 @@ function update(redraw = false) {
         if (f.step === 1) need(Number.isInteger(n), "「" + f.label + "」请输入整数。");
       }
     result = captureGraphs(() => def.calc(session));
+    const experiment = checkExperiment(def, session);
+    if (result && experiment) result.warnings = [...(result.warnings || []), experiment];
     if (result && estimated(session.origin))
       result.warnings = [estimateNote, ...(result.warnings || [])];
   } catch (e) {
@@ -973,15 +979,34 @@ function drawAll() {
   update(true);
   document.title = def.title + " · " + track.title + " · 校园工作台";
 }
+let queuedTable = null;
+function openTableStart(prior = null) {
+  tableStart(
+    self(),
+    tracks,
+    (major, tool, inputs) => {
+      const key = major + "/" + tool;
+      if (major === track.id && tool === def.id) return editGrid(self(), inputs);
+      queuedTable = { key, inputs };
+      location.hash = key;
+    },
+    prior,
+  );
+}
 function view() {
   const [a, b] = location.hash.slice(1).split("?")[0].split("/");
   const unit = tracks.find((t) => t.id === a) || tracks[0];
+  const startTable = b === "table" && tableMajors.includes(a);
+  const delivery = queuedTable?.key === a + "/" + b ? queuedTable.inputs : null;
+  queuedTable = null;
   const mode =
-    unit.list.find((x) => x.id === b) ||
+    unit.list.find((x) => x.id === (startTable ? (a === "power" ? "scope" : "plot") : b)) ||
     unit.list.find((x) => x.id === visited.get(unit.id)) ||
     unit.list[0];
   if (def === mode && track === unit) {
     if (dialog.open) close();
+    if (startTable) openTableStart();
+    else if (delivery) editGrid(self(), delivery);
     return;
   }
   if (def) def.leave?.(self());
@@ -998,6 +1023,8 @@ function view() {
   document.documentElement.style.setProperty("--accent", track.tone);
   drawAll();
   window.scrollTo(0, 0);
+  if (startTable) openTableStart();
+  else if (delivery) editGrid(self(), delivery);
 }
 async function handle(k, el) {
   if (k === "close") return close();
@@ -1021,6 +1048,7 @@ async function handle(k, el) {
   }
   if (k === "enlarge") return inspectGraph(self());
   if (k === "pickTool") return pickTool(self());
+  if (k === "fromTable") return openTableStart();
   if (k === "copyTopic" && /^https?:$/.test(location.protocol)) {
     const link = location.origin + location.pathname + "#" + track.id + "/" + def.id;
     if (await sendToClipboard(link)) notice("已复制本题网址。不包含你的数字、图片或对话。");
