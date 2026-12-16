@@ -73,4 +73,47 @@ for (const key of ["chem", "pharm", "power", "space", "clinic"]) {
   assert(guide.includes('href="../studio/index.html#' + key + "/"));
 }
 assert.equal(seen.size, 24);
+const kit = asset("offline/index.html").toString();
+assert(home.includes('href="./offline/index.html"'));
+assert(kit.includes('download="校园工作台-离线包.zip"') && kit.includes("connect-src 'self'"));
+const manifest = JSON.parse(
+  kit.match(/<script type="application\/json" id="kit">([^<]+)<\/script>/)[1],
+);
+assert.equal(manifest.files.length, 24);
+assert.equal(manifest.output.length, 9);
+const input = new Map();
+for (const file of manifest.files) {
+  assert(seen.has(file.name) && file.name !== "offline/index.html" && !input.has(file.name));
+  const bytes = asset(file.name);
+  assert.equal(bytes.length, file.size);
+  assert.equal(hash(bytes), file.sha);
+  input.set(file.name, bytes);
+}
+const names = new Set();
+for (const item of manifest.output) {
+  assert(
+    !names.has(item.name) &&
+      /^(?:(?:开始试用|五专业上手卡|课件研读|犀牛模型台|专业工作室)\.html|模型样例\/[0-9]{2}-[^\\/]+\.3dm)$/.test(
+        item.name,
+      ),
+  );
+  names.add(item.name);
+  const source = input.get(item.web);
+  if (item.steps) {
+    const text = source.toString();
+    const built = item.steps
+      .map((s) =>
+        typeof s === "string"
+          ? s
+          : Array.isArray(s)
+          ? text.slice(s[0], s[0] + s[1])
+          : input.get(s.base64).toString("base64"),
+      )
+      .join("");
+    assert.equal(hash(built), item.sha, item.name);
+    assert(!built.includes('href="./offline/index.html"'));
+  } else assert.equal(hash(source), item.sha);
+}
+assert(names.has("开始试用.html"));
+assert.equal(seen.size, 25);
 console.log("Verified", seen.size, "campus lab files" + (compare ? " against a fresh build." : "."));

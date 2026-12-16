@@ -39,14 +39,17 @@ const portal=fs.readFileSync(path.join(base,'portal','index.html'),'utf8').repla
 fs.mkdirSync(path.join(site,'examples'),{recursive:true});
 for(const [name,short] of files){
  const existing=path.join(out,'模型样例',name+'.3dm'),src=path.join(base,'samples',name+'.3dm');
- if(!fs.existsSync(existing)&&fs.existsSync(src)){
+ if(!fs.existsSync(src))throw Error('Prepare the four checked-in samples first.');
+ if(fs.existsSync(existing)&&!fs.readFileSync(src).equals(fs.readFileSync(existing)))
+   throw Error('Local sample has changed. Please choose a clean LAB_OUT folder.');
+ if(!fs.existsSync(existing)){
    fs.mkdirSync(path.dirname(existing),{recursive:true});fs.copyFileSync(src,existing);
  }
- if(!fs.existsSync(existing))throw Error('Provide the four verified samples first.');
- fs.copyFileSync(existing,path.join(site,'examples',short+'.3dm'));
+ fs.copyFileSync(src,path.join(site,'examples',short+'.3dm'));
 }
 for(const web of [true,false]){
  const content=portal.replace('@@study',web?'./study/index.html':'./课件研读.html').replace('@@model',web?'./model/index.html':'./犀牛模型台.html')
+  .replace('@@offline',web?'<a class="offline" href="./offline/index.html">电脑离线包 ↓</a>':'')
   .replace('@@guide',web?'./guide/index.html':'./五专业上手卡.html')
   .replaceAll('@@studio',web?'./studio/index.html':'./专业工作室.html')
   .replace('@@edition',web?'网页版':'离线版 · 请保持文件夹完整')
@@ -56,3 +59,4 @@ for(const web of [true,false]){
 }
 console.log('Portals built with 4 sample files.');
 require('./guide.cjs');
+require('./offline.cjs')(site,out,files);

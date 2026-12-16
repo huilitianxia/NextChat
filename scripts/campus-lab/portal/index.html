@@ -35,13 +35,13 @@ footer{font-size:12.5px;line-height:1.7;padding:0 0 25px;width:min(1060px,91%);m
 @media(max-width:1020px){.subjects{grid-template-columns:repeat(3,minmax(0,1fr))}.subject:nth-child(n+4){grid-column:span 1}.sectionTitle{margin:24px 0 10px}}
 @media(max-width:760px){.subjects{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject:last-child{grid-column:1/-1}.subject:last-child .mainTask{display:grid;grid-template-columns:31% 1fr}.subject:last-child .subjectArt svg{max-width:200px}.subject h2{font-size:17px}.desc p{font-size:13px;line-height:1.52}.subjectArt svg{height:84px}.desc{padding:12px}.subject .smallTask{padding:9px 0;margin:0 12px;font-size:13px}.sectionTitle{align-items:baseline;gap:5px 12px}.sectionTitle span{font-size:12px}}
 @media(max-width:370px){.subject h2{font-size:15px;gap:3px}.subject h2 svg{width:14px}.desc{padding:10px}.subject .smallTask{font-size:12px;margin:0 9px}.subjectArt svg{height:70px}.desc p{font-size:12px}}
-.how{float:right;padding:8px 13px;margin:12px 0 7px 12px;color:var(--main);text-decoration:none;font-size:14px;font-weight:600;border:1px solid #abc2b5;border-radius:10px;background:white}.how:hover{background:#ecf3ee}.top p{clear:both}@media(max-width:650px){.how{display:inline-flex;float:none;margin:0 0 10px;padding:4px 8px;font-size:13px}.top p{font-size:13px}}
+.how,.offline{float:right;padding:8px 13px;margin:12px 0 7px 12px;color:var(--main);text-decoration:none;font-size:14px;font-weight:600;border:1px solid #abc2b5;border-radius:10px;background:white}.offline{color:#4e6b62;background:transparent;border-color:transparent}.offline:hover,.how:hover{background:#ecf3ee}.top p{clear:both}@media(max-width:795px){.how,.offline{display:inline-flex;float:none;margin:0 0 10px;padding:4px 8px;font-size:13px}.top p{font-size:13px}}
 </style></head>
 <body>
 <header><div class="name"><svg viewBox="0 0 40 39" aria-hidden="true"><path d="M2 9l18 8 18-8v20l-18 7-18-7Z" fill="#126354"/><path d="m2 3 18 8 18-8v3l-18 8L2 6Z" fill="#c26835"/><path d="M20 17v19m5-13 8-3m-8 8 6-2.5" fill="none" stroke="#fff" stroke-width="1.8"/></svg>校园工作台</div>
 <div class="tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg>文件在本机处理</div></header>
 <main>
-<div class="top"><a class="how" href="@@guide">第一次用？看上手卡 ↗</a><h1>今天想练什么？</h1><p>点专业，从一组例题开始。想用自己的数据，跟着页面上的提示就能换。</p></div>
+<div class="top"><a class="how" href="@@guide">第一次用？看上手卡 ↗</a>@@offline<h1>今天想练什么？</h1><p>点专业，从一组例题开始。想用自己的数据，跟着页面上的提示就能换。</p></div>
 <section class="subjects" aria-label="专业工作室">@@subjects</section>
 <div class="sectionTitle"><h2>课件与模型</h2><span>内置样例，也可以打开自己的文件</span></div>
 <div class="picks">

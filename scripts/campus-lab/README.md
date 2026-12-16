@@ -22,12 +22,16 @@
 
 课件和模型的哈希资源由 `build-studio.cjs` 从原包清单读取。数字截图和 3DM 只在用户操作后加载对应组件。离线版把组件打进 HTML。静态网站无需模型密钥。导出文件在用户本机生成，应用不与桌面软件建立连接。电气文件需在课程环境中另行编译或运行。建筑图按当前可见图层预览，复杂几何请回原模型核对。
 
+## 在机房断网使用
+
+校园工作台右上角「电脑离线包」打开 `/campus-lab/offline/index.html`。仅在点击准备后下载同源静态文件，核对全部 24 项的 SHA-256，再由浏览器工作线程构建并核对 5 个独立 HTML、4 个模型样例，压缩完成后点保存 ZIP。临时断网可在当前页继续，关闭或刷新后需重来。解压全部文件后，打开「开始试用.html」。网页更新后可重新下载。压缩包不含用户的聊天、设置、文件和练习数据。
+
 ## 维护
 
 主应用直接使用 `public/campus-lab/` 中的已构建网页。在仓库根目录可运行 `node scripts/campus-lab/verify.cjs` 核对资源和样例。原站构建不需要额外安装本目录的依赖。
 
-若要重建，使用 Node 24，在本目录运行 `npm ci --ignore-scripts`、`npm run build` 和 `npm run verify`。构建会从发布目录读取自编课件及四个模型，输出到本目录的 `build/site` 和 `release`。内容变更时，核对差异后将新的五个 HTML、四个样例和两个子页当前引用的哈希资源更新到发布目录，移除不再引用的老版本，再做完整性验证。不要发布整个开发目录或测试用文件。
+若要重建，使用 Node 24，在本目录运行 `npm ci --ignore-scripts`、`npm run build` 和 `npm run verify`。构建会从发布目录读取自编课件及四个模型，输出到本目录的 `build/site` 和 `release`。内容变更时，核对差异后将新的六个 HTML、四个样例和两个子页当前引用的哈希资源更新到发布目录，移除不再引用的老版本，再做完整性验证。不要发布整个开发目录或测试用文件。
 
 脚本使用 PDF.js、Tesseract.js、JSZip、Three.js 与 McNeel rhino3dm。各自的许可可在对应工具的帮助中下载。修改 rhino3dm 版本时要同步验证 `bindings.cjs` 中的静态调用包装和 CSP。
 
-工作室变动可单独运行 `npm run build:studio`。在发布前运行 `npm run test:studio -- --full` 检查数值、逻辑真值表、文件解析和几何剖切，运行 `npm run verify` 检查发布文件。如果选择增量构建，请先确保 `public/campus-lab` 的课件和模型资源与当前版本一致。离线试用文件位于 `release`，保留目录结构，从 `开始试用.html` 进入。可通过 `LAB_OUT` 指定其他输出目录。
+工作室变动可运行 `npm run build:studio`，它会一起重建离线包依赖的课件和模型页面。在发布前运行 `npm run test:studio -- --full` 检查数值、逻辑真值表、文件解析和几何剖切，运行 `npm run verify` 检查发布文件。发布任何单页更新时都要同步更新离线页的校验清单。离线试用文件位于 `release`，保留目录结构，从 `开始试用.html` 进入。可通过 `LAB_OUT` 指定其他输出目录。

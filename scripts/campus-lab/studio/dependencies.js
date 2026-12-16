@@ -7,20 +7,42 @@ async function read(name) {
   const address = __VENDOR_PATHS__[name],
     hash = address?.match(/^\.\.\/(?:model|study)\/assets\/[a-z]+\.([a-f0-9]{12})\.bin$/)?.[1];
   if (!hash) throw Error("这个版本缺少本机工具资源。请刷新后再试。");
-  const r = await fetch(address, {
-    credentials: "omit",
-    redirect: "error",
-    referrerPolicy: "no-referrer",
-  });
-  if (!r.ok) throw Error("工具未能加载。请联网后再试，或使用离线包。");
-  const data = new Uint8Array(await r.arrayBuffer());
-  const actual = await digest(data);
-  if (actual && actual.slice(0, 12) !== hash) throw Error("所需的组件不完整。请刷新后重试。");
-  return ungzip(data);
+  // Retry once, bypassing any truncated response cached by a browser or proxy.
+  // Leave a failed entry out of the shared cache so the user can resume on this page.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 21000);
+    let downloaded = false;
+    try {
+      const r = await fetch(address, {
+        signal: ctrl.signal,
+        credentials: "omit",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+        cache: attempt ? "reload" : "default",
+      });
+      if (!r.ok) throw Error("network");
+      const data = new Uint8Array(await r.arrayBuffer());
+      downloaded = true;
+      const actual = await digest(data);
+      if (actual && actual.slice(0, 12) !== hash) throw Error("integrity");
+      return ungzip(data);
+    } catch {
+      if (attempt)
+        throw Error(
+          downloaded
+            ? "组件下载不完整。请刷新后再试，或在校园工作台首页准备电脑离线包。"
+            : "暂时连不上工具站。请检查网络后再试，或在校园工作台首页准备电脑离线包。",
+        );
+    } finally {
+      clearTimeout(timer);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 450));
+  }
 }
 export function readResource(name) {
   if (!loading.has(name)) {
-    const promise = deadline(read(name), 45000, "组件加载较慢。可稍后重试，或先手动填写。").catch(
+    const promise = deadline(read(name), 45000, "组件加载较慢。可稍后重试，或使用电脑离线包。").catch(
       (e) => {
         loading.delete(name);
         throw e;
