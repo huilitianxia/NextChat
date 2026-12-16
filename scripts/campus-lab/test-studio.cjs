@@ -8,6 +8,7 @@ const build = es.buildSync({
     contents: [
       "base",
       "read-axis",
+      "bench",
       "../study/practice",
       "../engine/notes",
       "../engine/practice",
@@ -165,6 +166,81 @@ const find = (set, key) => set.find((v) => v.id === key);
   assert(T.eligible("table", "power/scope") && !T.eligible("graph", "power/scope"));
   for (const key of Object.keys(T.majors)) assert(T.eligible("cards", key + "/cards"));
   assert(!T.eligible("table", "__proto__"));
+}
+{
+  const raw = [
+    ["frequency grid=3", "V(in)", "V(mid)", "V(out)"],
+    [10, 1, 0.3, 1],
+    [20, 2, 0.5, 0.2],
+  ];
+  const ratio = T.readSweep(raw, T.guessSweep(raw));
+  near(ratio[1][1], -20);
+  near(ratio[0][1], 0);
+  const db = [
+    ["频率 kHz", "增益 dB"],
+    [1, 0],
+    [10, -3],
+  ];
+  assert.deepEqual(T.readSweep(db, T.guessSweep(db)), [
+    [1000, 0],
+    [10000, -3],
+  ]);
+  assert.deepEqual(
+    T.readSweep(
+      [
+        [1, 1],
+        [10, 0.1],
+      ],
+      {
+        ...T.guessSweep([
+          [1, 1],
+          [10, 0.1],
+        ]),
+        mode: "ratio",
+      },
+    ),
+    [
+      [1, 0],
+      [10, -20],
+    ],
+  );
+  assert.throws(() =>
+    T.checkedSweep([
+      [1, 0],
+      [1, 1],
+    ]),
+  );
+  assert.throws(() =>
+    T.checkedSweep([
+      [10, 1],
+      [5, 1],
+    ]),
+  );
+  assert.throws(() =>
+    T.checkedSweep([
+      [0, 0],
+      [1, 1],
+    ]),
+  );
+  assert.throws(() => T.readSweep(raw, { ...T.guessSweep(raw), y: 0 }));
+  assert.throws(() =>
+    T.readSweep(
+      [
+        [1, 1],
+        [2, 0],
+      ],
+      {
+        ...T.guessSweep([
+          [1, 1],
+          [2, 0],
+        ]),
+        mode: "ratio",
+      },
+    ),
+  );
+  const measured = T.sweepDiff(ratio, (f) => (f === 10 ? 0 : -19));
+  assert.equal(measured.table.rows[1][3], -1);
+  assert(measured.note.includes("20 Hz"));
 }
 const docs = new Set();
 for (const list of [

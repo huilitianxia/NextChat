@@ -1,4 +1,5 @@
 import { esc, fmt, need, button, tableHTML, valueOf } from "./base.js";
+import { sweepHeader } from "./bench.js";
 import { svg, txt, rect, line } from "./charts.js";
 const subjects = new Set([
   "rate",
@@ -114,7 +115,7 @@ export function remember(d, s) {
     chartDetail: s.chartDetail,
   };
   if (d.id === "trays") o.step = s.step;
-  if (d.id === "syslab") o.compare = s.compare?.map((r) => r.slice()) || null;
+  if (["syslab", "filter"].includes(d.id)) o.compare = s.compare?.map((r) => r.slice()) || null;
   return { s: o, r: d.calc(o), params: detail(d, o) };
 }
 function readout(value, unit) {
@@ -140,7 +141,10 @@ export function differences(d, s, r) {
   const dataChange = d.columns && JSON.stringify(from.rows) !== JSON.stringify(s.rows);
   if (dataChange)
     changed.push(["readings", "输入表", from.rows.length + " 行", s.rows.length + " 行（读数已变）"]);
-  if (d.id === "syslab" && JSON.stringify(from.compare) !== JSON.stringify(s.compare))
+  if (
+    ["syslab", "filter"].includes(d.id) &&
+    JSON.stringify(from.compare) !== JSON.stringify(s.compare)
+  )
     changed.push([
       "readback",
       "回读表",
@@ -187,6 +191,8 @@ export function referenceSheets(track, d, s, paramsSheet) {
     tab = { ...paramsSheet(track, d, a), name: "对照参数" };
   const extra = [tab];
   if (d.columns) extra.push({ name: "对照输入", head: d.columns(a.p), rows: a.rows });
+  if (d.id === "filter" && a.compare)
+    extra.push({ name: "对照回读", head: sweepHeader, rows: a.compare });
   if (d.id === "syslab" && a.compare)
     extra.push({ name: "对照回读", head: ["时间", "输出"], rows: a.compare });
   return extra;

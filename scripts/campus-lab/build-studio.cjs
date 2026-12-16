@@ -41,6 +41,20 @@ for (const [, key, relative, digest] of fs
 }
 if (!links.en || !links.scalar || !links.ocr || !links.ocrworker)
   throw Error("Build study assets first.");
+let metas = "";
+const circuits = require("./circuits.cjs");
+for (const info of circuits.items) {
+  const rel = "assets/" + info.file;
+  const blob = fs.readFileSync(path.resolve(base, "../../public/campus-lab/studio", rel));
+  circuits.validate(info, blob);
+  fs.mkdirSync(path.join(siteStudio, "assets"), { recursive: true });
+  fs.writeFileSync(path.join(siteStudio, rel), blob);
+  links[info.id] = "../studio/" + rel;
+  metas += `<meta name="file-${info.id}" content="./${rel}">\n`;
+  files += `<script type="application/octet-stream" id="file-${info.id}">${blob.toString(
+    "base64",
+  )}</script>\n`;
+}
 function bundle(file, define = {}) {
   return es.buildSync({
     absWorkingDir: base,
@@ -74,6 +88,7 @@ for (const web of [true, false]) {
     "<!--policy-->",
     () => `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
   );
+  if (web) result = result.replace("</head>", () => metas + "</head>");
   if (!web)
     result = result
       .replace("</head>", () => files + "</head>")

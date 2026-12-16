@@ -1,5 +1,6 @@
 import { need, number, neat, checkRows } from "./base.js";
 import { remember, supportsComparison } from "./compare.js";
+import { checkedSweep, sweepHeader } from "./bench.js";
 import { estimated } from "./read-axis.js";
 import { recoverNote } from "./notebook.js";
 import { loadTable } from "./office.js";
@@ -77,6 +78,8 @@ export function paramsSheet(track, def, state) {
   if (def.id === "counter")
     for (const k of ["rst", "en"])
       lines.push([k, state[k].map((n) => "v" + n).join(""), "每拍的 " + k]);
+  if (def.id === "filter" && state.compare)
+    lines.push(["compare", "yes", "恢复回读对照表中的频率和增益 dB。"]);
   if (def.id === "syslab" && state.compare)
     lines.push(["compare", "yes", "会恢复回读对照表中的时间和输出两列。"]);
   return { name: "复算参数", head: ["标识", "取值", "含义"], rows: lines, widths: [24, 40, 72] };
@@ -178,6 +181,8 @@ export async function readProgress(file, tracks, fresh) {
     return nums;
   };
   if (def.columns) s.rows = await readInput("输入数据", def.columns(s.p), true);
+  if (def.id === "filter" && m.get("compare") === "yes")
+    s.compare = checkedSweep(await readInput("回读对照", sweepHeader, true));
   if (def.id === "syslab" && m.get("compare") === "yes") {
     s.compare = await readInput("回读对照", ["时间", "输出"], false);
     checkRows(s.compare, ["时间", "输出"], 2, true);
@@ -200,6 +205,8 @@ export async function readProgress(file, tracks, fresh) {
     const prior = fresh(def);
     parameters(def, fields, prior);
     if (def.columns) prior.rows = await readInput("对照输入", def.columns(prior.p), true);
+    if (def.id === "filter" && fields.get("compare") === "yes")
+      prior.compare = checkedSweep(await readInput("对照回读", sweepHeader, true));
     if (def.id === "syslab" && fields.get("compare") === "yes") {
       prior.compare = await readInput("对照回读", ["时间", "输出"], false);
       checkRows(prior.compare, ["时间", "输出"], 2, true);

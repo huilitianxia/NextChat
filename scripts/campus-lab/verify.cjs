@@ -76,14 +76,20 @@ for (const key of ["chem", "pharm", "power", "space", "clinic"]) {
   assert(guide.includes('<article id="' + key + '"'));
   assert(guide.includes('href="../studio/index.html#' + key + "/"));
 }
-assert.equal(seen.size, 24);
+const circuits = require("./circuits.cjs");
+for (const item of circuits.items) {
+  const key = "studio/assets/" + item.file;
+  assert(studio.includes("../" + key));
+  circuits.validate(item, asset(key));
+}
+assert.equal(seen.size, 27);
 const kit = asset("offline/index.html").toString();
 assert(home.includes('href="./offline/index.html"'));
 assert(kit.includes('download="校园工作台-离线包.zip"') && kit.includes("connect-src 'self'"));
 const manifest = JSON.parse(
   kit.match(/<script type="application\/json" id="kit">([^<]+)<\/script>/)[1],
 );
-assert.equal(manifest.files.length, 24);
+assert.equal(manifest.files.length, 27);
 assert.equal(manifest.output.length, 9);
 const input = new Map();
 for (const file of manifest.files) {
@@ -119,5 +125,5 @@ for (const item of manifest.output) {
   } else assert.equal(hash(source), item.sha);
 }
 assert(names.has("开始试用.html"));
-assert.equal(seen.size, 25);
+assert.equal(seen.size, 28);
 console.log("Verified", seen.size, "campus lab files" + (compare ? " against a fresh build." : "."));

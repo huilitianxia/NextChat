@@ -1,6 +1,7 @@
 import { esc, fmt, button, save, span, checkRows, slider, field, choose, avg } from "./base.js";
 import { chart, svg, rect, line, txt, dot, pathLine, blue, clay, tint } from "./charts.js";
 import { csv } from "./office.js";
+import { benchGuide, compareSweep, saveCircuit, sweepDiff } from "./bench.js";
 const tau = 2 * Math.PI;
 const circuits = {
   low: "RC 低通 · 电容两端",
@@ -133,7 +134,7 @@ export const analog = {
   title: "滤波器与双通道波形",
   short: "Multisim 滤波",
   settings: "设定元件与信号",
-  intro: "改一个元件看输出怎样变。用关键频率对照波形与幅频图，再把网表带到 Multisim。",
+  intro: "拿可编辑的初始工程上机，或导出当前网表。把仿真扫频表放回这里，逐点对照理论增益。",
   initial: () => ({ p: { kind: "low", r: 1000, c: 100, l: 10, v: 2, f: 1000, tab: "wave" } }),
   controls: (s) => [
     choose("kind", "电路和测量位置", Object.entries(circuits)),
@@ -163,7 +164,7 @@ export const analog = {
     ],
     [
       "在机房核对",
-      "下载 .cir，查看「接线和打开方法」。也可以照着图连线，比较 out 对地波形。",
+      "点「工程与接线」打开初始工程或下载网表。再点「对照扫频」，用课堂仿真结果试一次。",
       "action:circuit",
       "看方法",
     ],
@@ -197,8 +198,9 @@ export const analog = {
         p.v * Math.sin(tau * p.f * t),
         a.a * p.v * Math.sin(tau * p.f * t + (a.deg * tau) / 360),
       ]);
-    const lo = Math.min(p.f, f0) / 100,
-      hi = Math.max(p.f, f0) * 100;
+    const validation = s.compare ? sweepDiff(s.compare, (hz) => filterAt(p, hz).db) : null;
+    const lo = Math.min(Math.min(p.f, f0) / 100, s.compare?.[0]?.[0] ?? Infinity),
+      hi = Math.max(Math.max(p.f, f0) * 100, s.compare?.at(-1)?.[0] ?? 0);
     const q = b ? (tau * f0 * p.l * 0.001) / p.r : 0;
     const fine = b ? span(-5, 5, 121).map((x) => f0 * (1 + x / Math.max(8, q))) : [];
     const sweep = [
@@ -227,25 +229,43 @@ export const analog = {
           )
         : chart(
             "频率响应",
-            [{ p: sweep.map((r) => [r[0], r[k]]), c: blue, name: k === 2 ? "增益" : "相位" }],
+            [
+              { p: sweep.map((r) => [r[0], r[k]]), c: blue, name: k === 2 ? "理论增益" : "相位" },
+              ...(k === 2 && validation
+                ? [{ p: s.compare, c: clay, name: "回读参考", mode: "points", radius: 3.2 }]
+                : []),
+            ],
             {
               xlog: true,
               x: "频率（Hz，对数）",
               y: k === 2 ? "增益（dB）" : "相位（°）",
-              marks: [{ x: p.f, y: k === 2 ? a.db : a.deg, label: fmt(p.f) + " Hz" }],
+              marks: [
+                {
+                  x: p.f,
+                  y: k === 2 ? a.db : a.deg,
+                  label: fmt(p.f) + " Hz",
+                  color: validation && k === 2 ? blue : clay,
+                },
+              ],
               h: 269,
               under: ({ x, t, b }) => line(x(f0), t, x(f0), b, tint, 1.4, 'stroke-dasharray="5 5"'),
             },
           );
     return {
       title: circuits[p.kind].split(" · ")[0],
-      hint: "橙色为输出",
+      hint:
+        p.tab === "wave"
+          ? "橙色为输出"
+          : p.tab === "gain" && validation
+          ? "橙点为参考值，蓝线为当前理论值"
+          : "绿线标出关键频率",
       viz: '<div class="circuit">' + schema(p) + primary + "</div>",
       net: netlist(p, f0),
       wave: rows,
       actions:
         button("corner", "跳到关键频率", "outline", "swap") +
-        button("circuit", "接线和打开方法", "quiet", "book") +
+        button("circuit", "工程与接线", "quiet", "book") +
+        button("sweepCompare", validation ? "更新扫频对照" : "对照扫频", "outline", "chart") +
         button("artifact", "下载 .cir 网表", "primary", "down", 'data-i="0"'),
       metrics: [
         [b ? "谐振频率" : "截止频率", f0, "Hz"],
@@ -253,11 +273,13 @@ export const analog = {
         ["增益", a.db, "dB"],
         ["相位差", a.deg, "°"],
       ],
-      insight: b
-        ? "谐振时容抗和感抗抵消，电阻两端的电压与输入同相。当前品质因数 Q 约 " + fmt(q) + "。"
-        : p.kind === "low"
-        ? "电容端取输出，频率升高时输出变小，相位滞后。"
-        : "电阻端取输出，频率很低时输出变小，相位超前。",
+      insight:
+        (validation ? validation.note + " " : "") +
+        (b
+          ? "谐振时容抗和感抗抵消，电阻两端的电压与输入同相。当前品质因数 Q 约 " + fmt(q) + "。"
+          : p.kind === "low"
+          ? "电容端取输出，频率升高时输出变小，相位滞后。"
+          : "电阻端取输出，频率很低时输出变小，相位超前。"),
       warnings:
         q > 12 ? ["峰形较窄。请在谐振附近加密扫频点，瞬态仿真也需要留出足够的稳定时间。"] : [],
       steps: [
@@ -289,6 +311,7 @@ export const analog = {
       tables: [
         { name: "稳态波形", head: ["时间 (s)", "输入 (V)", "输出 (V)"], rows },
         { name: "频率响应", head: ["频率 (Hz)", "幅值比", "增益 (dB)", "相位 (°)"], rows: sweep },
+        ...(validation ? [validation.table] : []),
       ],
     };
   },
@@ -303,8 +326,19 @@ export const analog = {
       "三列分别是时间、输入和输出。可导入「示波器读数」工具。",
       () => save("scope.csv", csv([["time (s)", "IN (V)", "OUT (V)"], ...r.wave]), "text/csv"),
     ],
+    [
+      "Multisim 初始工程 · .ms14",
+      "固定课堂参数。已在 Multisim 14.3 中打开并核对接线。",
+      () => saveCircuit(s.p, r.net, false),
+    ],
+    [
+      "整套机房包 · ZIP",
+      "初始工程、当前网表、接线说明与初始参数的扫频 CSV。",
+      () => saveCircuit(s.p, r.net, true),
+    ],
   ],
   action(k, el, ctx) {
+    if (k === "sweepCompare") return compareSweep(ctx);
     if (k === "corner") {
       ctx.session.p.f = +corner(ctx.session.p).toPrecision(12);
       ctx.change();
@@ -315,11 +349,12 @@ export const analog = {
         "circuit",
         "在 Multisim 核对",
         schema(ctx.session.p) +
-          '<ol class="shortGuide">' +
+          benchGuide(ctx.session.p) +
+          '<details><summary>按当前设置建电路与核对网表</summary><ol class="shortGuide">' +
           multisimHelp.map((t) => "<li>" + t + "</li>").join("") +
           '</ol><pre class="codeBlock">' +
           esc(ctx.result.net) +
-          '</pre><div class="dlgFoot">' +
+          '</pre></details><div class="dlgFoot">' +
           button("close", "关闭") +
           button("artifact", "下载网表", "primary", "down", 'data-i="0"') +
           "</div>",

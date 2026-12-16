@@ -5,7 +5,7 @@ const loading = new Map();
 async function read(name) {
   if (document.getElementById("file-" + name)) return asset(name);
   const address = __VENDOR_PATHS__[name],
-    hash = address?.match(/^\.\.\/(?:model|study)\/assets\/[a-z]+\.([a-f0-9]{12})\.bin$/)?.[1];
+    hash = address?.match(/^\.\.\/(?:model|study|studio)\/assets\/[a-z]+\.([a-f0-9]{12})\.bin$/)?.[1];
   if (!hash) throw Error("这个版本缺少本机工具资源。请刷新后再试。");
   // Retry once, bypassing any truncated response cached by a browser or proxy.
   // Leave a failed entry out of the shared cache so the user can resume on this page.

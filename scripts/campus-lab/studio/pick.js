@@ -25,7 +25,7 @@ export const jobs = {
   logic: ["老师给了真值表，要用 Quartus", "点格子改逻辑，下载 Verilog、仿真文件和参考真值表。"],
   trace: ["仿真结果跟预期对不上", "打开参考 CSV 和仿真 VCD，定位第一处输入或输出差异。"],
   counter: ["我想看计数器何时回零", "按拍切换复位与使能，检查波形和自测代码。"],
-  filter: ["我想在 Multisim 验证滤波器", "切换低通、高通或带通，看响应并带走 SPICE 网表。"],
+  filter: ["我想在 Multisim 验证滤波器", "查看波形、下载可编辑的 .ms14 初始工程，放回扫频表核对。"],
   spectrum: ["我想从一段信号找出主要频率", "打开两列波形，读频谱主峰，导出可复算的 MWORKS 脚本。"],
   scope: ["我导出了示波器的三列数据", "填写时间和两路电压，估计频率和相位差。"],
   sound: ["我想听吸声板的效果", "听改造前后，调净尺寸和覆盖面积，下载教室模型或生成展板。"],
@@ -100,7 +100,8 @@ const clues = {
   logic: "Verilog 组合逻辑 数字电路 真值表 化简 卡诺图 逻辑门 FPGA",
   counter: "Verilog 数字电路 时序 仿真 使能 同步 模值 FPGA",
   trace: "Verilog VCD Quartus 对照 仿真 预期 波形 调试",
-  filter: "模拟电路 模电 波特图 RC RLC 正弦 高通 低通 带通 SPICE 电路",
+  filter:
+    "模拟电路 模电 波特图 RC RLC 正弦 高通 低通 带通 SPICE 电路 ms14 Multisim 扫频 增益 截止频率 机房包",
   scope: "波形 相位 示波器 峰峰值 有效值 频率 RMS",
   spectrum: "频谱 频率 FFT MWORKS Julia 采样 信号 窗函数",
   sound: "混响 吸声板 试听 Rhino 犀牛 声学 T60",
