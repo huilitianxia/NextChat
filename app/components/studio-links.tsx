@@ -23,6 +23,7 @@ const topics: Record<string, readonly (readonly [string, string, string])[]> = {
   ],
   medical: [
     ["clinic/consult", "模拟问诊", "用虚构病例练习沟通，结束后复盘"],
+    ["clinic/partner", "双人对练", "同学轮流问答，结束后互评，也能打印角色卡"],
     ["clinic/present", "病史归纳", "归类虚拟线索，练一分钟口头汇报"],
     ["clinic/slide", "标图自测", "用无隐私的教学图，遮住答案再练一次"],
   ],

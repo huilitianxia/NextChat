@@ -1,6 +1,7 @@
 import { $, esc, button, need, neat, choose, tag } from "./base.js";
 import { reportLesson, transferInterview } from "./case-report.js";
 import { atlas } from "./slide.js";
+import { partnered } from "./partner.js";
 const refs = [
   [
     "https://med.stanford.edu/md/mdhandbook/section-5-assessment-of-student-academic-performance/section-5-5-standardized-patient-teaching-and-assessment-activities.html",
@@ -322,7 +323,11 @@ const consult = {
   symbol: "clinic",
   settings: "选择练习",
   wordLabel: "下载本次问诊复盘 Word",
-  reviewDeck:items.map(([,name,q])=>["练习「"+name+"」时，试着说一句自己的话。","可以这样说　"+q,"问诊表达"]),
+  reviewDeck: items.map(([, name, q]) => [
+    "练习「" + name + "」时，试着说一句自己的话。",
+    "可以这样说　" + q,
+    "问诊表达",
+  ]),
   intro: "选一位虚构患者，试着听出对方最关心的事。可以自己提问，也可以用旁边的示范问句。",
   initial: () => ({ cases: cases.map(episode), p: { caseId: "0", mode: "practice" } }),
   controls: (s) => [
@@ -406,6 +411,7 @@ const consult = {
           ? button("passFacts", "带线索去归纳", "primary", "next") +
             button("repeatCase", "再练这位", "outline", "undo")
           : button("finishVisit", "结束并复盘", "primary", "check")) +
+        (!done && !t.dialog.length ? button("pairGo", "和同学对练", "outline", "swap") : "") +
         button("speak", "朗读上句", "outline", "sound") +
         button("aiCase", done ? "AI 复盘草稿" : "让 AI 扮演患者", "quiet", "ask"),
       metrics: [
@@ -574,6 +580,10 @@ const consult = {
       });
       return;
     }
+    if (k === "pairGo") {
+      location.hash = "clinic/partner";
+      return;
+    }
     if (k === "question" || k === "exampleQ") {
       const i =
         k === "exampleQ"
@@ -608,4 +618,9 @@ const consult = {
   },
   leave: stop,
 };
-export const clinic = [consult, reportLesson(cases, items, refs), atlas];
+export const clinic = [
+  consult,
+  partnered(cases, items, refs),
+  reportLesson(cases, items, refs),
+  atlas,
+];

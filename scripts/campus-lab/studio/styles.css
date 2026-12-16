@@ -4052,3 +4052,191 @@ dialog.boardModal {
     flex: 1 0 auto;
   }
 }
+.pairCard,
+.pairLive {
+  background: var(--wash, #f4f7f3);
+  border-radius: 13px;
+  padding: 22px 24px;
+  line-height: 1.65;
+}
+.pairCard > small,
+.pairReply span {
+  font-weight: 650;
+  color: var(--accent);
+}
+.pairCard h2 {
+  margin: 6px 0 12px;
+  font-size: 21px;
+}
+.pairCard p,
+.pairLive p {
+  margin: 5px 0;
+}
+.pairCard > div,
+.pairCard > details {
+  margin: 13px 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.pairCard > div p,
+.pairCard > details p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.pairCard > details summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+}
+.pairCard > details > div {
+  margin-top: 11px;
+}
+.pairCard > .pairChecks {
+  margin-bottom: 0;
+}
+.pairChecks > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 13px;
+  padding: 11px 0;
+  align-items: center;
+}
+.pairChecks > div > div {
+  display: flex;
+  gap: 7px;
+  flex: none;
+}
+.pairChecks > div + div {
+  border-top: 1px dashed var(--line);
+}
+.pairChecks > div > p {
+  color: var(--ink);
+}
+.pairChecks button[aria-pressed="true"],
+.pairKeys button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.pairKey,
+.pairReply {
+  scroll-margin-top: 85px;
+}
+.pairKeys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.pairKeys button {
+  min-height: 42px;
+  line-height: 1.35;
+  font-weight: 550;
+  font-size: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  padding: 9px 5px;
+  white-space: normal;
+}
+.pairKeys .matched {
+  background: var(--light, #dcece7);
+  color: var(--accent);
+}
+.pairKeys button:hover {
+  border-color: var(--accent);
+}
+.pairReply {
+  padding: 15px 18px;
+  background: #fff;
+  border-radius: 9px;
+  margin: 14px 0;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.pairReply button {
+  margin-top: 6px;
+}
+.pairWelcome {
+  font-weight: 600;
+  padding-top: 8px;
+  font-size: 16px;
+}
+#pairTimer {
+  font-size: 22px;
+  line-height: 1.23;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 840px) {
+  .pairChecks > div {
+    align-items: start;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pairCard,
+  .pairLive {
+    padding: 15px;
+  }
+  .pairChecks button {
+    min-height: 43px;
+  }
+}
+@media (max-width: 535px) {
+  .pairLive {
+    padding: 12px;
+  }
+  .pairLive .hint {
+    font-size: 12px;
+  }
+  .pairKeys {
+    gap: 5px;
+  }
+  .pairKeys button {
+    font-size: 13px;
+    min-height: 45px;
+    padding: 6px 4px;
+  }
+  .pairCard h2 {
+    font-size: 19px;
+  }
+  .pairReply {
+    padding: 11px 13px;
+    margin: 10px 0;
+  }
+}
+@media (max-width: 355px) {
+  .pairKeys {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media print {
+  .pocketSheet .paperPair h2 {
+    font-size: 13pt;
+    margin: 5mm 0 2mm;
+    color: #1b3832;
+    line-height: 1.35;
+  }
+  .pocketSheet .paperPair p {
+    font-size: 10.5pt;
+    line-height: 1.5;
+    color: #222;
+    margin: 1mm 0 3mm;
+  }
+  .paperPair .pairBlank {
+    border-bottom: 0.55pt dashed #708482;
+    height: 22mm;
+    padding-top: 3mm;
+    color: #4a5958;
+  }
+  .paperPair .paperCues > div {
+    display: grid;
+    grid-template-columns: 42mm 1fr;
+    gap: 3mm;
+    font-size: 10pt;
+    border-top: 0.5pt solid #ccd2cd;
+    padding: 1.35mm 0;
+    break-inside: avoid;
+  }
+  .paperPair .paperCues > div b {
+    font-weight: 600;
+  }
+}

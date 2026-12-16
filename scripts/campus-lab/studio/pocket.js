@@ -58,10 +58,10 @@ export function downloadPocket(pack) {
     "text/html;charset=utf-8",
   );
 }
-function printDeck(ctx, pack, key) {
+export function printWorksheet(ctx, html) {
   const paper = document.createElement("div");
   paper.id = "studioWorksheet";
-  paper.innerHTML = worksheet(pack, key);
+  paper.innerHTML = html;
   ctx.close();
   $("studioWorksheet")?.remove();
   document.body.appendChild(paper);
@@ -134,6 +134,7 @@ export function choosePocket(ctx) {
       downloadPocket(pack);
       ctx.notice("已生成 " + pack.items.length + " 张卡。请从浏览器下载列表打开新文件。");
     }
-    if (k === "printPapers" || k === "printKeys") printDeck(ctx, pack, k === "printKeys");
+    if (k === "printPapers" || k === "printKeys")
+      printWorksheet(ctx, worksheet(pack, k === "printKeys"));
   });
 }
