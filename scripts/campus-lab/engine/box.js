@@ -1,19 +1,37 @@
 import {ungzip} from 'pako';
+import {downloadStatic} from './download.js';
 const memo=new Map();
 export function bytes(b64){
   const t=atob(b64.trim()),a=new Uint8Array(t.length);
   for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);
   return a;
 }
-export async function asset(key){
+export async function getPacked(path,notify){
+  const key=path?.match(/^(?:\.|\.\.\/(?:model|study|studio))\/assets\/[a-z0-9_-]+\.([a-f0-9]{12})\.bin$/)?.[1];
+  if(!key)throw Error("这个版本缺少工具资源，请刷新或使用离线包。");
+  for(let attempt=0;attempt<2;attempt++){
+    let invalid=false;
+    try{
+      const data=await downloadStatic(path,{reload:!!attempt,progress:typeof notify==="function"?notify:null});
+      invalid=true;
+      const actual=await digest(data);
+      if(actual&&actual.slice(0,12)!==key)throw Error("mismatch");
+      return ungzip(data);
+    }catch(e){
+      if(attempt)throw Error(invalid||e?.message==="mismatch"?
+        "组件下载不完整。请刷新后再试，或在校园工作台首页准备电脑离线包。":
+        "暂时连不上工具站。请检查网络后再试，或在校园工作台首页准备电脑离线包。");
+    }
+    await pauseFor(500);
+  }
+}
+export async function asset(key,notify){
   if(!/^[a-z0-9_-]+$/.test(key))throw Error('资源名无效');
   const b=document.getElementById('file-'+key);
   if(b)return ungzip(bytes(b.textContent));
   const link=document.querySelector('meta[name="file-'+key+'"]');
   if(!link||!/^\.\/assets\/[a-z0-9.-]+\.bin$/.test(link.content))throw Error('缺少本机资源 '+key);
-  const res=await fetch(link.content,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
-  if(!res.ok)throw Error('无法加载资源 '+key);
-  return ungzip(new Uint8Array(await res.arrayBuffer()));
+  return getPacked(link.content,notify);
 }
 export async function moduleFile(k){
   if(memo.has(k))return memo.get(k);

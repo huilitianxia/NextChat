@@ -1,5 +1,6 @@
 import {asset,deadline,moduleFile} from './box.js';
 import {clean} from './pdf.js';
+import {proofreader} from './headings.js';
 let serial=0;
 function supportsSIMD(){
  try{return WebAssembly.validate(Uint8Array.of(0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11))}catch{return false}
@@ -8,12 +9,20 @@ const resource=data=>URL.createObjectURL(new Blob([data],{type:'text/javascript'
 export function reader(progress=()=>{}){
  let worker=null,creating=null,dropped=false,urls=[],rejectNow=null,lastFault='';
  const ticket=++serial;
+ const checkHeading=proofreader(()=>dropped);
  function cleanup(){for(const uri of urls)URL.revokeObjectURL(uri);urls=[]}
  async function init(){
     if(worker)return worker;if(creating)return creating;
     creating=(async()=>{
        progress('加载本地文字识别',0);
-       const [mod,core,w,cn,en]=await Promise.all([moduleFile('ocr'),asset(supportsSIMD()?'simd':'scalar'),asset('ocrworker'),asset('cn'),asset('en')]);
+       const seen=new Map();
+       const load=key=>asset(key,n=>{
+         if(dropped)return;
+         seen.set(key,n);
+         const size=Array.from(seen.values()).reduce((a,b)=>a+b,0);
+         progress('加载识别组件 '+(size/1e6).toFixed(1)+' MB',0);
+       });
+       const [mod,core,w,cn,en]=await Promise.all([moduleFile('ocr'),load(supportsSIMD()?'simd':'scalar'),load('ocrworker'),load('cn'),load('en')]);
        if(dropped)throw Error('识别已取消');
        // Tesseract 6 accepts language objects in loadLanguage, but initialize joins
        // their data buffers as names. Pass only the language codes for that job.
@@ -64,8 +73,10 @@ export function reader(progress=()=>{}){
              const alt=clean(t.data.text||'').replace(/\n/g,' ');
              if(alt&&alt!==lead){
                 uncertain=true;
+                const match=await checkHeading(c,v.box,lead,alt,Math.max(v.score,t.data.confidence));
                 const quality=s=>/[一-龥]/.test(s)?0:-8;
-                if((t.data.confidence+quality(alt)>v.score+quality(lead)+.1||(/^[A-Z]{3,}$/.test(lead)&&/[一-龥]/.test(alt)))&&alt.length<=1.65*lead.length+3&&alt.length>=lead.length*.52){
+                if(match){text=text.replace(lead,()=>match);lead=match}
+                else if((t.data.confidence+quality(alt)>v.score+quality(lead)+.1||(/^[A-Z]{3,}$/.test(lead)&&/[一-龥]/.test(alt)))&&alt.length<=1.65*lead.length+3&&alt.length>=lead.length*.52){
                     text=text.replace(lead,()=>alt);lead=alt;
                 }
              }

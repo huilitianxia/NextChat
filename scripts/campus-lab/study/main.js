@@ -7,6 +7,7 @@ import {guideWord,packets,studyTypes,rawText,markdown,word,wordType,zipped} from
 import {memoKey,encodeMemo,validateMemo,saveMemo,readMemo,eraseMemo,clearAll} from '../engine/cache.js';
 import {receiveFromChat} from './receive.js';
 import {paint,icon} from './icons.js';
+import {openCorrection,correction} from './correct.js';
 import {endPreparation,lessonCards,lessonPicture} from './practice.js';
 paint();
 let live=null,run=0,busy=false,dialogMode='',timer=null,sourceTick=0,zoomTick=0,lastControl=null,deck=[],card=0,reveal=false,focus='',plan=0,pickBatch=0,rememberedRead=null;
@@ -29,6 +30,7 @@ const flash=(v,fail=false)=>{
 const loading=(msg='')=>{busy=!!msg;$('mask').hidden=!busy;if(busy)text('loading',msg)};
 function close(){
  endPreparation();
+ if($('proofPage'))release($('proofPage'));
  if(!$('dialog').open)return;
  if(dialogMode==='replace')rememberedRead=null;
  if($('large'))release($('large'));
@@ -37,6 +39,7 @@ function close(){
 }
 function modal(mode,name,body,wide=false){
  endPreparation();
+ if($('proofPage'))release($('proofPage'));
  const d=$('dialog');if(!d.open)lastControl=document.activeElement;
  if($('large'))release($('large'));
  dialogMode=mode;d.className=wide?'enlarge':'';
@@ -259,6 +262,7 @@ function refresh(rebuild=true){
  j.filtered=list;
  const nav=list.length>pages?`<div class="spread" style="padding:9px 0">${hot('earlier','上一组','minor','left',top?'':'disabled')}<small>${top+1} / ${Math.ceil(list.length/pages)} 组 · 共 ${list.length} 页</small>${hot('later','下一组','minor','right',list.length>(top+1)*pages?'':'disabled')}</div>`:'';
  let c=-1,s=nav;
+ if(j.filter==='pending'&&!query&&list.some(e=>e.usable))s+=hot('walkChecks','对照原页，逐张校订','outline checkQueue','edit');
  for(const e of list.slice(top*pages,(top+1)*pages)){
     if(c!==e.section){c=e.section;const h=b.chapters[c];
        s+=`<div class="groupLabel">${esc(h.label)}<span>P${range(h.start,h.end)}</span></div>`}
@@ -344,19 +348,24 @@ async function importMemo(file){
 function edit(){
  const p=current(),e=atEntry();
  if(!e)return;
- modal('edit','校订第 '+p.n+' 页',`<div class="notice">修改的是本次摘录，原始 PDF 不变。请与原件核对公式和数字。</div>
- <label for="editHeading">提纲标题</label><input id="editHeading" maxlength="64" value="${esc(p.custom||e.title)}">
- <label for="editText">本页正文</label><textarea id="editText" rows="8" maxlength="250000">${esc(p.text||'')}</textarea>
- <div class="btns">${hot('close','取消')+hot('finishEdit','保存并标为已核对','primary','check')}</div>`);
+ openCorrection(live,e,{modal,hot});
 }
 function mark(){
  refresh(true);store(live,true);
 }
-function finishEdit(){
- const p=current(),s=clean($('editText').value),custom=plain($('editHeading').value);
- if(!s||!custom)return flash('请填写标题和本页可读的内容。',true);
- p.text=s;p.custom=custom;p.lead=custom;p.ack=true;p.method='edit';p.damaged=false;p.uncertain=false;p.grade=0;
- close();mark();flash('已更新第 '+p.n+' 页');
+function walkChecks(after=0){
+ const queue=live.book.need.filter(e=>e.usable);
+ const next=queue.find(e=>e.p.n>after)||queue[0];
+ if(!next)return flash(live.book.need.length?'其他待核对页没有可用正文，请查看原件或重新识别。':'本轮待核对页已处理。');
+ jump(next.p.n,true,false,true).catch(fail);
+ edit();
+}
+function finishEdit(next=false){
+ const p=current();
+ Object.assign(p,correction(p,atEntry()));
+ close();mark();
+ if(next)return walkChecks(p.n);
+ flash('已更新第 '+p.n+' 页');
 }
 function chooseOcr(){
  if(live.running)return flash('请先点上方「暂停」，等当前页处理完成。');
@@ -562,6 +571,8 @@ async function action(k,b){
   case 'magnify':b.textContent=$('large').classList.toggle('plus')?'适应窗口':'原始尺寸';break;
   case 'edit':edit();break;
   case 'finishEdit':finishEdit();break;
+  case 'walkChecks':walkChecks();break;
+  case 'verifyNext':finishEdit(true);break;
   case 'ocr':chooseOcr();break;
   case 'doOCR':{
      const psm=$('mode').value;close();await readAll(j,[p],psm);break

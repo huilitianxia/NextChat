@@ -62,8 +62,16 @@ async function recognize(canvas, signal, progress) {
     abort;
   try {
     progress("正在准备本机识别工具…");
+    const fetched = new Map();
     const [js, core, w, en] = await Promise.all(
-      ["ocr", "scalar", "ocrworker", "en"].map(readResource),
+      ["ocr", "scalar", "ocrworker", "en"].map((key) =>
+        readResource(key, (n) => {
+          if (signal.aborted) return;
+          fetched.set(key, n);
+          const size = [...fetched.values()].reduce((a, b) => a + b, 0);
+          progress("正在加载识别组件　" + (size / 1e6).toFixed(1) + " MB");
+        }),
+      ),
     );
     if (signal.aborted) throw Error("已取消");
     module = resource(js);

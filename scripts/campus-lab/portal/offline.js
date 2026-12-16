@@ -1,3 +1,5 @@
+import { downloadStatic } from "../engine/download.js";
+const pending = new Map();
 const el = (id) => document.getElementById(id);
 const { files, output } = JSON.parse(el("kit").textContent);
 const checked = new Map();
@@ -12,31 +14,28 @@ function progress(percent, text) {
 function showFetch() {
   let bytes = 0;
   for (const data of checked.values()) bytes += data.length;
-  progress((70 * bytes) / total, `已核对 ${checked.size}/${files.length} 个文件 · ${label(bytes)}`);
+  for (const size of pending.values()) bytes += size;
+  progress((70 * bytes) / total, `已核对 ${checked.size}/${files.length} 项 · ${label(bytes)}`);
 }
-async function request(file, signal) {
-  const child = new AbortController();
-  const cancel = () => child.abort();
-  signal.addEventListener("abort", cancel, { once: true });
-  const timeout = setTimeout(cancel, 30000);
+async function request(file, signal, attempt) {
   try {
-    const response = await fetch("../" + file.name, {
-      signal: child.signal,
-      redirect: "error",
-      credentials: "omit",
-      referrerPolicy: "no-referrer",
-      cache: "no-cache",
+    const bytes = await downloadStatic("../" + file.name, {
+      signal,
+      reload: !!attempt,
+      limit: file.size,
+      progress: (size) => {
+        if (signal.aborted) return;
+        pending.set(file.name, size);
+        showFetch();
+      },
     });
-    if (!response.ok) throw Error("network");
-    const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.byteLength !== file.size) throw Error("mismatch");
     const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
     if (Array.from(hash, (x) => x.toString(16).padStart(2, "0")).join("") !== file.sha)
       throw Error("mismatch");
     return bytes;
   } finally {
-    signal.removeEventListener("abort", cancel);
-    clearTimeout(timeout);
+    if (!signal.aborted) pending.delete(file.name);
   }
 }
 async function collect(signal) {
@@ -46,7 +45,7 @@ async function collect(signal) {
       const file = todo.shift();
       for (let i = 0; i < 2; i++) {
         try {
-          const bytes = await request(file, signal);
+          const bytes = await request(file, signal, i);
           if (signal.aborted) return;
           checked.set(file.name, bytes);
           showFetch();
@@ -113,6 +112,7 @@ function interrupt() {
   const old = active;
   active = null;
   old.abort();
+  pending.clear();
   showFetch();
   el("prepare").textContent = "继续准备";
   status("已暂停。保留这个页面，就能从刚才的进度继续。", "paused");
@@ -143,6 +143,7 @@ async function start() {
     if (task.signal.aborted) return;
     active = null;
     task.abort();
+    pending.clear();
     showFetch();
     const message =
       error.message === "mismatch"
