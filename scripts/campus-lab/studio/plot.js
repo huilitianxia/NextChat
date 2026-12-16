@@ -25,7 +25,8 @@ export const plot = {
   settings: "轴名、颜色和数据",
   dataLabel: "横轴和纵轴",
   symbol: "chart",
-  intro: "先看横轴和纵轴分别是什么，再填两列数。画好的图可以直接放进 Word，也可以把数值带到 Origin。",
+  intro:
+    "粘贴两列数就能作图。只有曲线截图时，点「换成我的数据 → 图上取数」。可以把图放进 Word，或把数值带到 Origin。",
   initial: () => ({
     p: { x: "横轴 X", xu: "", y: "纵轴 Y", yu: "", mode: "line", tone: "sea" },
     rows: [
@@ -183,7 +184,7 @@ export const plot = {
               ],
               [
                 "看直线和点相差多少",
-                "残差 = 实测纵坐标 − 拟合纵坐标",
+                "残差 = 输入纵坐标 − 拟合纵坐标",
                 "均方根误差为 " + fmt(r.rmse) + "。R² = 1 − 残差平方和 / 总离差平方和。",
               ],
             ]
@@ -197,7 +198,11 @@ export const plot = {
       "用表格软件打开。拟合模式下还带拟合值、残差。",
       () =>
         save(
-          "绘图数据.csv",
+          s.origin === "estimated"
+            ? "绘图数据-图上估读.csv"
+            : s.origin === "estimatedDemo"
+            ? "绘图数据-示例图估读.csv"
+            : "绘图数据.csv",
           "\uFEFF" + csv([r.tables[0].head, ...r.tables[0].rows]),
           "text/csv;charset=utf-8",
         ),

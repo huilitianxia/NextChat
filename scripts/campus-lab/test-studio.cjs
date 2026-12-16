@@ -7,6 +7,7 @@ const build = es.buildSync({
   stdin: {
     contents: [
       "base",
+      "read-axis",
       "deck",
       "spectrum",
       "mol-format",
@@ -48,6 +49,83 @@ const near = (actual, expected, tolerance = 1e-8) =>
     actual + " vs " + expected,
   );
 const find = (set, key) => set.find((v) => v.id === key);
+// Four independent ticks, with a tilted image, reverse scale, and a nonzero origin.
+{
+  const cal = T.calibrate(
+    [
+      [20, 30],
+      [120, 40],
+      [110, 210],
+      [119, 120],
+    ],
+    [-3, 5, 12, 3],
+  );
+  const q = cal([65.5, 80]);
+  const t = ((65.5 - 20) * -90 - (80 - 30) * 9) / -9090;
+  const f = (100 * (80 - 210) - 10 * (65.5 - 110)) / -9090;
+  near(q.values[0], -3 + 8 * t);
+  near(q.values[1], 12 - 9 * f);
+  assert(q.outside);
+  const log = T.calibrate(
+    [
+      [100, 10],
+      [300, 10],
+      [3, 500],
+      [3, 100],
+    ],
+    ["1e-2", 100, 10, 1000],
+    [true, true],
+  );
+  near(log([200, 300]).values[0], 1);
+  near(log([200, 300]).values[1], 100);
+  assert(!log([200, 300]).outside);
+  const box = [
+    [32, 18],
+    [32, 118],
+    [40, 55],
+    [140, 55],
+  ];
+  assert.deepEqual(T.calibrate(box, [10, 0, 0, 100])([100, 78]).values, [4, 60]);
+  for (const [ticks, labels, flags] of [
+    [box.slice(0, 3), [1, 2, 3, 4]],
+    [box, [0, 0, 0, 10]],
+    [box, [0, 1, "", -2]],
+    [box, [0, 1, 0, 10], [true, false]],
+    [
+      [
+        [0, 1],
+        [1, 1],
+        [4, 50],
+        [45, 60],
+      ],
+      [0, 2, 3, 4],
+    ],
+    [
+      [
+        [0, 0],
+        [100, 0],
+        [10, 0],
+        [55, 3],
+      ],
+      [1, 10, 11, 55],
+    ],
+  ])
+    assert.throws(() => T.calibrate(ticks, labels, flags));
+  for (let i = 0; i < 200; i++) {
+    const r = i * 0.07,
+      u = [120 * Math.cos(r), 120 * Math.sin(r)],
+      w = [75 * Math.cos(r + 1.44), 75 * Math.sin(r + 1.44)];
+    const xy = (s, t) => [50 + u[0] * s + w[0] * t, 120 + u[1] * s + w[1] * t];
+    const at = T.calibrate(
+      [xy(0, 0), xy(1, 0), xy(0, 0.1), xy(0, 0.9)],
+      [-3, 107, 1, 1000],
+      [false, true],
+    );
+    const [x, y] = at(xy(0.67, 0.7)).values;
+    near(x, 70.7);
+    near(y, 10 ** 2.25);
+  }
+}
 const docs = new Set();
 for (const list of [
   T.addReview(T.chem),

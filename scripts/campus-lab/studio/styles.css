@@ -3316,3 +3316,330 @@ dialog.boardModal {
   font-size: 13px;
   padding: 8px 12px;
 }
+/* Take approximate XY values from a chart without sharing the image. */
+.pointDialog {
+  width: min(998px, 96vw);
+}
+.pointDialog #dialogScroll {
+  padding: 12px 20px 15px;
+}
+.pointDialog .dlgFoot {
+  margin-top: 9px;
+  gap: 7px;
+}
+.pointInfo,
+.axisTitle,
+.axisTitle label,
+.tickInputs,
+.tickInputs > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pointInfo,
+.axisTitle {
+  justify-content: space-between;
+}
+.pointInfo {
+  line-height: 1.4;
+  padding: 0 0 9px;
+  flex-wrap: wrap;
+  color: var(--accent);
+}
+.pointInfo b {
+  font-size: 15px;
+}
+.pointInfo small {
+  font-size: 13px;
+}
+#tickCount {
+  font-weight: 650;
+  white-space: nowrap;
+}
+#pointHost {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: #f3f6f2;
+}
+.pointCanvas {
+  display: block;
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+}
+.pointImage {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(48dvh, 530px);
+}
+#pointMarker {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+#pointMarker:focus-visible {
+  outline: 3px solid #a75328;
+  outline-offset: -3px;
+}
+.tickGroup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 23px;
+  margin: 9px 0 6px;
+}
+.axisTitle {
+  font-size: 13px;
+  margin-bottom: 6px;
+  line-height: 1.5;
+}
+.axisTitle b {
+  max-width: 70%;
+}
+.axisTitle label {
+  white-space: nowrap;
+  color: var(--muted);
+  gap: 4px;
+}
+.axisTitle label input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+.tickInputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tickInputs > span {
+  gap: 4px;
+}
+.tickInputs input {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--line);
+  padding: 6px 8px;
+  min-height: 36px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 550;
+  font-size: 14px;
+}
+.tickButton {
+  font-size: 13px;
+  min-width: 52px;
+  min-height: 36px;
+  background: #eef1ed;
+  color: #536765;
+  padding: 2px 5px;
+  border: 1px solid transparent;
+}
+.tickButton.isDone {
+  color: var(--accent);
+  background: var(--tint);
+}
+.tickButton.isPicking {
+  color: #9a471e;
+  background: #fff4df;
+  border-color: #da9f72;
+}
+#pointReadout {
+  margin: 10px 0 4px;
+  color: var(--accent);
+  font-size: 15px;
+  line-height: 1.5;
+  font-weight: 620;
+}
+.pointRows {
+  margin: 10px 0;
+  max-height: min(345px, 42dvh);
+}
+.pointRows table {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+.pointRows input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pointRows :is(td, th) {
+  padding: 5px;
+  white-space: normal;
+}
+.pointRows th:first-child {
+  width: 57px;
+  text-align: center;
+}
+.pointRows th:last-child {
+  width: 40px;
+}
+.pointOutside {
+  display: block;
+  color: #a84e16;
+}
+.pointRows .iconText {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+@media (max-width: 780px) {
+  .tickGroup {
+    grid-template-columns: 1fr;
+  }
+  .axisTitle {
+    margin-bottom: 4px;
+  }
+  .pointDialog #dialogScroll {
+    padding: 12px;
+  }
+  .pointDialog .dlgFoot button {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
+  .pointDialog .dlgFoot {
+    gap: 4px;
+  }
+  #pointReadout {
+    font-size: 13px;
+  }
+  .pointInfo {
+    gap: 4px;
+  }
+  .pointInfo b {
+    font-size: 14px;
+  }
+  .pointImage {
+    max-height: min(45dvh, 410px);
+  }
+}
+@media (max-width: 421px) {
+  #dialog .subtabs:has([data-act="tracePlot"]) .tab {
+    font-size: 12px;
+    letter-spacing: -0.03em;
+    padding-inline: 1px;
+  }
+  .pointDialog .dlgFoot button {
+    padding: 7px 6px;
+  }
+  .pointDialog .dlgFoot svg {
+    display: none;
+  }
+  .pointRows th:first-child {
+    width: 39px;
+  }
+}
+@media (max-width: 355px) {
+  #dialog .subtabs:has([data-act="tracePlot"]) .tab {
+    font-size: 11px;
+  }
+}
+.pointDialog .fineButton {
+  margin-right: auto;
+  background: var(--pale);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 650;
+  min-height: 37px;
+  padding: 6px 11px;
+}
+.pointDialog .fineButton:disabled {
+  opacity: 0.6;
+}
+.adjustDialog {
+  width: min(520px, 95vw);
+}
+.pointAdjust > label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-weight: 600;
+}
+.pointAdjust select {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  color: var(--ink);
+  background: var(--base);
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.magnify {
+  display: flex;
+  gap: 12px;
+  justify-content: space-evenly;
+  align-items: center;
+  margin-block: 16px;
+}
+#adjustZoom {
+  display: block;
+  width: min(50%, 212px);
+  aspect-ratio: 1;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.adjustArrows {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.adjustArrows button {
+  padding: 0;
+  width: clamp(35px, 10vw, 48px);
+  height: clamp(35px, 10vw, 48px);
+  font:
+    600 19px Arial,
+    sans-serif;
+  align-items: center;
+  justify-content: center;
+}
+.adjustArrows button.quiet {
+  font: 500 13px var(--font);
+}
+.adjustArrows button:first-child {
+  grid-column: 2;
+}
+.adjustArrows button:nth-child(2) {
+  grid-column: 1;
+}
+.adjustArrows button:last-child {
+  grid-column: 2;
+}
+#adjustValue {
+  display: block;
+  text-align: center;
+  margin: 8px 0;
+  font-size: 15px;
+  color: var(--accent);
+}
+@media (max-width: 480px) {
+  .pointDialog .dlgFoot:has(.fineButton) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pointDialog .dlgFoot .fineButton {
+    margin-right: 0;
+  }
+  .pointDialog .dlgFoot:has(.fineButton):not(:has(#takeBack)) .primary {
+    grid-column: 1/-1;
+  }
+  .adjustArrows button {
+    font-size: 16px;
+    min-width: 0;
+    min-height: 0;
+  }
+}

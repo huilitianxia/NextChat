@@ -1,6 +1,8 @@
 import { $, esc, button, neat, number, need, save } from "./base.js";
 import { xlsx, dataType, loadTable, textRows, colIndex } from "./office.js";
 import { readPhoto } from "./photo.js";
+import { readChart } from "./chart-input.js";
+import { canTrace, estimated } from "./read-axis.js";
 import { transpose, stack } from "./reshape.js";
 import { moveCell } from "./rowkeys.js";
 const maxManual = 90;
@@ -140,7 +142,7 @@ export function editGrid(ctx) {
   }
   function grid() {
     const many = rows.length > maxManual;
-    const sample = mark === "sample" || mark === "adjusted";
+    const sample = mark === "sample" || mark === "adjusted" || mark === "estimatedDemo";
     return `<div class="spread"><span class="hint">${
       many
         ? "共 " + rows.length + " 行，预览前 8 行和最后一行。批量修改请在原表中进行。"
@@ -232,25 +234,30 @@ export function editGrid(ctx) {
      mismatch() ? '<div class="notice amber">' + esc(mismatch()) + "</div>" : ""
    }<label class="remember"><input type="checkbox" id="unitsOK">已核对列顺序和单位。取数区不要含合计、备注和其他组。</label>`;
   }
-  function photo(start) {
-    readPhoto(
-      ctx,
-      fields,
-      layout,
-      (data) => {
-        need(data.length > 0, "还没有填写数字。");
-        const check = d.calc({ ...s, rows: data });
-        need(check?.metrics, "请检查数字。");
-        ctx.checkpoint?.();
-        s.origin = JSON.stringify(data) === JSON.stringify(example) ? "sample" : "photo";
-        s.rows = data;
-        close();
-        update(true);
-        ctx.focusTo("figure");
-        notice("已按核对后的 " + data.length + " 行数据更新。");
-      },
-      start,
+  function commitImage(data, kind = "photo", detail = "") {
+    need(data.length > 0, "还没有填写数字。");
+    const check = d.calc({ ...s, rows: data });
+    need(check?.metrics, "请检查数字。");
+    ctx.checkpoint?.();
+    s.origin =
+      JSON.stringify(data) === JSON.stringify(example)
+        ? estimated(kind)
+          ? "estimatedDemo"
+          : "sample"
+        : kind;
+    s.rows = data;
+    s.chartDetail = detail;
+    close();
+    update(true);
+    ctx.focusTo("figure");
+    notice(
+      estimated(kind)
+        ? "已按 " + data.length + " 个点计算，结果标记为图上估读。"
+        : "已按核对后的 " + data.length + " 行数据更新。",
     );
+  }
+  function photo(start) {
+    readPhoto(ctx, fields, layout, (data) => commitImage(data), start);
   }
   function layout() {
     let body =
@@ -259,7 +266,8 @@ export function editGrid(ctx) {
         rawButton("grid", "逐行填写") +
         rawButton("paste", "从表格粘贴") +
         rawButton("file", "打开文件") +
-        button("photoGrid", "截图读表", "tab scanTab", "photo")
+        button("photoGrid", "截图读表", "tab scanTab", "photo") +
+        (canTrace(d) ? button("tracePlot", "图上取数", "tab scanTab", "chart") : "")
       }</div>`;
     if (stage === "grid") body += grid();
     else if (stage === "paste")
@@ -374,6 +382,7 @@ export function editGrid(ctx) {
       try {
         warning = "";
         if (action === "photoGrid") return photo();
+        if (action === "tracePlot" && canTrace(d)) return readChart(ctx, fields, layout, commitImage);
         if (action === "transpose")
           return shape === "rotate" ? prepare(original) : prepare(transpose(batch), "rotate");
         if (action === "undoShape") return prepare(original);
@@ -443,12 +452,15 @@ export function editGrid(ctx) {
           s.origin = batch
             ? "imported"
             : modified
-            ? ["sample", "adjusted"].includes(mark)
+            ? estimated(mark)
+              ? mark
+              : ["sample", "adjusted"].includes(mark)
               ? "adjusted"
               : "entered"
             : origin;
           if (JSON.stringify(data) === JSON.stringify(example)) s.origin = "sample";
           s.rows = data;
+          if (!estimated(s.origin)) s.chartDetail = "";
           close();
           update(true);
           ctx.focusTo("figure");

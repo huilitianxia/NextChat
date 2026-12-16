@@ -111,6 +111,7 @@ export function remember(d, s) {
     p: { ...s.p },
     rows: s.rows?.map((v) => v.slice()) || [],
     origin: s.origin,
+    chartDetail: s.chartDetail,
   };
   if (d.id === "trays") o.step = s.step;
   if (d.id === "syslab") o.compare = s.compare?.map((r) => r.slice()) || null;

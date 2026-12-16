@@ -16,6 +16,7 @@ import {
 } from "./base.js";
 import { xlsx, docx, wordType, dataType, csv, zipFiles, raster } from "./office.js";
 import { editGrid, saveTemplate } from "./sheet.js";
+import { estimateNote, estimated } from "./read-axis.js";
 import { addReview } from "./deck.js";
 import { chem } from "./chem.js";
 import { pharm } from "./pharm.js";
@@ -72,6 +73,8 @@ const state = new Map(),
 const sourceLabel = {
   sample: "课堂示例",
   photo: "看图核对",
+  estimated: "图上估读",
+  estimatedDemo: "示例图估读",
   adjusted: "示例已调整",
   entered: "手工填写",
   imported: "导入数据",
@@ -644,6 +647,8 @@ function update(redraw = false) {
         if (f.step === 1) need(Number.isInteger(n), "「" + f.label + "」请输入整数。");
       }
     result = captureGraphs(() => def.calc(session));
+    if (result && estimated(session.origin))
+      result.warnings = [estimateNote, ...(result.warnings || [])];
   } catch (e) {
     result = null;
     error = e.message || "请检查参数和单位。";
@@ -672,12 +677,18 @@ function sheetData() {
   need(result, "请先检查数据和参数。");
   const context = track.title + " · " + def.title,
     params = asFields().map((f) => [f.label, formatParam(f)]);
+  if (estimated(session.origin) && session.chartDetail)
+    params.push(["图源与刻度", session.chartDetail]);
   const inputs = def.columns ? { name: "输入数据", head: cols(), rows: session.rows } : null;
   const compare = session.baseline
     ? {
         ...differences(def, session, result),
         tabs: referenceSheets(track, def, session, paramsSheet),
-        source: source(session.baseline.s),
+        source:
+          source(session.baseline.s) +
+          (estimated(session.baseline.s.origin) && session.baseline.s.chartDetail
+            ? "（" + session.baseline.s.chartDetail + "）"
+            : ""),
       }
     : null;
   return {
@@ -740,7 +751,7 @@ function exportMenu() {
     "把这次的结果带走",
     `<p>${esc(def.title)}　${tag(source())}</p>
  ${
-   ["sample", "adjusted"].includes(session.origin)
+   ["sample", "adjusted", "estimatedDemo"].includes(session.origin)
      ? '<p class="notice amber">含教学示例，请勿当成个人实测记录提交。</p>'
      : ""
  }
@@ -898,6 +909,7 @@ function ask(promptValue) {
       .filter(Boolean)
       .join("\n\n");
   }
+  if (estimated(session.origin)) body = estimateNote + "\n\n" + body;
   const clipped = body.length > 7600;
   modal(
     "ask",

@@ -1,5 +1,6 @@
 import { need, number, neat, checkRows } from "./base.js";
 import { remember, supportsComparison } from "./compare.js";
+import { estimated } from "./read-axis.js";
 import { recoverNote } from "./notebook.js";
 import { loadTable } from "./office.js";
 const version = "campus-sheet-1";
@@ -27,6 +28,24 @@ const supported = new Set([
 ]);
 export const reusable = (d) => supported.has(d.id);
 const sampleOrigins = ["sample", "adjusted"];
+const entryKind = (origin) =>
+  origin === "estimatedDemo"
+    ? "read-demo"
+    : origin === "estimated"
+    ? "read-chart"
+    : sampleOrigins.includes(origin)
+    ? "sample"
+    : "worksheet";
+const resumeKind = (kind, same = false) =>
+  kind === "read-demo"
+    ? "estimatedDemo"
+    : kind === "read-chart"
+    ? same
+      ? "estimatedDemo"
+      : "estimated"
+    : !same && kind === "worksheet"
+    ? "restored"
+    : "adjusted";
 export function paramsSheet(track, def, state) {
   if (!reusable(def)) return null;
   const active = def.controls?.(state) || [],
@@ -34,12 +53,10 @@ export function paramsSheet(track, def, state) {
       ["文件标志", version, "请保留这个工作表，本页可以用它恢复课堂参数。"],
       ["专业", track.id, track.title],
       ["工具", def.id, def.title],
-      [
-        "记录类型",
-        sampleOrigins.includes(state.origin) ? "sample" : "worksheet",
-        "课堂示例会保留标记。",
-      ],
+      ["记录类型", entryKind(state.origin), "课堂示例与图上估读会保留标记。"],
     ];
+  if (estimated(state.origin) && state.chartDetail)
+    lines.push(["图源与刻度", state.chartDetail, "仅恢复估读数字与说明，不保存原图。"]);
   for (const key of Object.keys(def.initial().p)) {
     const field = active.find((f) => key === f.key),
       v = state.p[key];
@@ -167,7 +184,8 @@ export async function readProgress(file, tracks, fresh) {
     need(s.compare[0][0] >= 0 && s.compare.at(-1)[0] <= 1e6, "回读时间超出本页范围。");
   }
   const same = def.columns && JSON.stringify(s.originalRows) === JSON.stringify(s.rows);
-  s.origin = same || m.get("记录类型") !== "worksheet" ? "adjusted" : "restored";
+  s.origin = resumeKind(m.get("记录类型"), same);
+  if (estimated(s.origin)) s.chartDetail = neat(m.get("图源与刻度"), 250);
   if (find("我的观察")) s.note = recoverNote(await find("我的观察").rows());
   const ref = find("对照参数");
   if (ref && supportsComparison(def)) {
@@ -186,7 +204,11 @@ export async function readProgress(file, tracks, fresh) {
       prior.compare = await readInput("对照回读", ["时间", "输出"], false);
       checkRows(prior.compare, ["时间", "输出"], 2, true);
     }
-    prior.origin = fields.get("记录类型") === "worksheet" ? "restored" : "adjusted";
+    prior.origin = resumeKind(
+      fields.get("记录类型"),
+      def.columns && JSON.stringify(prior.originalRows) === JSON.stringify(prior.rows),
+    );
+    if (estimated(prior.origin)) prior.chartDetail = neat(fields.get("图源与刻度"), 250);
     s.baseline = remember(def, prior);
   }
   const result = def.calc(s);
