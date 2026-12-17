@@ -1,3 +1,4 @@
+import { hosted, toChat } from "./host.js";
 // Only a short random rendezvous code goes into the address bar. The payload stays
 // between two top-level, same-origin tabs in this browser. No persisted mailbox.
 export const majors = {
@@ -29,6 +30,7 @@ export function eligible(kind, path) {
   return limit ? kind === limit : kind === "graph" || kind === "table";
 }
 export function linkAvailable() {
+  if (hosted) return true;
   return (
     window.top === window &&
     /^https?:$/.test(location.protocol) &&
@@ -56,6 +58,16 @@ function connect(token, finish) {
 }
 export function passToStudio(path, payload, finish) {
   if (!linkAvailable() || !eligible(payload.kind, path)) throw Error("当前浏览器请使用下载方式。");
+  if (hosted) {
+    let cancelled = false;
+    const receive = (ok) => {
+      if (!cancelled) finish(ok ? "ok" : "failed");
+    };
+    if (!toChat({ type: "practice", topic: path, payload, finish: receive })) receive(false);
+    return () => {
+      cancelled = true;
+    };
+  }
   const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
     v.toString(16).padStart(2, "0"),
   ).join("");
@@ -85,7 +97,7 @@ export function passToStudio(path, payload, finish) {
   }
   return close;
 }
-function safeInput(path, payload) {
+export function safeInput(path, payload) {
   if (!payload || !eligible(payload.kind, path)) return false;
   if (payload.kind === "cards") {
     return (

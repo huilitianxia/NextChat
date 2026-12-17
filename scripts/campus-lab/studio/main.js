@@ -20,7 +20,8 @@ import { editGrid, saveTemplate } from "./sheet.js";
 import { tableStart, tableMajors } from "./intake.js";
 import { estimateNote, estimated } from "./read-axis.js";
 import { addReview, collect } from "./deck.js";
-import { collectFromCourse } from "../engine/practice.js";
+import { fromChat, goToTopic, hosted, toChat } from "../engine/host.js";
+import { collectFromCourse, safeInput } from "../engine/practice.js";
 import { openAtlasFile } from "./slide.js";
 import { chem } from "./chem.js";
 import { pharm } from "./pharm.js";
@@ -253,7 +254,7 @@ function applyProgress(t, d, s) {
     result = null;
     drawAll();
     window.scrollTo(0, 0);
-  } else location.hash = key;
+  } else goToTopic(key);
 }
 function openProgress() {
   chooseFile(".xlsx", async (file) => {
@@ -931,13 +932,23 @@ function ask(promptValue) {
   modal(
     "ask",
     "请 AI 接着讲",
-    `<p>先检查这段话，再复制到你自己的对话。发送后才会调用模型。</p>
+    `<p>${
+      hosted
+        ? "先检查内容，加入当前对话的草稿。不会自动发送。"
+        : "先检查这段话，再复制到你自己的对话。发送后才会调用模型。"
+    }</p>
  ${clipped ? '<div class="notice amber">内容较长，只保留了开头。可以继续编辑。</div>' : ""}
  <label class="stack">准备好的提问<textarea id="prompt" rows="11" maxlength="8000"></textarea></label>
- <p class="hint">不要填写真实病历、姓名、口令和其他隐私。添加草稿时请保留原对话和登录状态。切换对话或超过两小时后，请改用复制。</p>
+ <p class="hint">不要填写真实病历、姓名、口令和其他隐私。${
+   bus ? "添加草稿时请保留原对话和登录状态。切换对话或超过两小时后，请改用复制。" : ""
+ }</p>
  <div class="dlgFoot">${
-   button("copy", "复制提问", bus ? "outline" : "primary", "copy") +
-   (bus ? button("sendDraft", "带到原对话草稿", "primary", "ask") : "")
+   button("copy", "复制提问", bus || hosted ? "outline" : "primary", "copy") +
+   (hosted
+     ? button("sendDraft", "加入对话草稿", "primary", "ask")
+     : bus
+     ? button("sendDraft", "带到原对话草稿", "primary", "ask")
+     : "")
  }</div>`,
   );
   $("prompt").value = body.slice(0, 7600);
@@ -945,6 +956,11 @@ function ask(promptValue) {
 async function sendDraft() {
   const txt = $("prompt").value.trim();
   need(txt && txt.length <= 8000, "请检查提问，最多 8,000 字。");
+  if (hosted) {
+    need(toChat({ type: "draft", text: txt }), "没连到原对话，请复制这段话，返回对话后粘贴。");
+    close();
+    return;
+  }
   need(bus, "请直接复制这段文字。");
   if (awaitDraft) return;
   const btn = dialog.querySelector('[data-act="sendDraft"]');
@@ -988,7 +1004,7 @@ function openTableStart(prior = null) {
       const key = major + "/" + tool;
       if (major === track.id && tool === def.id) return editGrid(self(), inputs);
       queuedTable = { key, inputs };
-      location.hash = key;
+      goToTopic(key);
     },
     prior,
   );
@@ -1213,29 +1229,63 @@ $("shell").hidden = false;
 watchLayout(self);
 view();
 $("startup").remove();
+function receiveLesson(payload) {
+  const ctx = self();
+  if (dialog.open) throw Error("busy");
+  if (payload.kind === "cards") return collect(ctx, payload.cards);
+  if (payload.kind === "slide") {
+    modal(
+      "courseImage",
+      "练习第 " + payload.page + " 页的教学图",
+      `<p>只带入了课件里的选区。请使用已去掉个人信息的教学图片，切勿使用真实病历。</p><div class="dlgFoot">${
+        button("close", "取消", "quiet") + button("useLessonImage", "打开这张图", "primary", "photo")
+      }</div>`,
+    );
+    ctx.setHandler((k) => {
+      if (k === "useLessonImage") return openAtlasFile(ctx, payload.file, true);
+    });
+    return;
+  }
+  editGrid(ctx, payload);
+}
 if (chooseAtStart) allTracks();
-else
-  collectFromCourse(
-    track.id + "/" + def.id,
-    (payload) => {
-      const ctx = self();
-      if (dialog.open) throw Error("busy");
-      if (payload.kind === "cards") return collect(ctx, payload.cards);
-      if (payload.kind === "slide") {
-        modal(
-          "courseImage",
-          "练习第 " + payload.page + " 页的教学图",
-          `<p>只带入了课件里的选区。请使用已去掉个人信息的教学图片，切勿使用真实病历。</p><div class="dlgFoot">${
-            button("close", "取消", "quiet") +
-            button("useLessonImage", "打开这张图", "primary", "photo")
-          }</div>`,
-        );
-        ctx.setHandler((k) => {
-          if (k === "useLessonImage") return openAtlasFile(ctx, payload.file, true);
-        });
+else collectFromCourse(track.id + "/" + def.id, receiveLesson, notice);
+if (hosted) {
+  document.addEventListener(
+    "click",
+    (e) => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.button)
         return;
-      }
-      editGrid(ctx, payload);
+      e.preventDefault();
+      goToTopic(link.hash.slice(1));
     },
-    notice,
+    true,
   );
+}
+fromChat(({ topic, ask: wantsQuestion, practice }) => {
+  if (wantsQuestion) {
+    if (dialog.open) return dialogType === "ask";
+    if (!result) return false;
+    ask();
+    return true;
+  }
+  if (topic === "topics") {
+    if (dialog.open) close();
+    allTracks();
+    return true;
+  }
+  if (!topic || !/^(chem|pharm|power|clinic|space)\/[a-z]+$/.test(topic)) return false;
+  if (practice && !safeInput(topic, practice)) return false;
+  if (practice && dialog.open && dialogType !== "subjects") {
+    notice("请先完成或取消这里的编辑，再从课件带入内容。", true);
+    return false;
+  }
+  history.replaceState(null, "", "#" + topic);
+  view();
+  if (practice) {
+    if (track.id + "/" + def.id !== topic) return false;
+    receiveLesson(practice);
+  }
+  return true;
+});

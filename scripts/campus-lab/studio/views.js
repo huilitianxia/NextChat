@@ -1,3 +1,4 @@
+import { goToTopic } from "../engine/host.js";
 import { bytes, deadline } from "../engine/box.js";
 import { button, choose, slider, fmt, need, esc, save, $ } from "./base.js";
 import { rect, txt, svg } from "./charts.js";
@@ -503,7 +504,7 @@ export const projections = {
         render: null,
         failed: null,
       };
-      location.hash = "space/shade";
+      goToTopic("space/shade");
       return;
     }
     if (k === "toPlate") {
@@ -516,7 +517,7 @@ export const projections = {
         labels: viewNames(s.p),
         note: modelIntro(s, r),
       });
-      location.hash = "space/board";
+      goToTopic("space/board");
     }
   },
 };

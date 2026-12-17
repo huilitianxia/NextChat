@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Fuse from "fuse.js";
-import { openStudio } from "../utils/studio-bridge";
+import { openCampus, openStudio } from "../utils/studio-bridge";
 import { WORKFLOWS } from "../config/workflow-templates";
 import { MAJOR_LABELS } from "../config/user-profiles";
 import { Path } from "../constant";
@@ -77,6 +77,12 @@ export default function WorkspaceCommands() {
         useFinale.getState().open(id as FinaleTool);
       },
     })),
+    {
+      id: "campus-workspace",
+      title: "校园工作台",
+      keywords: "工作站 学习工具 工具箱 专业练习 课件研读 犀牛模型 Rhino",
+      run: () => openCampus(),
+    },
     {
       id: "class-studio",
       title: "专业工作室",

@@ -1,3 +1,4 @@
+import {fromChat,previewQuestion} from '../engine/host.js';
 import {build,options,canonical,specs,met,finishes} from './design.js';
 import {viewer} from './view.js';
 import {asset,save,esc,el as $} from '../engine/box.js';
@@ -265,3 +266,15 @@ for(const k of ['drop','dragenter','dragover','dragleave'])window.addEventListen
  }else if(e.dataTransfer?.types?.includes('Files'))$('drag3').hidden=false;
 });
 updateView(true);tabs('form');
+
+fromChat(({ask})=>{
+ if(!ask||busy||$('modal3').open)return false;
+ const d=current.d;
+ const details=external()
+  ? ['这是一份外部 3DM 的概况。','文档单位　'+unit(current.unit),'对象数　'+current.count,'图层数　'+current.layers.length,'隐藏图层数　'+hidden.size]
+  : ['课堂练习 · 波形廊架',...specs.map(([k,label,,,,u])=>label+'　'+(u==='m'?met(d[k])+' 米':d[k]+' 片')),
+     '格栅中心距约 '+Math.round(current.pitch)+' 毫米','配色　'+finishes[d.finish].title,'座椅　'+(d.seat?'有':'无')];
+ return previewQuestion(external()?'引用模型概况':'引用廊架参数',
+  [external()?'请根据概况帮我列一份导入 Rhino 后的核对清单，只讨论已知内容。':'请根据这些参数解释空间尺度和遮阳的关系，建议我先改哪一项来对比效果。只用于课堂方案讨论，不作结构验算。',...details].join('\n'),
+  '只引用下方的文字，不包含 3DM、文件名、图层名称或几何数据。');
+});

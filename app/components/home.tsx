@@ -24,6 +24,8 @@ import {
   useLocation,
   Navigate,
 } from "react-router-dom";
+import { utilityFromSearch } from "../utils/studio-bridge";
+import { CampusWorkspace } from "./campus-workspace";
 import { SideBar } from "./sidebar";
 import { useWorkspacePreferences } from "../store/workspace-preferences";
 import { useAppConfig } from "../store/config";
@@ -184,7 +186,13 @@ function Screen() {
     return <Loading />;
   }
   if (!isAuth && !access.isAuthorized()) {
-    return <Navigate to={Path.Auth} replace />;
+    return (
+      <Navigate
+        to={Path.Auth}
+        state={{ tool: utilityFromSearch(location.search) }}
+        replace
+      />
+    );
   }
 
   if (isArtifact) {
@@ -238,15 +246,19 @@ function Screen() {
     );
   };
 
+  const container = clsx(styles.container, {
+    [styles["tight-container"]]: shouldTightBorder,
+    [styles["rtl-screen"]]: getLang() === "ar",
+  });
+  if (isAuth) return <div className={container}>{renderContent()}</div>;
   return (
-    <div
-      className={clsx(styles.container, {
-        [styles["tight-container"]]: shouldTightBorder,
-        [styles["rtl-screen"]]: getLang() === "ar",
-      })}
+    <CampusWorkspace
+      key={access.friendProfile?.identityId || "public"}
+      className={container}
+      drawer={drawer}
     >
       {renderContent()}
-    </div>
+    </CampusWorkspace>
   );
 }
 

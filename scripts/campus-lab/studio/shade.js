@@ -1,3 +1,4 @@
+import { goToTopic } from "../engine/host.js";
 import { $, button, choose, slider, field, need, fmt, esc, save } from "./base.js";
 import { raster, zipFiles, csv } from "./office.js";
 import { useModelViews } from "./board.js";
@@ -414,7 +415,7 @@ export const shade = {
         },
         "shade",
       );
-      location.hash = "space/board";
+      goToTopic("space/board");
     }
   },
 };

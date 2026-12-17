@@ -1,3 +1,4 @@
+import { goToTopic } from "../engine/host.js";
 import { button, esc, neat, choose, $ } from "./base.js";
 const fields = [
   ["主要不适和经过", "先说本次来谈的原因，再按时间顺序整理。"],
@@ -39,7 +40,7 @@ const keyOrder = [
 let carried = null;
 export function transferInterview(caseId, topics) {
   carried = { caseId, keys: themes.filter((k) => topics.has(k)) };
-  location.hash = "clinic/present";
+  goToTopic("clinic/present");
 }
 function restart(s, list) {
   s.sequence = list;

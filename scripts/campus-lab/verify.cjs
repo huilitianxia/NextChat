@@ -89,6 +89,14 @@ for (const item of circuits.items) {
 }
 assert.equal(seen.size, 27);
 const kit = asset("offline/index.html").toString();
+for (const page of ["home", "studio", "study", "model", "guide", "offline"]) {
+  const html = page === "home" ? home : asset(page + "/index.html").toString();
+  assert(html.includes('data-campus-nav="' + page + '"'), page);
+  assert(html.includes('href="/#/chat"'), page + " returns to chat");
+  if (page !== "home") assert(html.includes('href="../index.html"'), page + " returns to hub");
+}
+for (const tool of ["encoder", "citations", "vault", "macros", "toolbox"])
+  assert(home.includes('href="/#/chat?tool=' + tool + '"'), "tool link " + tool);
 assert(home.includes('href="./offline/index.html"'));
 assert(kit.includes('download="校园工作台-离线包.zip"') && kit.includes("connect-src 'self'"));
 const manifest = JSON.parse(
@@ -127,6 +135,9 @@ for (const item of manifest.output) {
       .join("");
     assert.equal(hash(built), item.sha, item.name);
     assert(!built.includes('href="./offline/index.html"'));
+    assert(!built.includes('href="/#/chat'), item.name + " should not navigate to the server");
+    if (item.name.endsWith(".html") && item.name !== "开始试用.html")
+      assert(built.includes('href="./开始试用.html"'), item.name + " returns to the offline hub");
   } else assert.equal(hash(source), item.sha);
 }
 assert(names.has("开始试用.html"));

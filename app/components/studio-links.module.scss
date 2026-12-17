@@ -101,3 +101,28 @@
     display: none;
   }
 }
+
+.shortcuts {
+  justify-content: flex-start;
+  gap: 7px;
+  button {
+    background: color-mix(in srgb, var(--surface-raised) 72%, transparent);
+    border-color: color-mix(in srgb, var(--primary) 20%, transparent);
+    font-size: 13px;
+    padding: 5px 10px;
+    span {
+      display: inline-block;
+      transition: transform 120ms ease;
+    }
+    &:hover span {
+      transform: translateX(2px);
+    }
+  }
+  @media (max-width: 550px) {
+    gap: 5px;
+    button {
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+  }
+}

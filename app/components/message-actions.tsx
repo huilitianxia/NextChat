@@ -107,13 +107,14 @@ export default function MessageActions({
         {assistant && (
           <>
             <button
-              onClick={() =>
+              onClick={() => {
+                onClose();
                 void clipToVault({
                   content,
                   sessionId: useChatStore.getState().currentSession().id,
                   messageId,
-                })
-              }
+                });
+              }}
             >
               收藏到知识手账
             </button>

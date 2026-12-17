@@ -5,6 +5,7 @@ import {outline,stateLabel,range,metaSummary,places,slice,clamp,listRanges,quiz,
 import {reviewGuide,shortTitle,tagline,safeBrief,formulaBrief} from '../engine/revise.js';
 import {guideWord,packets,studyTypes,rawText,markdown,word,wordType,zipped} from '../engine/share.js';
 import {memoKey,encodeMemo,validateMemo,saveMemo,readMemo,eraseMemo,clearAll} from '../engine/cache.js';
+import {fromChat,previewQuestion} from '../engine/host.js';
 import {receiveFromChat} from './receive.js';
 import {paint,icon} from './icons.js';
 import {openCorrection,correction} from './correct.js';
@@ -27,11 +28,14 @@ const flash=(v,fail=false)=>{
   if(!fail)timer=setTimeout(()=>{if($(id)?.textContent===v)text(id,'')},3000);
   else if(id==='toast')timer=setTimeout(()=>text(id,''),6500);
 };
-if(location.hash==='#cards'){
- const start=document.querySelector('.start');
+const start=document.querySelector('.start');
+const normalStart=[start.querySelector('h1').innerHTML,start.querySelector('.lead').textContent];
+function goalCards(cards){
+ if(!cards){start.querySelector('h1').innerHTML=normalStart[0];start.querySelector('.lead').textContent=normalStart[1];return}
  start.querySelector('h1').innerHTML='从课件出发，<br>做一组<em>自测题</em>。';
  start.querySelector('.lead').textContent='先打开 PDF，再点「自测」或「翻卡自测」。选几页，或填老师划的关键词，就能带走离线练习。';
 }
+goalCards(location.hash==='#cards');
 const loading=(msg='')=>{busy=!!msg;$('mask').hidden=!busy;if(busy)text('loading',msg)};
 function close(){
  endPreparation();
@@ -64,7 +68,7 @@ function help(){
  <h3>打开一次，按页读完</h3><p>选 PDF，或用 52 页自编样例先试试。每页先检查文字层，只有文字缺失、乱码或带大图且正文很少时才在本机识别图片。没有调用付费模型。</p>
  <h3>核对原件</h3><p>点提纲中的要点会定位到原页。用「待核对」优先检查读失败的页、公式和图表。扫描件的识别不等于逐字准确。可以旋转后重识别，也可以直接校订文字。</p>
  <h3>复习或导出</h3><p>点「考前速览」可先按章节选读，优先回顾自己标过的重点和自测没记住的内容。每页的短句来自原文摘录。目录优先用 PDF 书签，其次找章标题，找不到就按连续页分组。自测先回忆再看原文。需要更深入的归纳时，下载带完整文字的任务文件，或按批次交给自己的 GPT。</p>
- <h3>拿一页或一章去练习</h3><p>在「原页」下方点「拿这页练习」，框出曲线图、数字表或教学插图。点「翻卡自测 → 做成工作室复习卡」按页码选题，或点「老师划了几个词」把原句做成填空，直接下载离线自测网页。网页版在同一个浏览器打开新页面，离线可保存选图或卡片文件再打开。</p>
+ <h3>拿一页或一章去练习</h3><p>在「原页」下方点「拿这页练习」，框出曲线图、数字表或教学插图。点「翻卡自测 → 做成工作室复习卡」按页码选题，或点「老师划了几个词」把原句做成填空，直接下载离线自测网页。从问答进入时，直接在工作台切换。单独打开网页版会新开练习页。离线时可以先保存选图或卡片文件。</p>
  <h3>关掉页面前</h3><p>手机切到后台可能暂停。在本机保存进度或导出进度文件，下次重新选择同一个 PDF。建议始终保留原文件。</p><div class="btns">${hot('privacy','本机记录')+hot('close','知道了','primary')}</div>`);
 }
 function privacy(){
@@ -636,3 +640,34 @@ for(const k of ['dragenter','dragover','dragleave','drop'])window.addEventListen
 window.addEventListener('pagehide',()=>{if(live)store(live,true)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&live)store(live,true)});
 receiveFromChat(file=>loadCourse(file).catch(fail),()=>!busy&&!live&&!$('dialog').open,flash);
+
+fromChat(({topic,file,ask})=>{
+ if(file){
+   if(!(file instanceof File)||!file.size||file.size>100*1024*1024||(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)))return false;
+   if(!live&&!busy&&!$('dialog').open){loadCourse(file).catch(fail);return true}
+   if(busy||$('dialog').open||live?.exporting){flash('这份课件还有未结束的操作，请先完成后再选新文件。',true);return false}
+   const job=live;
+   modal('switchCourse','要换一份课件吗？',`<p>当前课件仍在这里。打开新文件前，请确认已保存需要的内容。${job.keep?'当前课件会在本机保留阅读进度。':'未保存的校订和进度将丢失。'}</p><div class="btns">${hot('close','继续读原课件')+hot('switchCourse','打开新课件','primary')}</div>`);
+   $('dialogBody').querySelector('[data-do="switchCourse"]').onclick=async(e)=>{
+      e.stopPropagation();
+      if(live!==job)return;
+      try{await leave(true);if(!live)await loadCourse(file)}catch(error){fail(error)}
+   };
+   return true;
+ }
+ if(ask){
+   if(!live||busy||$('dialog').open)return false;
+   const page=current(),entry=atEntry(),raw=String(page?.text||'').trim();
+   if(!raw){flash('本页还没有可用文字，可以先核对原图或补写。',true);return false}
+   const note=entry?.needs?'本页有待核对内容，若有识别错误请指出，不要猜测。':'';
+   const prompt=['请结合下面这一页，先讲清关键概念，再出一道自测题。引用原文时标明页码。',note,
+     '课件第 '+live.at+' 页'+(raw.length>6000?'（仅摘录前 6000 字）':''),raw.slice(0,6000)].filter(Boolean).join('\n\n');
+   return previewQuestion('引用第 '+live.at+' 页',prompt,'只带入这一页的文字。请先核对数字、公式，删去个人信息。');
+ }
+ if(topic){
+   history.replaceState(null,'','#'+topic);goalCards(topic==='cards');
+   if(topic==='cards'&&live?.book?.read&&!busy&&!dialogMode)lessonCards(live,modal);
+   return true;
+ }
+ return false;
+});

@@ -135,10 +135,11 @@ export default function AssistantExports({
           <button
             type="button"
             disabled={!!busy}
+            aria-label="导出本条回复为 Word"
             onClick={() => download("docx")}
           >
             <StudyIcon name="document" />
-            导出本条回复为 Word
+            <span className={styles.wordLead}>导出本条回复为</span> Word
           </button>
           <button
             type="button"

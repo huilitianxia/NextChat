@@ -91,6 +91,7 @@ for (const web of [true, false]) {
     "<!--policy-->",
     () => `<meta http-equiv="Content-Security-Policy" content="${csp}">`,
   );
+  result = require("./portal/navigation.cjs")(result, "studio", web);
   if (web) result = result.replace("</head>", () => metas + "</head>");
   if (!web)
     result = result

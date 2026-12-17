@@ -20,6 +20,9 @@ const strokes = {
   notebook:
     "M7 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 7h4m-4 5h4m-4 5h4m4-9h5m-5 4h3",
   library: "M4 4v16m4-16v16m4-15v15m3-16 5 15",
+  back: "M20 12H4m7-7-7 7 7 7",
+  box: "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10",
+  workbench: "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18m-7 0v11m-8-6h5m-2.5-2.5v5",
   tools: "M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zm11 3h7m-3.5-3.5v7",
   outline: "M4 6h1m-1 6h1m-1 6h1m5-12h10m-10 6h10m-10 6h10",
   slides: "M3 4h18M5 4v12h14V4M12 16v5m-4 0h8M8 12V9m4 3V7m4 5v-2",

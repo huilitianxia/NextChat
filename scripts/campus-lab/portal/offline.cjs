@@ -139,7 +139,7 @@ module.exports = function offline(site, out, models) {
     .replace("/*packer*/", () => bundle("offline-worker.js"))
     .replace("/*client*/", () => bundle("offline.js"));
   fs.mkdirSync(path.join(site, "offline"), { recursive: true });
-  fs.writeFileSync(path.join(site, "offline/index.html"), html);
+  fs.writeFileSync(path.join(site, "offline/index.html"), require("./navigation.cjs")(html, "offline", true));
   console.log(
     "Offline download",
     Buffer.byteLength(html),

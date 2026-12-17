@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { CampusDialog } from "./campus-dialog";
+import { UtilityBody } from "./utility-body";
 import styles from "./campus.module.scss";
 export default function LocalEncoder({ onClose }: { onClose: () => void }) {
   const [input, setInput] = useState(""),
@@ -85,7 +85,7 @@ export default function LocalEncoder({ onClose }: { onClose: () => void }) {
     }
   }
   return (
-    <CampusDialog title="本地编码工具" onClose={onClose}>
+    <UtilityBody title="本地编码工具" onClose={onClose}>
       <p className={styles.muted}>内容只在浏览器中处理，不会发往模型。</p>
       <label className={styles.field}>
         操作
@@ -130,6 +130,6 @@ export default function LocalEncoder({ onClose }: { onClose: () => void }) {
         结果
         <textarea readOnly value={output} />
       </label>
-    </CampusDialog>
+    </UtilityBody>
   );
 }

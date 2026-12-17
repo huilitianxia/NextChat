@@ -27,7 +27,8 @@ function wrap(name,offline,folder,inputs){
  const js=es.buildSync({absWorkingDir:base,tsconfigRaw:{compilerOptions:{}},entryPoints:[path.join(src,'main.js')],format:'iife',bundle:true,
     define:name==='study'?{__POCKET_ASSETS__:JSON.stringify(require('./studio/pocket-build.cjs'))}:{},
     target:['chrome101','safari16.4','firefox113'],minify:true,charset:'utf8',legalComments:'inline',write:false}).outputFiles[0].text;
- const html=fs.readFileSync(path.join(src,'index.html'),'utf8');
+ const template=fs.readFileSync(path.join(src,'index.html'),'utf8');
+ const html=name==='probe'?template:require('./portal/navigation.cjs')(template,name,!offline);
  const css=fs.readFileSync(path.join(src,'styles.css'),'utf8');
  let files='',meta='';
  const csp="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; child-src blob:; img-src data: blob:; style-src 'unsafe-inline'; font-src data: blob:; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src "+(offline?"blob: data:":"'self' blob: data:");

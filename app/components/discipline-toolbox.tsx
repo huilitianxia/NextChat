@@ -19,7 +19,7 @@ import {
 } from "../utils/stem-calculators";
 import { regexMatchesAsync, RegexMatch } from "../utils/regex-helper";
 import elements from "../config/periodic-elements.json";
-import { CampusDialog } from "./campus-dialog";
+import { UtilityBody } from "./utility-body";
 import styles from "./finale.module.scss";
 import { StudioCards } from "./studio-links";
 import { useAccessStore } from "../store";
@@ -779,7 +779,7 @@ export default function DisciplineToolbox({
       : "medical",
   );
   return (
-    <CampusDialog title="专业百宝箱" onClose={onClose}>
+    <UtilityBody title="专业百宝箱" onClose={onClose}>
       <div className={styles.tools}>
         <div className={styles.tabs} role="tablist" aria-label="专业计算器">
           {[
@@ -856,6 +856,6 @@ export default function DisciplineToolbox({
           )}
         </div>
       </div>
-    </CampusDialog>
+    </UtilityBody>
   );
 }

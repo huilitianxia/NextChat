@@ -10,7 +10,7 @@ import {
 } from "../utils/citation-formatter";
 import { saveFile } from "../utils/doc-io";
 import { copyToClipboard } from "../utils";
-import { CampusDialog } from "./campus-dialog";
+import { UtilityBody, UseInChat } from "./utility-body";
 import styles from "./finale.module.scss";
 export default function CitationFormatter({
   onClose,
@@ -42,7 +42,7 @@ export default function CitationFormatter({
           : text,
     }));
   return (
-    <CampusDialog title="参考文献格式化器" onClose={onClose}>
+    <UtilityBody title="参考文献格式化器" onClose={onClose}>
       <div className={styles.tools}>
         <label>
           DOI、arXiv 链接，或逐行原始字段
@@ -166,6 +166,7 @@ export default function CitationFormatter({
           </div>
         )}
         <div className={styles.toolbar}>
+          <UseInChat text={formatted || ""} label="引用到对话" />
           <button
             disabled={!formatted}
             onClick={async () => {
@@ -210,6 +211,6 @@ export default function CitationFormatter({
           支持期刊、图书和预印本的常见格式；正式提交前按学校要求复核大小写、斜体及特殊文献类型。
         </small>
       </div>
-    </CampusDialog>
+    </UtilityBody>
   );
 }

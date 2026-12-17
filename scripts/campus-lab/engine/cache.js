@@ -1,5 +1,6 @@
 // Explicit opt-in checkpoints. No PDF bytes and no raster pages leave memory.
-const project='campus-course-local-v2';
+const scope=typeof window !== 'undefined' && window.frameElement?.dataset?.partition;
+const project='campus-course-local-v2'+(scope?':'+scope:'');
 let conn=null;
 async function db(){
  if(!indexedDB)throw Error('这个浏览器不支持本机存储');

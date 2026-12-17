@@ -123,3 +123,44 @@
     display: none;
   }
 }
+
+@container conversation (min-width:701px) {
+  .toolbar {
+    gap: 5px;
+    button {
+      min-height: 34px;
+      background: var(--surface-soft);
+      padding: 4px 11px;
+    }
+    button:first-child {
+      color: var(--primary);
+      background: var(--second);
+    }
+    button:hover {
+      background: color-mix(in srgb, var(--primary) 15%, var(--surface-raised));
+    }
+  }
+  .actionLine {
+    padding-top: 10px;
+    margin-top: 19px;
+  }
+}
+@container conversation (max-width:469px) {
+  .toolbar button:first-child {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .wordLead {
+    display: none;
+  }
+  .toolbar button:first-child svg {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+  }
+}
+@container conversation (max-width:360px) {
+  .toolbar button:first-child svg {
+    display: none;
+  }
+}

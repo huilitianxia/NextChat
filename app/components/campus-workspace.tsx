@@ -1,0 +1,536 @@
+"use client";
+
+import {
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { Path } from "../constant";
+import { useChatStore } from "../store";
+import { useFinale } from "../store/finale";
+import { useCampusUI } from "../store/campus";
+import {
+  campusLink,
+  campusTitles,
+  campusUrl,
+  draftRequest,
+  openCampus,
+  openRequest,
+  isUtility,
+  utilityFromSearch,
+  type CampusPage,
+  type CampusRequest,
+} from "../utils/studio-bridge";
+import {
+  ToolFrame,
+  live,
+  citeLabel,
+  type Intent,
+  type Slot,
+} from "./campus-tool-frame";
+import { currentIdentity } from "../utils/identity-storage";
+import { CampusSkyline } from "./campus-skyline";
+import { CampusUtility } from "./campus-utilities";
+import { StudyIcon } from "./study-icon";
+import { showConfirm, showToast } from "./ui-lib";
+import styles from "./campus-workspace.module.scss";
+
+const tabs = [
+  ["home", "总览", "tools"],
+  ["studio", "专业练习", "notebook"],
+  ["study", "课件研读", "library"],
+  ["model", "犀牛模型", "box"],
+  ["toolbox", "常用工具", "combine"],
+] as const;
+const Bench = createContext<{
+  active: boolean;
+  last?: CampusPage;
+  ask: () => void;
+  end: () => void;
+}>({
+  active: false,
+  ask: () => {},
+  end: () => {},
+});
+export const useCampusWorkspace = () => useContext(Bench);
+
+export function CampusWorkspace({
+  children,
+  className,
+  drawer,
+}: {
+  children: ReactNode;
+  className: string;
+  drawer: boolean;
+}) {
+  const session = useChatStore(
+    (state) => state.sessions[state.currentSessionIndex]?.id,
+  );
+  const owner = currentIdentity();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [last, setLast] = useState(new Map<string, CampusPage>());
+  const [ticket, setTicket] = useState<{
+    key: string;
+    session: string;
+    pushed: boolean;
+  }>();
+  const [intent, setIntent] = useState<Intent>();
+  const pending = useRef<Intent>();
+  const replaceIntent = useCallback((next?: Intent) => {
+    const old = pending.current;
+    pending.current = next;
+    setIntent(next);
+    old?.finish?.(false);
+  }, []);
+  const [wide, setWide] = useState(
+    () => window.matchMedia("(min-width: 1080px)").matches,
+  );
+  const [expand, setExpand] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
+  const sequence = useRef(0);
+  const pendingFocus = useRef(false);
+  const selected = last.get(session);
+  const fromLink = utilityFromSearch(location.search);
+  const active = !!(
+    selected &&
+    ticket?.session === session &&
+    ticket?.key === location.state?.campus
+  );
+  const split = wide && !expand;
+  const pdf = useFinale((s) => !!s.pdf);
+  const artifact = useCampusUI((s) => !!s.artifact);
+  const zen = useFinale((s) => s.zen);
+  const stale = useChatStore((s) =>
+    slots.some((slot) => !s.sessions.some((it) => it.id === slot.session)),
+  );
+  useEffect(() => {
+    if (!stale) return;
+    const valid = new Set(useChatStore.getState().sessions.map((s) => s.id));
+    setSlots((all) => all.filter((s) => valid.has(s.session)));
+    setLast((old) => new Map(Array.from(old).filter(([id]) => valid.has(id))));
+  }, [stale]);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1080px)");
+    const resize = () => setWide(mq.matches);
+    mq.addEventListener("change", resize);
+    return () => mq.removeEventListener("change", resize);
+  }, []);
+  const hide = useCallback(() => {
+    if (!active) return;
+    if (ticket?.pushed && !drawer) navigate(-1);
+    else navigate(Path.Chat, { replace: true });
+  }, [active, drawer, navigate, ticket]);
+  useEffect(() => {
+    if (active && (pdf || artifact || zen)) hide();
+  }, [active, pdf, artifact, zen, hide]);
+  useEffect(() => {
+    if (active) {
+      back.current?.focus({ preventScroll: true });
+    } else if (ticket) {
+      if (!pendingFocus.current)
+        document
+          .querySelector<HTMLElement>("[data-campus-launch=header]")
+          ?.focus({ preventScroll: true });
+      replaceIntent();
+    }
+  }, [active, ticket, replaceIntent]);
+  useEffect(() => {
+    if (!pendingFocus.current || (active && !split)) return;
+    pendingFocus.current = false;
+    const input = document.getElementById(
+      "chat-input",
+    ) as HTMLTextAreaElement | null;
+    input?.focus({ preventScroll: true });
+    input?.setSelectionRange(input.value.length, input.value.length);
+  }, [active, split, intent]);
+  const show = useCallback(
+    (request: Intent) => {
+      if (!session || !live(session, owner)) return;
+      if (request.ask && !request.page) {
+        pendingFocus.current = true;
+        setExpand(false);
+        if (!wide) hide();
+        else if (!expand) {
+          pendingFocus.current = false;
+          requestAnimationFrame(() => {
+            if (!live(session, owner)) return;
+            const input = document.getElementById(
+              "chat-input",
+            ) as HTMLTextAreaElement | null;
+            input?.focus({ preventScroll: true });
+            input?.setSelectionRange(input.value.length, input.value.length);
+          });
+        }
+        showToast("已加入当前草稿，确认后再发送。");
+        return;
+      }
+      const page = request.page || selected || "home";
+      if (!Object.hasOwn(campusTitles, page)) return;
+      const next = { ...request, page };
+      if (
+        request.topic &&
+        !campusLink(
+          new URL(
+            campusUrl(page) + "#" + request.topic,
+            window.location.origin,
+          ),
+          window.location.origin,
+        )
+      )
+        return;
+      if (!active) {
+        if (pdf) useFinale.setState({ pdf: null });
+        if (artifact) useCampusUI.getState().closeArtifact();
+        if (zen) useFinale.getState().toggleZen();
+        const pushed =
+          !drawer &&
+          !fromLink &&
+          (location.pathname === Path.Home || location.pathname === Path.Chat);
+        const key = `${Date.now()}-${++sequence.current}`;
+        setTicket({ key, session, pushed });
+        // Use router state, never an account or session id in the URL.
+        navigate((pushed ? location.pathname : Path.Chat) + "?campus", {
+          replace: !pushed,
+          state: { campus: key },
+        });
+        setExpand(false);
+      }
+      const matches = (slot: Slot) =>
+        slot.session === session && slot.page === page;
+      const exists = slots.some(matches);
+      if (!exists)
+        setSlots((list) =>
+          list.some(matches)
+            ? list
+            : [...list, { page, session, initialTopic: request.topic }],
+        );
+      setLast((map) => new Map(map).set(session, page));
+      const needsCommand =
+        request.file ||
+        request.practice ||
+        request.ask ||
+        (exists && request.topic);
+      replaceIntent(needsCommand ? next : undefined);
+    },
+    [
+      session,
+      owner,
+      selected,
+      active,
+      slots,
+      navigate,
+      drawer,
+      location.pathname,
+      wide,
+      expand,
+      hide,
+      pdf,
+      artifact,
+      zen,
+      fromLink,
+      replaceIntent,
+    ],
+  );
+  useEffect(() => {
+    if (fromLink && !active) show({ page: fromLink });
+  }, [fromLink, active, show]);
+  useEffect(() => {
+    const listener = (e: Event) =>
+      show((e as CustomEvent<CampusRequest>).detail || {});
+    window.addEventListener(openRequest, listener);
+    return () => window.removeEventListener(openRequest, listener);
+  }, [show]);
+  const finish = useCallback((request: Intent, accepted: boolean) => {
+    if (pending.current !== request) return;
+    pending.current = undefined;
+    setIntent(undefined);
+    if (accepted) request.onTransfer?.();
+    request.finish?.(accepted);
+    if (!accepted && request.file)
+      showToast("课件没有替换，请先在研读里结束上一份课件。");
+    else if (!accepted && request.practice)
+      showToast("请先完成工作室里的编辑，再回课件重试。");
+    else if (!accepted && request.ask)
+      showToast("请先打开内容或完成当前编辑，再引用到对话。");
+  }, []);
+  const end = async () => {
+    if (
+      !(await showConfirm(
+        "关闭这段对话里的所有工作台工具？未保存的进度会丢失。聊天记录和已经保存的笔记都会保留。",
+      ))
+    )
+      return;
+    if (!live(session, owner)) return;
+    setSlots((list) => list.filter((slot) => slot.session !== session));
+    setLast((map) => {
+      const copy = new Map(map);
+      copy.delete(session);
+      return copy;
+    });
+    setTicket(undefined);
+    replaceIntent();
+  };
+  const ask = () => selected && show({ page: selected, ask: true });
+  const append = (text: string) => {
+    if (!active || !live(session, owner) || !isUtility(selected)) return;
+    const event = new CustomEvent(draftRequest, {
+      cancelable: true,
+      detail: { session, type: "draft", text },
+    });
+    if (!window.dispatchEvent(event)) show({ ask: true });
+    else showToast("这次没有加入草稿，请检查提问长度或登录状态。");
+  };
+  return (
+    <Bench.Provider value={{ active, last: selected, ask, end }}>
+      <div
+        className={className}
+        data-campus-layout={active ? (split ? "split" : "tool") : undefined}
+      >
+        {children}
+        {slots.length > 0 && (
+          <section
+            className={styles.panel}
+            aria-label="校园工作台"
+            hidden={!active}
+          >
+            <nav className={styles.bar} aria-label="工作台导航">
+              <div
+                className={styles.modes}
+                role="group"
+                aria-label="问答与工作台"
+              >
+                <button
+                  type="button"
+                  className={styles.back}
+                  ref={back}
+                  onClick={hide}
+                  title="返回原对话，本页保留工具进度"
+                >
+                  <StudyIcon name="back" />
+                  返回对话
+                </button>
+                <button
+                  className={styles.chosen}
+                  type="button"
+                  aria-current="page"
+                  onClick={() => show({ page: "home" })}
+                  title="回到工作台总览"
+                >
+                  <StudyIcon name="workbench" />
+                  工作台
+                </button>
+              </div>
+              <div className={styles.tabs}>
+                {tabs.map(([key, label, icon]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-current={
+                      selected === key ||
+                      (key === "toolbox" && isUtility(selected))
+                        ? "page"
+                        : undefined
+                    }
+                    aria-label={key === "toolbox" ? label : campusTitles[key]}
+                    title={key === "toolbox" ? label : campusTitles[key]}
+                    onClick={() =>
+                      show({
+                        page: key,
+                        topic:
+                          key === "studio" &&
+                          !slots.some(
+                            (s) => s.session === session && s.page === key,
+                          )
+                            ? "topics"
+                            : undefined,
+                      })
+                    }
+                  >
+                    <StudyIcon name={icon} />
+                    <span>
+                      {key === "toolbox" ? (
+                        <>
+                          <span className={styles.suffix}>常用</span>工具
+                        </>
+                      ) : (
+                        <>
+                          {label.slice(0, 2)}
+                          <span className={styles.suffix}>
+                            {label.slice(2)}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {wide && (
+                <button
+                  type="button"
+                  className={styles.toggle}
+                  onClick={() => setExpand((prev) => !prev)}
+                >
+                  <StudyIcon name={expand ? "reply" : "expand"} />
+                  {expand ? "显示对话" : "展开工具"}
+                </button>
+              )}
+              {!wide &&
+                selected &&
+                selected !== "studio" &&
+                citeLabel[selected] && (
+                  <button type="button" className={styles.cite} onClick={ask}>
+                    <StudyIcon name="reply" />问 AI
+                  </button>
+                )}
+            </nav>
+            <div className={styles.stack}>
+              {slots.map((slot) => {
+                const visible =
+                  active && slot.session === session && slot.page === selected;
+                if (isUtility(slot.page))
+                  return (
+                    <CampusUtility
+                      key={slot.session + ":" + slot.page}
+                      session={slot.session}
+                      active={visible}
+                      page={slot.page}
+                      append={append}
+                    />
+                  );
+                return (
+                  <ToolFrame
+                    key={slot.session + ":" + slot.page}
+                    slot={slot}
+                    active={visible}
+                    owner={owner}
+                    intent={visible ? intent : undefined}
+                    dispatch={show}
+                    done={finish}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </div>
+    </Bench.Provider>
+  );
+}
+
+export function CampusLauncher({
+  place,
+  compact = false,
+}: {
+  place: "header" | "sidebar";
+  compact?: boolean;
+}) {
+  const { active, last } = useCampusWorkspace();
+  if (active) return null;
+  const resume = last && last !== "home" ? campusTitles[last] : "";
+  if (place === "header")
+    return (
+      <div className={styles.modes} role="group" aria-label="问答与工作台">
+        <span className={styles.chosen} aria-current="page">
+          <StudyIcon name="reply" />
+          问答
+        </span>
+        <button
+          type="button"
+          data-campus-launch="header"
+          title={resume ? "继续" + resume : "打开校园工作台"}
+          aria-label="校园工作台"
+          onClick={() => openCampus()}
+        >
+          <StudyIcon name="workbench" />
+          工作台
+          {resume && <i aria-hidden="true" />}
+        </button>
+      </div>
+    );
+  return (
+    <button
+      type="button"
+      data-campus-launch={place}
+      className={styles.side}
+      aria-label="校园工作台"
+      title={
+        resume ? "继续" + resume : "校园工作台 · 课程练习、课件研读和犀牛模型"
+      }
+      onClick={() => openCampus()}
+    >
+      <StudyIcon name="workbench" />
+      {!compact && (
+        <>
+          <span>校园工作台</span>
+          {resume ? (
+            <small>继续{resume}</small>
+          ) : (
+            <span className={styles.arrow} aria-hidden>
+              ›
+            </span>
+          )}
+        </>
+      )}
+    </button>
+  );
+}
+
+export function CampusInvite() {
+  const { last } = useCampusWorkspace();
+  return (
+    <div className={styles.invite}>
+      <div className={styles.landmark}>
+        <CampusSkyline />
+      </div>
+      <h2>边做边问</h2>
+      <p>
+        {last && citeLabel[last]
+          ? `试试「${citeLabel[last]}」，把想讨论的内容放进草稿，检查后再发送。`
+          : "可以直接提问，也可以打开课件、专业练习或模型，带着结果来讨论。"}
+      </p>
+    </div>
+  );
+}
+export function CampusContextBar() {
+  const { active, last, ask, end } = useCampusWorkspace();
+  if (!last) return null;
+  if (!active)
+    return (
+      <div className={styles.resume}>
+        <button
+          type="button"
+          onClick={() => openCampus()}
+          title="回到刚才的位置"
+        >
+          <StudyIcon name="workbench" />
+          继续{campusTitles[last]} <span aria-hidden>→</span>
+        </button>
+        <small>进度保留在此页</small>
+        <button
+          type="button"
+          title="关闭工具并释放本页的工作台进度"
+          aria-label="结束本对话的工作台"
+          onClick={end}
+        >
+          <StudyIcon name="close" />
+        </button>
+      </div>
+    );
+  if (!citeLabel[last]) return null;
+  return (
+    <div className={styles.contextBar}>
+      <span>{campusTitles[last]}</span>
+      <button type="button" onClick={ask} title="先预览内容，只添加到草稿">
+        <StudyIcon name="add" />
+        {citeLabel[last]}
+      </button>
+    </div>
+  );
+}

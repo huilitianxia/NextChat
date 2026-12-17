@@ -11,6 +11,7 @@ import {
 
 const verifyAccessCode = jest.fn<(code: string) => Promise<void>>();
 const navigate = jest.fn();
+let requestedTool: string | undefined;
 const state = {
   friendProfile: {
     name: "老王",
@@ -27,6 +28,7 @@ jest.unstable_mockModule("@/app/store", () => ({
 }));
 jest.unstable_mockModule("react-router-dom", () => ({
   useNavigate: () => navigate,
+  useLocation: () => ({ state: { tool: requestedTool } }),
 }));
 
 const { AuthPage } = await import("../app/components/auth");
@@ -35,6 +37,7 @@ const { WorkflowGrid } = await import("../app/components/workflow-grid");
 
 afterEach(() => {
   cleanup();
+  requestedTool = undefined;
   jest.clearAllMocks();
 });
 
@@ -200,4 +203,24 @@ test("architecture card locks its specialist before opening the picker; selectin
     ),
   );
   click.mockRestore();
+});
+
+test.each([
+  ["vault", "/chat?tool=vault"],
+  ["toolbox", "/chat?tool=toolbox"],
+  ["viewer&submit=test", "/chat"],
+  ["https://other.example", "/chat"],
+])("opens only an allowed tool after sign-in for %s", async (tool, next) => {
+  requestedTool = tool;
+  verifyAccessCode.mockResolvedValueOnce(undefined);
+  render(<AuthPage />);
+  fireEvent.change(screen.getByLabelText("访问密码"), {
+    target: { value: "fixture" },
+  });
+  fireEvent.submit(
+    screen.getByRole("button", { name: /进入专属空间/ }).closest("form")!,
+  );
+  await waitFor(() =>
+    expect(navigate).toHaveBeenCalledWith(next, { replace: true }),
+  );
 });

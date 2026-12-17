@@ -3,6 +3,7 @@ import { downloadPocket, makePocket } from "../studio/pocket.js";
 import { protect, plain, quiz } from "../engine/notes.js";
 import { el as $, esc, save } from "../engine/box.js";
 import { imageTasks, majors, eligible, linkAvailable, passToStudio } from "../engine/practice.js";
+import { hosted } from "../engine/host.js";
 import { installCrop } from "./practice-image.js";
 
 let stop;
@@ -19,7 +20,7 @@ const action = (id, label, kind = "outline") =>
 function destination() {
   return `<div class="btns">
  ${action("keepLesson", "保存到本机", canPass() ? "outline" : "primary")}
- ${canPass() ? action("sendLesson", "带到工作室 ↗", "primary") : ""}
+ ${canPass() ? action("sendLesson", hosted ? "带到工作室" : "带到工作室 ↗", "primary") : ""}
  </div><div id="relayStatus" class="notice" role="status" hidden></div>
  <p class="fine" id="carryTip"></p>`;
 }
@@ -52,11 +53,20 @@ function dispatch(dispose = () => {}) {
       if (!data || send.disabled) return;
       cancel?.();
       send.disabled = true;
-      info("已请求打开工作室，原课件会留在这里。如果浏览器拦住了新页面，也可先保存到本机。");
+      info(
+        hosted
+          ? "正在打开工作室…"
+          : "已请求打开工作室，原课件会留在这里。如果浏览器拦住了新页面，也可先保存到本机。",
+      );
       try {
         cancel = passToStudio(data.path, data.payload, (result) => {
           send.disabled = false;
-          if (result === "ok") info("工作室已经收到，请切到新页面核对。原课件仍然在这里。");
+          if (result === "ok")
+            info(
+              hosted
+                ? "已带到工作室。可以随时切回来接着读。"
+                : "工作室已经收到，请切到新页面核对。原课件仍然在这里。",
+            );
           else info("两个页面还没连上。请点「保存到本机」，再在工作室里打开。", true);
         });
       } catch (e) {
@@ -78,6 +88,7 @@ function dispatch(dispose = () => {}) {
     if (entry) {
       const link = document.createElement("a");
       link.href = direct(entry.path);
+      link.dataset.standalone = "true";
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = "单独打开工作室 ↗";

@@ -1,3 +1,4 @@
+import { goToTopic } from "../engine/host.js";
 import { button, slider, choose, save, fmt, span } from "./base.js";
 import { chart, clay, tint } from "./charts.js";
 import { planRoom, roomView } from "./classroom.js";
@@ -276,7 +277,7 @@ const sound = {
     }
     if (k === "toBoard") {
       useClassroom(ctx.result.scene, true);
-      location.hash = "space/board";
+      goToTopic("space/board");
       return;
     }
     if (k === "ownSound") {

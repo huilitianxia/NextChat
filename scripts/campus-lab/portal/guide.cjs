@@ -257,10 +257,9 @@ for (const web of [true, false]) {
     .join("\n");
   const html = file
     .replace("@@subjects", lessons.map((x) => `<a href="#${x.key}">${x.subject}</a>`).join(""))
-    .replace("@@home", home)
     .replace("@@body", () => sections);
   const folder = web ? site : out;
   fs.mkdirSync(folder, { recursive: true });
-  fs.writeFileSync(path.join(folder, web ? "index.html" : "五专业上手卡.html"), html);
+  fs.writeFileSync(path.join(folder, web ? "index.html" : "五专业上手卡.html"), require("./navigation.cjs")(html, "guide", web));
 }
 console.log("Built five interactive starter sheets.");

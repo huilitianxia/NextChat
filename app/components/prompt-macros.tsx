@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useFinale } from "../store/finale";
 import { DEFAULT_MACROS, matchSlash } from "../utils/slash-commands";
-import { CampusDialog } from "./campus-dialog";
+import { UtilityBody, UseInChat } from "./utility-body";
 import styles from "./finale.module.scss";
 export function SlashAutocomplete({
   input,
@@ -70,13 +70,14 @@ export default function PromptMacros({ onClose }: { onClose: () => void }) {
     [error, setError] = useState(""),
     [saved, setSaved] = useState(false);
   return (
-    <CampusDialog title="个人快捷指令库" onClose={onClose}>
+    <UtilityBody title="个人快捷指令库" onClose={onClose}>
       <div className={styles.tools}>
         <p className={styles.muted}>
-          输入 / 即可选择。按用户保存在当前浏览器；不会自动发送。
+          保存后在当前浏览器生效。点「填入对话」后，还可以改好再发送。
         </p>
         {items.map((item, index) => (
           <div className={styles.card} key={item.id}>
+            <UseInChat text={item.prompt} label="填入对话" />
             <div className={styles.grid}>
               <label>
                 指令名称（不含 /）
@@ -164,6 +165,6 @@ export default function PromptMacros({ onClose }: { onClose: () => void }) {
           </p>
         )}
       </div>
-    </CampusDialog>
+    </UtilityBody>
   );
 }

@@ -1,3 +1,4 @@
+import { goToTopic } from "../engine/host.js";
 import { $, esc, button, need, neat, choose, tag } from "./base.js";
 import { reportLesson, transferInterview } from "./case-report.js";
 import { atlas } from "./slide.js";
@@ -581,7 +582,7 @@ const consult = {
       return;
     }
     if (k === "pairGo") {
-      location.hash = "clinic/partner";
+      goToTopic("clinic/partner");
       return;
     }
     if (k === "question" || k === "exampleQ") {

@@ -1,6 +1,6 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
-import { CampusDialog } from "./campus-dialog";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { UtilityBody, CurrentTool, UseInChat } from "./utility-body";
 import { useCapstone } from "../store/capstone";
 import { currentIdentity } from "../utils/identity-storage";
 import {
@@ -13,26 +13,32 @@ import {
 } from "../utils/knowledge-vault";
 import styles from "./capstone.module.scss";
 export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
-  const clip = useCapstone((s) => s.clip),
+  const current = useContext(CurrentTool);
+  const clip = useCapstone((s) =>
+      current?.active && s.clip?.sessionId === current?.session ? s.clip : null,
+    ),
     [notes, setNotes] = useState<KnowledgeNote[]>([]),
     [tag, setTag] = useState(""),
     [query, setQuery] = useState(""),
     [checked, setChecked] = useState<string[]>([]),
-    [edit, setEdit] = useState<Partial<KnowledgeNote> | null>(
-      clip
-        ? {
-            title: clip.content.replace(/^[#\s]+/, "").slice(0, 60),
-            content: clip.content,
-            source: { sessionId: clip.sessionId, messageId: clip.messageId },
-          }
-        : null,
-    ),
+    [edit, setEdit] = useState<Partial<KnowledgeNote> | null>(null),
     [tags, setTags] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [status, setStatus] = useState("");
   const owner = currentIdentity();
   useEffect(() => {
+    if (!clip || edit || busy) return;
+    setEdit({
+      title: clip.content.replace(/^[#\s]+/, "").slice(0, 60),
+      content: clip.content,
+      source: { sessionId: clip.sessionId, messageId: clip.messageId },
+    });
+    setTags("");
+    useCapstone.setState({ clip: null });
+  }, [clip, edit, busy]);
+  useEffect(() => {
+    if (!current?.active) return;
     let active = true;
     listKnowledge()
       .then((n) => {
@@ -44,7 +50,7 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [current?.active]);
   const visible = useMemo(
       () => filterKnowledge(notes, tag, query),
       [notes, tag, query],
@@ -64,15 +70,9 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
   }
   const selected = notes.filter((n) => checked.includes(n.id));
   return (
-    <CampusDialog
-      title="知识手账"
-      onClose={() => {
-        useCapstone.setState({ clip: null });
-        onClose();
-      }}
-    >
+    <UtilityBody title="知识手账" onClose={onClose}>
       <div className={styles.panel}>
-        <p>跨会话收藏，保存在当前用户的浏览器分区。</p>
+        <p>笔记保存在这个浏览器里，同一身份的其他对话也能用。</p>
         <div className={styles.row}>
           <button
             disabled={busy}
@@ -87,6 +87,11 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
             {notes.length} 条笔记 · 已选 {selected.length} 条
           </span>
         </div>
+        {edit && clip && (
+          <p role="status">
+            还有一条收藏在等你。请先保存或取消当前编辑，下一条会自动打开。
+          </p>
+        )}
         {edit && (
           <section className={styles.note} aria-label="编辑知识笔记">
             <label>
@@ -115,6 +120,7 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
               />
             </label>
             <div className={styles.row}>
+              <UseInChat text={edit.content || ""} label="引用到对话" />
               <button
                 disabled={busy}
                 onClick={() =>
@@ -129,7 +135,6 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
                     if (owner === currentIdentity()) {
                       setNotes(n);
                       setEdit(null);
-                      useCapstone.setState({ clip: null });
                       setStatus("已保存到知识手账。");
                     }
                   })
@@ -141,7 +146,6 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
                 disabled={busy}
                 onClick={() => {
                   setEdit(null);
-                  useCapstone.setState({ clip: null });
                 }}
               >
                 取消编辑
@@ -235,6 +239,7 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
               {note.content.length > 420 ? "…" : ""}
             </pre>
             <div className={styles.row}>
+              <UseInChat text={note.content} label="引用到对话" />
               <button
                 disabled={busy}
                 onClick={() => {
@@ -269,6 +274,6 @@ export default function KnowledgeVault({ onClose }: { onClose: () => void }) {
           </p>
         )}
       </div>
-    </CampusDialog>
+    </UtilityBody>
   );
 }

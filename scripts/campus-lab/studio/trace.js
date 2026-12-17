@@ -1,10 +1,11 @@
+import { goToTopic } from "../engine/host.js";
 import { button, slider, need, choose, fmt } from "./base.js";
 import { sampleTask, vcdText, compareVcd, expectedFromTable } from "./vcd.js";
 import { line, txt, svg, rect, clay, tint, blue, polygon } from "./charts.js";
 let next = null;
 export function sendLogic(task, origin) {
   next = { task, origin };
-  location.hash = "power/trace";
+  goToTopic("power/trace");
 }
 const panel = (s) =>
   '<div class="actions viewOptions">' +

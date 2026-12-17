@@ -1,5 +1,6 @@
 import { FormEvent, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { isUtility } from "../utils/studio-bridge";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Path } from "../constant";
 import { useAccessStore } from "../store";
 import { TideMark } from "./studio-symbol";
@@ -7,6 +8,8 @@ import styles from "./auth.module.scss";
 
 export function AuthPage() {
   const navigate = useNavigate();
+  const tool = useLocation().state?.tool;
+  const destination = isUtility(tool) ? Path.Chat + "?tool=" + tool : Path.Chat;
   const verifyAccessCode = useAccessStore((state) => state.verifyAccessCode);
   const allowAnonymous = useAccessStore(
     (state) => state.configReady && !state.needCode,
@@ -26,7 +29,7 @@ export function AuthPage() {
     try {
       await verifyAccessCode(password);
       setPassword("");
-      navigate(Path.Chat, { replace: true });
+      navigate(destination, { replace: true });
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "暂时无法验证，请稍后重试。",
@@ -104,7 +107,7 @@ export function AuthPage() {
             <button
               className={styles["guest"]}
               type="button"
-              onClick={() => navigate(Path.Chat, { replace: true })}
+              onClick={() => navigate(destination, { replace: true })}
             >
               无需密码，直接进入 →
             </button>

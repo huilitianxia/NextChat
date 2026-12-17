@@ -1,6 +1,5 @@
-import { lazyModal } from "./lazy-modal";
-import React, { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { CampusDialog } from "./campus-dialog";
+import React, { Fragment, useEffect, useMemo, useRef } from "react";
+import { CampusLauncher } from "./campus-workspace";
 
 import styles from "./home.module.scss";
 
@@ -33,7 +32,6 @@ import clsx from "clsx";
 const ChatList = dynamic(async () => (await import("./chat-list")).ChatList, {
   loading: () => null,
 });
-const LocalEncoder = lazyModal(() => import("./local-encoder"), "本地编码工具");
 
 export function useHotKey() {
   const chatStore = useChatStore();
@@ -264,8 +262,6 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
   const navigate = useNavigate();
   const chatStore = useChatStore();
   const profile = useAccessStore((state) => state.friendProfile);
-  const [encoder, setEncoder] = useState(false);
-  const [showTools, setShowTools] = useState(false);
   const mobile = useMobileScreen();
 
   return (
@@ -330,6 +326,7 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
             }}
           />
         </div>
+        <CampusLauncher place="sidebar" compact={shouldNarrow} />
         <button
           type="button"
           className={styles.shelf}
@@ -367,22 +364,6 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
       <SideBarBody>
         <ChatList narrow={shouldNarrow} />
       </SideBarBody>
-      <button
-        type="button"
-        aria-label="学习工具"
-        aria-haspopup="dialog"
-        aria-expanded={showTools}
-        className={styles.toolbox}
-        onClick={() => setShowTools(true)}
-      >
-        <StudyIcon name="tools" />
-        {!shouldNarrow && (
-          <>
-            学习工具
-            <StudyIcon name="expand" />
-          </>
-        )}
-      </button>
       <SideBarTail
         primaryAction={
           <IconButton
@@ -407,76 +388,6 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
           </div>
         }
       />
-      {showTools && (
-        <CampusDialog
-          title="学习工具"
-          compact
-          sheet={mobile}
-          onClose={() => setShowTools(false)}
-        >
-          <nav className={styles["study-tools"]} aria-label="学习工具">
-            <IconButton
-              icon={<StudyIcon name="code" />}
-              text="本地编码工具"
-              title="本地编码工具"
-              aria="本地编码工具"
-              onClick={() => {
-                setShowTools(false);
-                setEncoder(true);
-              }}
-            />
-            <IconButton
-              icon={<StudyIcon name="library" />}
-              text="参考文献格式化器"
-              title="参考文献格式化器"
-              aria="参考文献格式化器"
-              onClick={() => {
-                setShowTools(false);
-                void import("../store/finale").then(({ useFinale }) =>
-                  useFinale.getState().open("citations"),
-                );
-              }}
-            />
-            <IconButton
-              icon={<StudyIcon name="notebook" />}
-              text="知识手账"
-              title="知识手账"
-              aria="知识手账"
-              onClick={() => {
-                setShowTools(false);
-                void import("../store/finale").then(({ useFinale }) =>
-                  useFinale.getState().open("vault"),
-                );
-              }}
-            />
-            <IconButton
-              icon={<StudyIcon name="tools" />}
-              text="专业百宝箱"
-              title="专业百宝箱"
-              aria="专业百宝箱"
-              onClick={() => {
-                setShowTools(false);
-                void import("../store/finale").then(({ useFinale }) =>
-                  useFinale.getState().open("toolbox"),
-                );
-              }}
-            />
-            <IconButton
-              icon={<StudyIcon name="reply" />}
-              text="个人快捷指令库"
-              title="个人快捷指令库"
-              aria="个人快捷指令库"
-              onClick={() => {
-                setShowTools(false);
-                void import("../store/finale").then(({ useFinale }) =>
-                  useFinale.getState().open("macros"),
-                );
-              }}
-            />
-          </nav>
-        </CampusDialog>
-      )}
-      {encoder && <LocalEncoder onClose={() => setEncoder(false)} />}
     </SideBarContainer>
   );
 }

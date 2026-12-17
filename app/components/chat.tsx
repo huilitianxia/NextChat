@@ -86,7 +86,7 @@ import { StudyIcon } from "./study-icon";
 import { studyPrompt } from "../utils/study-prompt";
 import { useCampusUI } from "../store/campus";
 import { useFinale } from "../store/finale";
-import { useCapstone } from "../store/capstone";
+import { clipToVault, useCapstone } from "../store/capstone";
 import { matchSlash } from "../utils/slash-commands";
 import {
   ATTACHMENT_ACCEPT,
@@ -174,7 +174,17 @@ import campusStyles from "./campus.module.scss";
 import { assertSafePrompt } from "../utils/security-guard";
 import { currentIdentity } from "../utils/identity-storage";
 import { useChatDraft } from "../utils/chat-draft";
-import { openStudio, useStudioBridge } from "../utils/studio-bridge";
+import {
+  CampusLauncher,
+  CampusInvite,
+  CampusContextBar,
+  useCampusWorkspace,
+} from "./campus-workspace";
+import {
+  openCampus,
+  openStudio,
+  useStudioBridge,
+} from "../utils/studio-bridge";
 import { isAudioFile, AUDIO_ACCEPT } from "../utils/audio-transcription";
 import { WORKFLOWS } from "../config/workflow-templates";
 const ReferenceLibrary = lazyModal(
@@ -1003,7 +1013,6 @@ const SlashAutocomplete = dynamic(
   async () => (await import("./prompt-macros")).SlashAutocomplete,
   { ssr: false },
 );
-const LocalEncoder = lazyModal(() => import("./local-encoder"), "本地编码工具");
 
 function _Chat() {
   type RenderMessage = ChatMessage & { preview?: boolean };
@@ -1042,7 +1051,7 @@ function _Chat() {
     session.initialPrompt,
   );
   useStudioBridge(session.id, setUserInput);
-  const [encoderOpen, setEncoderOpen] = useState(false);
+  const { active: withTools } = useCampusWorkspace();
   const originals = useMemo(() => {
     let previous = "";
     const result = new Map<string, string>();
@@ -1083,7 +1092,7 @@ function _Chat() {
         setLocate(pendingCommand.target);
       }
       if (pendingCommand.kind === "library") setLibraryOpen(true);
-      if (pendingCommand.kind === "encoder") setEncoderOpen(true);
+      if (pendingCommand.kind === "encoder") openCampus({ page: "encoder" });
     }
     useCampusUI.getState().clearCommand();
   }, [pendingCommand, setUserInput, session.id]);
@@ -1105,12 +1114,12 @@ function _Chat() {
     const pane = scrollRef.current?.parentElement;
     if (!pane || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
-      setNarrowPane(entry.target.clientWidth < 668);
+      setNarrowPane(entry.target.clientWidth < 778);
     });
     observer.observe(pane);
     return () => observer.disconnect();
   }, [session.id]);
-  const compactTools = isMobileScreen || narrowPane;
+  const compactTools = isMobileScreen || narrowPane || withTools;
   const [mobilePanel, setMobilePanel] = useState<
     "tools" | "header" | "theme" | "outline" | null
   >(null);
@@ -2423,6 +2432,7 @@ function _Chat() {
     <button
       type="button"
       aria-label="章节大纲"
+      title="章节大纲"
       onClick={() => setMobilePanel("outline")}
     >
       <StudyIcon name="outline" />
@@ -2452,7 +2462,12 @@ function _Chat() {
 
   return (
     <>
-      <div className={styles.chat} key={session.id} data-home={showWelcome}>
+      <div
+        className={styles.chat}
+        key={session.id}
+        data-home={showWelcome && !withTools}
+        data-companion={withTools}
+      >
         {collectionOpen && (
           <StudyCollection
             fullText={collectionOpen === "history"}
@@ -2661,6 +2676,16 @@ function _Chat() {
                 type="button"
                 onClick={() => {
                   setMobilePanel(null);
+                  openCampus({ page: "home" });
+                }}
+              >
+                <StudyIcon name="workbench" />
+                校园工作台
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
                   openStudio();
                 }}
               >
@@ -2671,11 +2696,7 @@ function _Chat() {
                 type="button"
                 onClick={() => {
                   setMobilePanel(null);
-                  window.open(
-                    "/campus-lab/study/index.html",
-                    "_blank",
-                    "noopener,noreferrer",
-                  );
+                  openCampus({ page: "study" });
                 }}
               >
                 <StudyIcon name="library" />
@@ -2685,11 +2706,7 @@ function _Chat() {
                 type="button"
                 onClick={() => {
                   setMobilePanel(null);
-                  window.open(
-                    "/campus-lab/model/index.html",
-                    "_blank",
-                    "noopener,noreferrer",
-                  );
+                  openCampus({ page: "model" });
                 }}
               >
                 <StudyIcon name="tools" />
@@ -2816,7 +2833,6 @@ function _Chat() {
           </CampusDialog>
         )}
         <SelectionActions onPrompt={insertTemplate} />
-        {encoderOpen && <LocalEncoder onClose={() => setEncoderOpen(false)} />}
         {libraryOpen && (
           <ReferenceLibrary
             key={session.id}
@@ -2863,7 +2879,14 @@ function _Chat() {
               </button>
             </div>
           )}
+          <CampusLauncher place="header" />
           {!compactTools && <ConversationModel />}
+          {withTools && (
+            <span className={styles.companionTitle}>
+              <StudyIcon name="reply" />
+              对话
+            </span>
+          )}
           <div
             className={clsx("window-header-title", styles["chat-body-title"])}
           >
@@ -2902,6 +2925,7 @@ function _Chat() {
                 <button
                   type="button"
                   aria-label="本会话资料库"
+                  title="本会话资料库"
                   onClick={() => setLibraryOpen(true)}
                 >
                   <StudyIcon name="library" />
@@ -2932,7 +2956,7 @@ function _Chat() {
           <div className={styles["chat-body-container"]}>
             <div
               className={clsx(styles["chat-body"], {
-                [styles["chat-body-empty"]]: showWelcome,
+                [styles["chat-body-empty"]]: showWelcome && !withTools,
               })}
               ref={scrollRef}
               onScroll={(e) => onChatBodyScroll(e.currentTarget)}
@@ -2946,7 +2970,8 @@ function _Chat() {
                 setAutoScroll(false);
               }}
             >
-              {showWelcome && (
+              {showWelcome && withTools && <CampusInvite />}
+              {showWelcome && !withTools && (
                 <WelcomeCard
                   compact
                   onAction={launch}
@@ -3107,6 +3132,9 @@ function _Chat() {
                     <Fragment key={message.id}>
                       <div
                         id={`turn-${message.id}`}
+                        data-answer={
+                          (!isUser && (withExports || showTyping)) || undefined
+                        }
                         className={
                           isUser
                             ? styles["chat-message-user"]
@@ -3148,6 +3176,24 @@ function _Chat() {
                                     ? modelLabel(message.model)
                                     : "NextChat"}
                                 </div>
+                              )}
+                              {showActions && withExports && (
+                                <button
+                                  type="button"
+                                  className={styles.storeReply}
+                                  aria-label="把这条回复放进知识手账"
+                                  title="在工作台里编辑并保存这条回复"
+                                  onClick={() =>
+                                    void clipToVault({
+                                      content: messageForReuse(message),
+                                      sessionId: session.id,
+                                      messageId: message.id,
+                                    })
+                                  }
+                                >
+                                  <StudyIcon name="notebook" />
+                                  记到手账
+                                </button>
                               )}
                               {showActions &&
                                 message.streaming &&
@@ -3624,6 +3670,7 @@ function _Chat() {
                 void addFiles(Array.from(event.dataTransfer.files));
               }}
             >
+              <CampusContextBar />
               {dragging && (
                 <div className={styles["drop-overlay"]} role="status">
                   松开即可添加图片、PDF、Word、PPTX、Excel、文本或代码文件
@@ -3821,7 +3868,9 @@ function _Chat() {
                   ref={inputRef}
                   className={styles["chat-input"]}
                   placeholder={
-                    isMobileScreen
+                    withTools
+                      ? "问问这一步，或添加资料…"
+                      : isMobileScreen
                       ? "输入问题，或添加资料…"
                       : "输入问题，或将课件、图片拖到这里"
                   }

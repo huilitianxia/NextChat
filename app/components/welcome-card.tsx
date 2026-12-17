@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { WorkflowGrid } from "./workflow-grid";
 import { HOME_ACTIONS, type HomeAction } from "./studio-symbol";
 import { StudyIcon } from "./study-icon";
+import { CampusSkyline } from "./campus-skyline";
 import { StudioShortcuts } from "./studio-links";
 import { WORKFLOWS } from "../config/workflow-templates";
 import { WorkspaceQuote } from "./workspace-quote";
@@ -131,6 +132,7 @@ export function WelcomeCard(props: {
   return (
     <div className={clsx(styles.welcome, { [styles.compact]: props.compact })}>
       <section className={styles.intro} aria-label="专属欢迎卡片">
+        <div className={styles.vignette}><CampusSkyline /></div>
         <div className={styles.heading}>
           <h1 aria-label={"你好 " + (profile?.name || "朋友")}>
             你好，<span>{profile?.name || "朋友"}</span>
