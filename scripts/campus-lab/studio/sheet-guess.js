@@ -74,7 +74,9 @@ function groupOf(header) {
   return hits;
 }
 const ordinal = (v) =>
-  /^(id|编号|序号|序列号|顺序|序数|行号|序|no\.?|index|读数编号|记录编号)$/i.test(key(v));
+  /^(id|编号|序号|序列号|顺序|序数|行号|序|no\.?|index|读数编号|记录编号|样品编号|样本编号)$/i.test(
+    key(v),
+  );
 
 export function suggestMapping(tool, labels, fields = []) {
   const exact = fields.map((f) => labels.findIndex((t) => key(f) === key(t)));
@@ -83,13 +85,13 @@ export function suggestMapping(tool, labels, fields = []) {
   if (!labels.length) return null;
   const roles = specs[tool];
   if (!roles) {
-    if (tool !== "plot") return null;
+    if (!["plot", "overlay"].includes(tool)) return null;
     const useful = labels.map((v, i) => (!ordinal(v) && key(v) ? i : -1)).filter((i) => i !== -1);
-    if (useful.length !== 2) return null;
+    if (useful.length !== (tool === "overlay" ? 3 : 2)) return null;
     const preferred = useful.filter(
       (i) => groupOf(labels[i]).has("time") || /^(x|横轴|横坐标)/i.test(key(labels[i])),
     );
-    if (preferred.length === 1 && preferred[0] === useful[1]) useful.reverse();
+    if (preferred.length === 1) return [preferred[0], ...useful.filter((q) => q !== preferred[0])];
     return useful;
   }
   const lines = labels.map(groupOf),
@@ -135,6 +137,27 @@ function axis(raw) {
   if (!name || name.length > 12 || unit.length > 10) return null;
   return [name, unit];
 }
+export function pairUnitIssue(head, map) {
+  if (map.length !== 3) return "";
+  const raw = map.slice(1).map((j) => head[j]);
+  const [l, r] = raw.map(unitOf);
+  if (l && r && l.kind !== r.kind)
+    return "两组读数的单位不是同一个量。请检查列，或先换成同一种测量值。";
+  const units = raw.map((t) => axis(t)?.[1] || unitOf(t)?.name || "");
+  if (!l || !r) {
+    if (units[0] && units[1] && tidy(units[0]) !== tidy(units[1]))
+      return "两组单位不同，暂时不能自动处理，请先统一单位再放入。";
+    if (Boolean(units[0]) !== Boolean(units[1]))
+      return "只有一组注明了单位，请在原表补齐另一组单位后再比较。";
+  }
+  return "";
+}
+export function overlayLabels(head, map) {
+  if (map.length !== 3 || new Set(map).size !== 3) return null;
+  const [x, l, r] = map.map((i) => axis(head[i]));
+  if (!x || !l || !r || l[0] === r[0] || l[0].length > 10 || r[0].length > 10) return null;
+  return { x: x[0], xu: x[1], lhs: l[0], rhs: r[0], yu: l[1] };
+}
 export function recommendedAxes(head, map) {
   if (map.length !== 2 || map[0] === map[1]) return null;
   const a = axis(head[map[0]]),
@@ -165,6 +188,7 @@ const explain = {
   repeat: "同一个条件测了好几次，算均值并画误差棒。",
   scope: "同一时间轴有两路电压，比较相位和频率。",
   spectrum: "一列时间、一列电压，查频谱主峰。",
+  overlay: "一列共同条件，两列同类读数。画在一张图上，找出差距最大的那一行。",
   plot: "还没决定分析方法？先核对两列的变化趋势，支持散点、折线和直线拟合。",
 };
 export function tableIdeas(track, data) {
@@ -193,6 +217,7 @@ export function tableIdeas(track, data) {
       head.some((t) => /表压|差压|压差|相对压|真空度|温差|压降|gauge|[Δ△]p/i.test(t))
     )
       continue;
+    if (d.id === "overlay" && mapped && pairUnitIssue(head, mapped)) continue;
     const stack = d.id === "repeat" && many;
     if (!stack && d.id !== "plot" && !mapped) continue;
     suggestions.push({

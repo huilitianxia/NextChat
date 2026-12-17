@@ -582,4 +582,14 @@ const recall = revisionCards(deck, { id: "pharm", refs: [...ncaRefs, ...pdRefs] 
 import { dissolution } from "./dissolution.js";
 import { repeat } from "./repeat.js";
 import { plot } from "./plot.js";
-export const pharm = [curve, calib, dissolution, effect, recall, { ...plot }, { ...repeat }];
+import { overlay } from "./paired-plot.js";
+export const pharm = [
+  curve,
+  calib,
+  dissolution,
+  effect,
+  recall,
+  { ...plot },
+  { ...overlay },
+  { ...repeat },
+];

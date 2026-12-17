@@ -13,6 +13,7 @@ const supported = new Set([
   "heat",
   "trays",
   "plot",
+  "overlay",
   "peak",
   "repeat",
   "curve",
@@ -67,7 +68,16 @@ export function paramsSheet(track, def, state) {
       "p." + key,
       typeof v === "boolean" ? Number(v) : v,
       field?.label ||
-        { x: "横轴", y: "纵轴", xu: "横轴单位", yu: "纵轴单位", l: "电感", zone: "区间" }[key] ||
+        {
+          x: "横轴",
+          y: "纵轴",
+          xu: "横轴单位",
+          yu: "纵轴单位",
+          lhs: "A 组名称",
+          rhs: "B 组名称",
+          l: "电感",
+          zone: "区间",
+        }[key] ||
         key,
     ]);
   }
@@ -91,6 +101,8 @@ function readBitArray(s, n) {
   return s.split("v").slice(1).map(Number);
 }
 const inline = (x) => String(x ?? "").trim();
+const customLabel = (tool, k) =>
+  ["plot", "overlay"].includes(tool) && ["x", "y", "xu", "yu", "lhs", "rhs"].includes(k);
 function parameters(d, m, s) {
   const orig = d.initial(),
     allowed = new Map();
@@ -104,8 +116,11 @@ function parameters(d, m, s) {
       const x = number(v);
       need(Number.isFinite(x), "数值参数缺失。请重新打开原始明细表。");
       s.p[key] = x;
-    } else if (d.id === "plot" && ["x", "y", "xu", "yu"].includes(key)) {
-      need(v.length <= (key.length === 1 ? 12 : 10) && (key.length !== 1 || v), "坐标轴名称不完整。");
+    } else if (customLabel(d.id, key)) {
+      need(
+        v.length <= (key.length === 1 ? 12 : 10) && (["xu", "yu"].includes(key) || v),
+        "坐标轴名称不完整。",
+      );
       s.p[key] = neat(v);
     } else {
       need(v && v.length <= 48 && /^[a-z0-9%μ°/.小时分钟序号读数]+$/i.test(v), "有无法读取的选项。");
@@ -119,7 +134,7 @@ function parameters(d, m, s) {
   ])
     for (const f of d.controls?.(state) || []) allowed.set(f.key, f);
   for (const [key, v] of Object.entries(s.p)) {
-    if (d.id === "plot" && ["x", "y", "xu", "yu"].includes(key)) continue;
+    if (customLabel(d.id, key)) continue;
     const f = allowed.get(key);
     need(f, "暂时无法确认参数类型，请打开原版明细。");
     if (f.type === "choice")

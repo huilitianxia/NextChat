@@ -835,6 +835,7 @@ const peaks = {
   },
 };
 import { calib } from "./pharm.js";
+import { overlay } from "./paired-plot.js";
 export const chem = [
   kinetics,
   vapor,
@@ -843,6 +844,7 @@ export const chem = [
   heat,
   trays,
   plot,
+  overlay,
   repeat,
   { ...calib, section: "数据与作图" },
   peaks,

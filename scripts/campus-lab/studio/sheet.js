@@ -6,8 +6,10 @@ import { readChart } from "./chart-input.js";
 import { canTrace, estimated } from "./read-axis.js";
 import { transpose, stack } from "./reshape.js";
 import { moveCell } from "./rowkeys.js";
-import { planUnits, unitPreview } from "./units.js";
+import { planUnits, unitOf, unitPreview } from "./units.js";
 import {
+  overlayLabels,
+  pairUnitIssue,
   firstData,
   tableHeaders,
   repeatHeaders,
@@ -55,14 +57,20 @@ export function editGrid(ctx, incoming = null) {
   const viaTable = incoming?.kind === "worksheet";
   let demo = !!(viaTable && incoming.demo);
   const sampleAxes =
-    d.id === "plot" && s.p.x === "横轴 X" && s.p.y === "纵轴 Y" && !s.p.xu && !s.p.yu;
+    (d.id === "plot" && s.p.x === "横轴 X" && s.p.y === "纵轴 Y" && !s.p.xu && !s.p.yu) ||
+    (d.id === "overlay" && s.p.lhs === "A 组" && s.p.rhs === "B 组" && !s.p.yu);
   const projected = () => ({
     ...s.p,
     ...(batch && useDraft && axisDraft ? axisDraft : {}),
     ...extras?.values(),
   });
   function setHeaders(prefer) {
-    axisDraft = d.id === "plot" ? recommendedAxes(headers, mapping) : null;
+    axisDraft =
+      d.id === "overlay"
+        ? overlayLabels(headers, mapping)
+        : d.id === "plot"
+        ? recommendedAxes(headers, mapping)
+        : null;
     useDraft = !!(axisDraft && prefer);
     fields = useDraft ? d.columns({ ...s.p, ...axisDraft }) : originalFields;
     resetMapping();
@@ -70,7 +78,22 @@ export function editGrid(ctx, incoming = null) {
   let headers = [],
     assumed = {},
     converted = false;
-  const changes = () => planUnits(headers, mapping, fields, assumed, d.id);
+  const changes = () => {
+    const plan = planUnits(headers, mapping, fields, assumed, d.id);
+    if (d.id === "overlay") {
+      const issue = pairUnitIssue(headers, mapping);
+      if (issue) plan.reasons.unshift(issue);
+      else {
+        const ua = unitOf(headers[mapping[1]]),
+          ub = unitOf(headers[mapping[2]]);
+        if (ua && ub && ua.name !== ub.name && !unitOf(fields[1]))
+          plan.reasons.unshift(
+            "两组单位不一致。请勾选按表头给图命名，或先在「改组名和单位」里选好共同单位。",
+          );
+      }
+    }
+    return plan;
+  };
   function resetMapping() {
     assumed = {};
     converted = false;

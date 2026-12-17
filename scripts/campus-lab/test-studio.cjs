@@ -14,6 +14,7 @@ const build = es.buildSync({
       "sun-math",
       "units",
       "sheet-guess",
+      "paired-plot",
       "../study/practice",
       "../study/cloze",
       "../engine/notes",
@@ -442,6 +443,29 @@ assert.equal(T.flow("A".repeat(180), 20).join(""), "A".repeat(180));
     ["不同"],
   );
   assert(many.overflow);
+}
+{
+  const a = T.pairedDelta([
+    [0, 0, 1],
+    [2, 4, 1],
+    [4, 2, 5],
+  ]);
+  assert.equal(a.largest, 1);
+  assert.deepEqual(a.data[1], [2, 4, 1, -3, 3]);
+  assert.deepEqual(
+    T.suggestMapping("overlay", ["ID", "A (mg/L)", "时间(h)", "B (μg/mL)"]),
+    [2, 1, 3],
+  );
+  assert.deepEqual(T.overlayLabels(["时间 (h)", "甲组 (mg/L)", "乙组 (ng/mL)"], [0, 1, 2]), {
+    x: "时间",
+    xu: "h",
+    lhs: "甲组",
+    rhs: "乙组",
+    yu: "mg/L",
+  });
+  assert(T.pairUnitIssue(["t", "m (mol/L)", "m (mg/L)"], [0, 1, 2]));
+  assert(T.pairUnitIssue(["t", "甲", "乙 (mg/L)"], [0, 1, 2]));
+  assert(!T.pairUnitIssue(["t", "甲 (mg/L)", "乙 (ng/mL)"], [0, 1, 2]));
 }
 const docs = new Set();
 for (const list of [
