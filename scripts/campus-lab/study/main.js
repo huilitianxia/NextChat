@@ -1,6 +1,8 @@
 import {el as $,esc,save,safeBase,asset,pauseFor,sendToClipboard} from '../engine/box.js';
 import {openPDF,release,blank,clean,compressPage} from '../engine/pdf.js';
 import {reader} from '../engine/ocr.js';
+import {openPresentation} from '../engine/slides.js';
+import {courseFormat,presentInfo,lectureDetails} from './slide-info.js';
 import {outline,stateLabel,range,metaSummary,places,slice,clamp,listRanges,quiz,protect,plain} from '../engine/notes.js';
 import {reviewGuide,shortTitle,tagline,safeBrief,formulaBrief} from '../engine/revise.js';
 import {guideWord,packets,studyTypes,rawText,markdown,word,wordType,zipped} from '../engine/share.js';
@@ -9,7 +11,7 @@ import {fromChat,previewQuestion} from '../engine/host.js';
 import {receiveFromChat} from './receive.js';
 import {paint,icon} from './icons.js';
 import {openCorrection,correction} from './correct.js';
-import {endPreparation,lessonCards,lessonPicture} from './practice.js';
+import {endPreparation,lessonCards,lessonPicture,lessonTable} from './practice.js';
 paint();
 let live=null,run=0,busy=false,dialogMode='',timer=null,sourceTick=0,zoomTick=0,lastControl=null,deck=[],card=0,reveal=false,focus='',plan=0,pickBatch=0,rememberedRead=null;
 const text=(id,v)=>{if($(id).textContent!==String(v))$(id).textContent=v};
@@ -33,7 +35,7 @@ const normalStart=[start.querySelector('h1').innerHTML,start.querySelector('.lea
 function goalCards(cards){
  if(!cards){start.querySelector('h1').innerHTML=normalStart[0];start.querySelector('.lead').textContent=normalStart[1];return}
  start.querySelector('h1').innerHTML='从课件出发，<br>做一组<em>自测题</em>。';
- start.querySelector('.lead').textContent='先打开 PDF，再点「自测」或「翻卡自测」。选几页，或填老师划的关键词，就能带走离线练习。';
+ start.querySelector('.lead').textContent='先打开 PDF 或 PPTX，再点「自测」或「翻卡自测」。选几页，或填老师划的关键词，就能带走离线练习。';
 }
 goalCards(location.hash==='#cards');
 const loading=(msg='')=>{busy=!!msg;$('mask').hidden=!busy;if(busy)text('loading',msg)};
@@ -65,22 +67,23 @@ function back(){
 }
 function help(){
  modal('help','怎样用一整份课件复习',`
- <h3>打开一次，按页读完</h3><p>选 PDF，或用 52 页自编样例先试试。每页先检查文字层，只有文字缺失、乱码或带大图且正文很少时才在本机识别图片。没有调用付费模型。</p>
+ <h3>打开一次，按页读完</h3><p>选 PDF、PPTX，或用 52 页自编样例先试试。每页先检查文字层，只有文字缺失、乱码或带大图且正文很少时才在本机识别图片。没有调用付费模型。</p>
+ <h3>研读幻灯片</h3><p>PPTX 按幻灯片顺序读取正文和表格。讲者备注可单独查看，默认不带入提纲。讲义预览不播放动画，遇到复杂公式或图表请核对原件。</p>
  <h3>核对原件</h3><p>点提纲中的要点会定位到原页。用「待核对」优先检查读失败的页、公式和图表。扫描件的识别不等于逐字准确。可以旋转后重识别，也可以直接校订文字。</p>
  <h3>复习或导出</h3><p>点「考前速览」可先按章节选读，优先回顾自己标过的重点和自测没记住的内容。每页的短句来自原文摘录。目录优先用 PDF 书签，其次找章标题，找不到就按连续页分组。自测先回忆再看原文。需要更深入的归纳时，下载带完整文字的任务文件，或按批次交给自己的 GPT。</p>
  <h3>拿一页或一章去练习</h3><p>在「原页」下方点「拿这页练习」，框出曲线图、数字表或教学插图。点「翻卡自测 → 做成工作室复习卡」按页码选题，或点「老师划了几个词」把原句做成填空，直接下载离线自测网页。从问答进入时，直接在工作台切换。单独打开网页版会新开练习页。离线时可以先保存选图或卡片文件。</p>
- <h3>关掉页面前</h3><p>手机切到后台可能暂停。在本机保存进度或导出进度文件，下次重新选择同一个 PDF。建议始终保留原文件。</p><div class="btns">${hot('privacy','本机记录')+hot('close','知道了','primary')}</div>`);
+ <h3>关掉页面前</h3><p>手机切到后台可能暂停。在本机保存进度或导出进度文件，下次重新选择同一份课件。建议始终保留原文件。</p><div class="btns">${hot('privacy','本机记录')+hot('close','知道了','primary')}</div>`);
 }
 function privacy(){
- modal('privacy','本机记录与隐私',`<p>PDF 和扫描页只在这个浏览器里处理。网页版本会向本站取得识别组件，不会自动上传页面、文本或笔记。离线单文件已内置组件。</p>
- <p>默认仅保留本次打开期间的数据。勾选保留进度后，识别文字、校订结果、页码、重点标记和自测进度写入本机浏览器。用原 PDF 的 SHA-256 匹配，不保存 PDF 本体。共享设备上建议关闭。浏览器清理后进度可能丢失。</p>
+ modal('privacy','本机记录与隐私',`<p>PDF、PPTX 和扫描页只在这个浏览器里处理。网页版本会向本站取得识别组件，不会自动上传页面、文本或笔记。离线单文件已内置组件。</p>
+ <p>默认仅保留本次打开期间的数据。勾选保留进度后，识别文字、校订结果、页码、重点标记和自测进度写入本机浏览器。用原文件的 SHA-256 匹配，不保存课件本体。共享设备上建议关闭。浏览器清理后进度可能丢失。</p>
  <p>导出和复制时请自行核对隐私内容。文字中常见密钥格式会在发给模型的材料中遮挡，但图片和进度文件不做遮挡，不要外发含个人信息的页面或进度。</p>
  <div class="btns">${hot('confirmClear','清除本工具的进度','danger')+hot('close','返回','outline')}</div>`);
 }
 function credits(){
  modal('credits','关于试读材料',`<p>《建筑声学基础》是为测试流程创作的 52 页教学示例，包含 43 页可提取正文和 9 页需要图像识别的内容。测点、教室、练习均为示意。演示文件与实际课程无关。</p>
  <h3>知识核对</h3><p>波长和声强级参考 <a rel="noreferrer" target="_blank" href="https://openstax.org/books/university-physics-volume-1/pages/17-key-equations">OpenStax 物理学</a>。混响时间估算参考 <a rel="noreferrer" target="_blank" href="https://www.montana.edu/rmaher/eele417_fl14/reverberation_time.pdf">Montana State University 的混响时间讲义</a>。只有点击这些链接才会前往外部网站。</p>
- <h3>网页组件</h3><p>PDF.js 解析课件，Tesseract.js 在后台线程识别中英文，JSZip 打包 Word 与图片。原页图片只在需要时绘制。</p>
+ <h3>网页组件</h3><p>PDF.js 解析 PDF，JSZip 读取 PPTX，Tesseract.js 在后台线程识别中英文，JSZip 打包 Word 与图片。原页图片只在需要时绘制。</p>
  <div class="btns">${hot('notices','组件许可','outline')+hot('exampleDownload','保存样例 PDF','outline','down')+hot('example','试读','primary')}</div>`);
 }
 function noDoc(){return !live||live.closed}
@@ -105,9 +108,11 @@ async function forget(job){
 }
 async function loadCourse(file,example=false){
  if(live||busy||!file)return;
- close();loading('正在打开 PDF');const start=++run;
+ const slides=/\.pptx$/i.test(file.name);
+ if(/\.(?:ppt|pptm|pps|ppsx)$/i.test(file.name))throw Error('请先在 PowerPoint 或 WPS 中另存为 .pptx 或 .pdf。');
+ close();loading(slides?'正在打开 PPTX':'正在打开 PDF');const start=++run;
  try{
-    const doc=await openPDF(file,loading);
+    const doc=await (slides?openPresentation:openPDF)(file,loading);
     if(run!==start){await doc.close();return}
     const job=newLive(doc,example);live=job;focus='';plan=0;pickBatch=0;
     job.keep=$('remember').checked&&!!doc.hash;
@@ -119,7 +124,7 @@ async function loadCourse(file,example=false){
     loading();
     if(saved&&saved.pages.some(p=>p.method)){
       rememberedRead=saved;
-      modal('resume','上次读到这里',`<h3>${esc(file.name)}</h3><p>同一份 PDF 已处理 ${saved.pages.filter(p=>p.method).length} / ${doc.count} 页，当前定位第 ${saved.at} 页。继续时将保留本机校订和自测记录。</p><p>选择重新读取时默认不覆盖上次进度。</p><div class="btns">${hot('startFresh','重新读取')+hot('resumeSaved','继续上次','primary','play')}</div>`);return;
+      modal('resume','上次读到这里',`<h3>${esc(file.name)}</h3><p>同一份课件已处理 ${saved.pages.filter(p=>p.method).length} / ${doc.count} 页，当前定位第 ${saved.at} 页。继续时将保留本机校订和自测记录。</p><p>选择重新读取时默认不覆盖上次进度。</p><div class="btns">${hot('startFresh','重新读取')+hot('resumeSaved','继续上次','primary','play')}</div>`);return;
     }
     startReading(job);
  }catch(e){live=null;loading();modal('problem','没能打开课件',`<p>${esc(e.message||'请检查文件是否完整，或换一个较新的浏览器。')}</p><div class="btns">${hot('close','返回')+hot('pick','选择其他 PDF','primary')}</div>`)}
@@ -127,6 +132,7 @@ async function loadCourse(file,example=false){
 function startReading(job){
  close();rememberedRead=null;$('home').hidden=true;$('study').hidden=false;document.body.classList.add('reading');
  for(const k of ['docName','give','leaveDoc'])$(k).hidden=false;
+ courseFormat(job.pdf);
  text('docName',job.pdf.name);$('docName').title=job.pdf.name;
  text('total',' / '+job.pdf.count);$('query').value='';$('find').hidden=true;
  $('entries').scrollTop=0;$('chapterList').scrollTop=0;
@@ -137,7 +143,7 @@ async function leave(force=false){
  const job=live;if(!job)return;
  if(job.exporting){flash('请等这次导出结束');return}
  if(!force){
-    modal('leave','换一份课件？',`<p>${job.keep?'当前进度会保留在本机。重新打开同一份 PDF 即可继续。':'未在本机保留进度。返回首页后，本次读取的结果和改动将丢失。'}</p><div class="btns">${hot('close','留在这里')+(!job.keep&&job.pdf.hash?hot('saveExit','保存再返回','outline'):'')+hot('confirmLeave','返回首页','primary')}</div>`);return;
+    modal('leave','换一份课件？',`<p>${job.keep?'当前进度会保留在本机。重新打开同一份课件即可继续。':'未在本机保留进度。返回首页后，本次读取的结果和改动将丢失。'}</p><div class="btns">${hot('close','留在这里')+(!job.keep&&job.pdf.hash?hot('saveExit','保存再返回','outline'):'')+hot('confirmLeave','返回首页','primary')}</div>`);return;
  }
  close();job.closed=true;live=null;rememberedRead=null;run++;sourceTick++;
  await store(job,true);job.ocr?.close().catch(()=>{});job.pdf.close().catch(()=>{});
@@ -242,7 +248,8 @@ function updateControls(){
  $('again').disabled=!!live.retry||live.exporting||live.doing===p.n;
  $('again').title=live.running?'暂停后可单独重读':'按更高分辨率单独重新识别';
  $('pin').disabled=!p.method||live.exporting;$('pin').classList.toggle('on',!!p.pick);
- $('pin').innerHTML=icon(p.pick?'check':'plus')+(p.pick?'已选原图':'选入原图')+' '+live.pages.filter(p=>p.pick).length;
+ const label=live.pdf.kind==='pptx'?(p.pick?'已选预览':'选入预览'):(p.pick?'已选原图':'选入原图');
+ $('pin').innerHTML=icon(p.pick?'check':'plus')+label+' '+live.pages.filter(p=>p.pick).length;
  $('prev').disabled=live.at===1;$('next').disabled=live.at===live.pdf.count;
 }
 function mobile(show){
@@ -253,7 +260,7 @@ function badges(e){
  const items=[`<span class="badge">${esc(stateLabel(e.p))}</span>`];
  if(e.p.ack)items.push('<span class="badge done">已核对</span>');
  else e.flags.slice(0,3).forEach(v=>items.push(`<span class="badge attention">${esc(v)}</span>`));
- if(e.p.pick)items.push('<span class="badge">原图已选</span>');
+ if(e.p.pick)items.push('<span class="badge">'+(live.pdf.kind==='pptx'?'预览已选':'原图已选')+'</span>');
  return items.join('');
 }
 function refresh(rebuild=true){
@@ -315,17 +322,18 @@ async function jump(n,openView=true,force=false,reposition=false){
  updateControls();updateText();
  if(!force&&same)return;
  const tick=++sourceTick,rot=current().rot;
+ presentInfo(j,n);
  $('pane').scrollTop=0;$('waitPage').hidden=false;text('waitPage','第 '+n+' 页');
  try{
     const c=await j.pdf.draw(n,1140,rot);
     if(stopped(j)||sourceTick!==tick){release(c);return}
-    release($('preview'));c.id='preview';c.setAttribute('aria-label','第 '+n+' 页原图');$('preview').replaceWith(c);$('waitPage').hidden=true;
+    release($('preview'));c.id='preview';c.setAttribute('aria-label','第 '+n+(j.pdf.kind==='pptx'?' 页讲义预览':' 页原图'));$('preview').replaceWith(c);$('waitPage').hidden=true;
  }catch(e){if(tick===sourceTick){release($('preview'));text('waitPage','原页预览失败，请重新选择课件。')}}
  if(!stopped(j)&&!j.running)store(j,true);
 }
 async function zoom(){
  const n=live.at,j=live,p=current();
- modal('zoom','第 '+n+' 页原图',`<div class="largePage"><p id="bigStatus">正在绘制原页…</p><canvas id="large" hidden></canvas></div><div class="btns">${hot('magnify','原始尺寸','outline','expand')+hot('original','保存原图','outline','down')+hot('close','返回','primary')}</div>`,true);
+ modal('zoom','第 '+n+(j.pdf.kind==='pptx'?' 页讲义预览':' 页原图'),`<div class="largePage"><p id="bigStatus">正在绘制原页…</p><canvas id="large" hidden></canvas></div><div class="btns">${hot('magnify','原始尺寸','outline','expand')+hot('original',j.pdf.kind==='pptx'?'保存预览图':'保存原图','outline','down')+hot('close','返回','primary')}</div>`,true);
  const k=++zoomTick;
  try{
     const c=await j.pdf.draw(n,2300,p.rot);
@@ -339,10 +347,10 @@ function stay(){
  const on=live.keep,ok=!!live.pdf.hash;
  modal('stay','在同一页接着读',`<h3>${esc(title())}</h3>
  <p>${esc(metaSummary(live.book))}。${ok?(on?'本机暂存已开启。':'当前仅在页面中保留。'):'当前环境无法生成文件指纹，请勿关闭页面。'}</p>
- <p>进度包含课件文字、校订、重点和自测情况，不含原 PDF。仅在自己的设备上保存。重新选择同一份 PDF 才能恢复。</p>
+ <p>进度包含课件文字、校订、重点和自测情况，不含课件原文件。仅在自己的设备上保存。重新选择同一份课件才能恢复。</p>
  ${row('rememberNow','memory',on?'关闭并清除这份本机进度':'开启本机暂存',on?'当前打开的内容不会丢失。':'用文件指纹匹配，仅保留在本浏览器。',!ok)}
  ${row('progressOut','down','导出进度文件','保存到自己的设备。文件包含课件原文，请勿转发。',!ok)}
- ${row('progressIn','up','从文件恢复进度','暂停后再操作。导入前会核对 PDF 和页数。',!ok||live.running)}
+ ${row('progressIn','up','从文件恢复进度','暂停后再操作。导入前会核对文件和页数。',!ok||live.running)}
  <div class="btns">${hot('close','返回','primary')}</div>`);
 }
 async function importMemo(file){
@@ -352,7 +360,7 @@ async function importMemo(file){
  const copy=validateMemo(live.pdf,JSON.parse(await file.text()));
  if(stopped(job)||job.running)return;
  rememberedRead=copy;
- modal('replace','恢复这份进度？',`<p>已匹配当前 PDF。将用进度文件中的 ${copy.pages.filter(p=>p.method).length} 页处理记录替换当前内容。不会修改 PDF。</p><div class="btns">${hot('close','先不恢复')+hot('replace','恢复进度','primary')}</div>`);
+ modal('replace','恢复这份进度？',`<p>已匹配当前课件。将用进度文件中的 ${copy.pages.filter(p=>p.method).length} 页处理记录替换当前内容。不会修改课件原文件。</p><div class="btns">${hot('close','先不恢复')+hot('replace','恢复进度','primary')}</div>`);
 }
 function edit(){
  const p=current(),e=atEntry();
@@ -433,7 +441,7 @@ function guide(){
  $('dialog').classList.add('revision');
 }
 function download(){
- const b=live.book,pinned=chosen();
+ const b=live.book,pinned=chosen(),slides=live.pdf.kind==='pptx';
  modal('export','导出复习材料',`${warnings(b)}
  ${row('miniWord','layers','考前速览 · Word','按章选读，附原文练习、计算线索和图表索引。')}
  ${row('word','doc','逐页提纲 · Word','按章排列重点、练习和原页编号，重要内容可以手工补充。')}
@@ -441,9 +449,9 @@ function download(){
  ${row('markdown','edit','提纲 · Markdown','适合导入笔记软件或继续排版。')}
  ${row('txt','layers','逐页全文 · TXT','保留当前原文和页码，标出没有读出的部分。')}
  ${row('prompt','send','交给自己的 GPT','选择提纲、公式或模拟问答，生成一份带任务说明的材料。')}
- ${row('bundle','folder','完整复习包 · ZIP','含速览、提纲、原文、自测、分批任务、合并提示和已选的 '+pinned.length+' 张原图。')}
- <p class="fine" style="margin-top:13px">${pinned.length?'已选第 '+esc(places(pinned))+' 页，共 '+Math.ceil(pinned.length/5)+' 组。':'可以在原页点「选入原图」。'}每组最多 5 张，每包最多附 60 张。图片可能含隐私，请先检查再分享。</p>
- <div class="btns">${b.need.length?hot('selectNeed','附上待核对页','outline','plus'):''}${pinned.length?hot('unselect','清空原图选择','minor'):''}</div>
+ ${row('bundle','folder','完整复习包 · ZIP','含速览、提纲、原文、自测、分批任务、合并提示和已选的 '+pinned.length+(slides?' 张讲义预览图。':' 张原图。'))}
+ <p class="fine" style="margin-top:13px">${pinned.length?'已选第 '+esc(places(pinned))+' 页，共 '+Math.ceil(pinned.length/5)+' 组。':slides?'可以在讲义页点「选入预览」。':'可以在原页点「选入原图」。'}每组最多 5 张，每包最多附 60 张。图片可能含隐私，请先检查再分享。</p>
+ <div class="btns">${b.need.length?hot('selectNeed','附上待核对页','outline','plus'):''}${pinned.length?hot('unselect',slides?'清空预览选择':'清空原图选择','minor'):''}</div>
  <div class="btns">${hot('close','返回')}</div>`);
 }
 let promptMap=null;
@@ -496,7 +504,7 @@ async function exportNow(op){
    if(op==='oneFile')put(name+'-给GPT的材料.txt',promptMap.all);
    if(op==='partFile')put(name+(pickBatch===-1?'-最后合并.txt':'-第'+(pickBatch+1)+'批.txt'),$('question').value);
    if(op==='original'){
-      const p=current();save(name+'-原页'+p.n+'.jpg',await compressPage(j.pdf,p.n,p.rot),'image/jpeg');
+      const p=current();save(name+(j.pdf.kind==='pptx'?'-讲义预览':'-原页')+p.n+'.jpg',await compressPage(j.pdf,p.n,p.rot),'image/jpeg');
    }
    flash('已生成文件，请在浏览器下载列表查看。');
  }finally{
@@ -509,17 +517,26 @@ async function action(k,b){
    modal('reportWhenReady','还有页面在处理',`<p>建议读完整册后再查看速览或导出。也可以暂停，只使用已完成的页，文件会标明未处理的部分。</p><div class="btns">${live.retry?'':hot('pauseForExport',k==='guide'?'暂停后速览':'暂停后导出','outline','','data-after="'+k+'"')}${hot('close','继续研读','primary')}</div>`);return;
  }
  if(k==='close'){back();return}
+ if(k==='slideDetails'&&live)return lectureDetails(live,modal,flash);
+ if(k==='slideTables'&&live)return lessonTable(live,modal);
  if(k==='help'){help();return}
  if(k==='privacy'){privacy();return}
  if(k==='credits'){credits();return}
  if(k==='notices'){save('课件研读-组件许可.txt',await asset('notices'),'text/plain;charset=utf-8');return}
  if(k==='confirmClear'){
-   modal('clear','清除暂存进度？','<p>仅影响此工具保存在当前浏览器中的课件记录，不删除原 PDF 或已下载的文件。</p><div class="btns">'+hot('close','取消')+hot('clear','确认清除','danger')+'</div>');return;
+   modal('clear','清除暂存进度？','<p>仅影响此工具保存在当前浏览器中的课件记录，不删除原课件或已下载的文件。</p><div class="btns">'+hot('close','取消')+hot('clear','确认清除','danger')+'</div>');return;
  }
  if(k==='clear'){
     if(live){live.keep=false;await live.queue;stage()}await clearAll();close();$('remember').checked=false;flash('本机暂存已清除');return
  }
  if(k==='pick'&&!live){close();$('file').value='';$('file').click();return}
+ if(k==='trySlides'){
+   if(live||busy)return;
+   loading('正在准备图表课件');
+   try{const bin=await asset('slidesdemo');loading();await loadCourse(new File([bin],'药时曲线-可编辑图表.pptx',{type:'application/vnd.openxmlformats-officedocument.presentationml.presentation'}),true)}
+   finally{loading()}
+   return;
+ }
  if(k==='exampleDownload'){save('建筑声学基础-自编样例.pdf',await asset('demo'),'application/pdf');return}
  if(k==='example'&&!live){
     loading('准备 52 页示例');try{const a=await asset('demo');loading();await loadCourse(new File([a],'建筑声学基础 · 自编样例.pdf',{type:'application/pdf'}),true)}finally{loading()}
@@ -634,7 +651,7 @@ for(const k of ['dragenter','dragover','dragleave','drop'])window.addEventListen
  if(busy||live||$('dialog').open)return;
  if(k==='drop'){
    $('drag').hidden=true;
-   if(e.dataTransfer.files.length===1)loadCourse(e.dataTransfer.files[0]).catch(fail);else flash('请一次选择一个 PDF。')
+   if(e.dataTransfer.files.length===1)loadCourse(e.dataTransfer.files[0]).catch(fail);else flash('一次请只选择一份 PDF 或 PPTX。')
  }else if(e.dataTransfer?.types?.includes('Files'))$('drag').hidden=false;
 });
 window.addEventListener('pagehide',()=>{if(live)store(live,true)});
@@ -643,7 +660,7 @@ receiveFromChat(file=>loadCourse(file).catch(fail),()=>!busy&&!live&&!$('dialog'
 
 fromChat(({topic,file,ask})=>{
  if(file){
-   if(!(file instanceof File)||!file.size||file.size>100*1024*1024||(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)))return false;
+   if(!(file instanceof File)||!file.size||file.size>100*1024*1024||(file.type!=='application/pdf'&&!/\.(?:pdf|pptx)$/i.test(file.name)))return false;
    if(!live&&!busy&&!$('dialog').open){loadCourse(file).catch(fail);return true}
    if(busy||$('dialog').open||live?.exporting){flash('这份课件还有未结束的操作，请先完成后再选新文件。',true);return false}
    const job=live;

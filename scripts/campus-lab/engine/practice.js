@@ -24,6 +24,7 @@ export const imageTasks = {
   "clinic/slide": ["遮挡识图", "仅使用不含个人信息的教学图", "slide"],
 };
 export function eligible(kind, path) {
+  if (kind === "cells") return path === "chem/plot";
   if (kind === "cards") return Object.keys(majors).some((k) => k + "/cards" === path);
   if (!Object.hasOwn(imageTasks, path)) return false;
   const limit = imageTasks[path][2];
@@ -99,6 +100,25 @@ export function passToStudio(path, payload, finish) {
 }
 export function safeInput(path, payload) {
   if (!payload || !eligible(payload.kind, path)) return false;
+  if (payload.kind === "cells") {
+    const data = payload.rows;
+    return (
+      Number.isInteger(payload.page) &&
+      payload.page > 0 &&
+      payload.page <= 1000 &&
+      Array.isArray(data) &&
+      data.length > 0 &&
+      data.length <= 4000 &&
+      data.some((row) => Array.isArray(row) && row.length >= 2) &&
+      data.every(
+        (row) =>
+          Array.isArray(row) &&
+          row.length <= 90 &&
+          row.every((s) => typeof s === "string" && s.length <= 6000),
+      ) &&
+      data.reduce((total, row) => total + row.reduce((n, x) => n + x.length, 0), 0) <= 250000
+    );
+  }
   if (payload.kind === "cards") {
     return (
       Array.isArray(payload.cards) &&

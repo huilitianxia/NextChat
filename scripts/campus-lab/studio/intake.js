@@ -1,6 +1,6 @@
 import { $, button, esc, icon, neat, need } from "./base.js";
-import { colIndex, loadTable, textRows } from "./office.js";
-import { firstData, tableHeaders, tableIdeas } from "./sheet-guess.js";
+import { colIndex, csv, loadTable, textRows } from "./office.js";
+import { adviseTable, firstData, tableHeaders, tableIdeas, feasibleSignal } from "./sheet-guess.js";
 
 export const tableMajors = ["chem", "pharm", "power"];
 const examples = {
@@ -31,7 +31,12 @@ export function tableStart(ctx, tracks, onSelect, prior) {
     index = prior?.index || 0,
     paste = prior?.paste || "",
     demo = !!prior?.demo,
-    ticket = 0;
+    ticket = 0,
+    inputFile = prior?.incomingFile || null,
+    advice = null,
+    automatic = !!inputFile || !!prior?.fromPage;
+  const profile = window.frameElement?.dataset.modelPriority?.split(" ") || [];
+  const likely = tableMajors.find((id) => profile.includes(id)) || major;
   const here = () => ctx.current(ctx.session) && ctx.dialogIs("intake");
   const subject = () => tracks.find((t) => t.id === major);
   function read(rows) {
@@ -39,6 +44,8 @@ export function tableStart(ctx, tracks, onSelect, prior) {
     const count = rows.reduce((n, r) => Math.max(n, r.length), 0);
     need(count >= 2 && count <= 90, "需要 2 到 90 列。请复制至少两列，或改选有数据的工作表。");
     data = rows;
+    advice = automatic ? adviseTable(tracks, rows, likely) : null;
+    if (advice) major = advice.major;
   }
   function view() {
     const route = subject();
@@ -62,7 +69,14 @@ export function tableStart(ctx, tracks, onSelect, prior) {
       const k = firstData(data),
         headers = tableHeaders(data, k),
         width = data.reduce((m, r) => Math.max(m, r.length), 0);
-      const tips = tableIdeas(route, data);
+      const tips = tableIdeas(route, data).filter((item) => !automatic || feasibleSignal(item, data));
+      if (automatic && route.id === "power" && !tips.some((t) => t.id === "plot")) {
+        tips.push({
+          id: "plot",
+          name: "挑两列画图",
+          detail: "先看读数变化，核对列和单位。适合测量点较少或时间间隔不均匀的表格。",
+        });
+      }
       const explain =
         tips.some((q) => q.id === "curve") && tips.some((q) => q.id === "release")
           ? "时间和浓度都能用在这两类作业。要算 AUC 就选药时曲线，题目写了定时取样、补液就选溶出。"
@@ -75,6 +89,39 @@ export function tableStart(ctx, tracks, onSelect, prior) {
         `<button type="button" class="ideaItem" data-act="takeSheet" data-tool="${
           q.id
         }"><div><b>${esc(q.name)}</b><small>${esc(q.detail)}</small></div>${icon("next")}</button>`;
+      const special = advice?.major === major && advice.special;
+      const candidates = advice?.alternatives || [];
+      const others = candidates.filter((candidate) => candidate.major !== major);
+      const resume =
+        inputFile &&
+        workbook?.some((t) => t.name === "复算参数") &&
+        workbook.some((t) => t.name === "输入数据");
+      const quick = (action, name, info) =>
+        `<button type="button" class="ideaItem autoChoice" data-act="${action}"><div><b>${esc(
+          name,
+        )}</b><small>${esc(info)}</small></div>${icon("next")}</button>`;
+      const lead =
+        (resume
+          ? quick(
+              "resumeInputs",
+              "恢复本站 Excel",
+              "找到了输入数据和复算参数。先预览原练习，确认后按当前公式重算。",
+            )
+          : "") +
+        (special ? quick("useSignal", special.name, special.detail) : "") +
+        (others.length
+          ? `<div class="otherTracks"><span>这张表也可能用于</span>${others
+              .map((opt) =>
+                button(
+                  "otherMajor",
+                  opt.label + " · " + opt.choice,
+                  "quiet",
+                  "next",
+                  'data-major="' + opt.major + '"',
+                ),
+              )
+              .join("")}</div>`
+          : "");
       const n = Math.min(width, 6);
       preview = `<div class="intakePreview">
       <div class="spread"><b>${demo ? "课堂示例 · " : ""}${width} 列 · ${data.length} 行</b>${button(
@@ -100,7 +147,10 @@ export function tableStart(ctx, tracks, onSelect, prior) {
       <small class="hint">预览前 ${Math.min(data.length - k, 3)} 行${
         width > 6 ? "、前六列" : ""
       }。下一步还可以改列、改行号和核对单位。</small></div>
-      <p id="ideaNote">${explain}</p>
+      ${lead}
+      <p id="ideaNote">${
+        special ? "请按作业内容选择。只有表头相似时，仍需检查列顺序和单位。" : explain
+      }</p>
       <div class="ideaList">${tips.map(item).join("")}</div>
       <div class="manualSheet"><label class="stack">按作业名称手动选<select id="manualTool">${route.list
         .filter((t) => t.columns)
@@ -151,12 +201,28 @@ export function tableStart(ctx, tracks, onSelect, prior) {
         showTab();
       };
     ctx.setHandler(async (k, b) => {
+      if (k === "resumeInputs" && inputFile)
+        return onSelect(null, null, { kind: "material", topic: "topics", file: inputFile });
+      if (k === "useSignal" && advice?.special && data) {
+        // Only the table the student previewed, never an unrelated first sheet.
+        const selected = new File([csv(data)], "selected.csv", { type: "text/csv" });
+        return onSelect(null, null, {
+          kind: "material",
+          topic: advice.special.topic,
+          file: selected,
+        });
+      }
+      if (k === "otherMajor" && data && tableMajors.includes(b.dataset.major)) {
+        major = b.dataset.major;
+        return view();
+      }
       if (k === "pickWorkbook") {
         ctx.chooseFile(".xlsx,.csv,.tsv,.txt", async (f) => {
           const seq = ++ticket;
           const book = await loadTable(f);
           if (seq !== ticket || !here()) return;
           workbook = book;
+          if (automatic) inputFile = f;
           paste = "";
           demo = false;
           data = null;
@@ -168,6 +234,8 @@ export function tableStart(ctx, tracks, onSelect, prior) {
         });
       }
       if (k === "inspectRows" || k === "intakeSample") {
+        ticket++;
+        inputFile = null;
         demo = k === "intakeSample";
         if (demo) paste = examples[major];
         read(textRows(paste));
@@ -175,6 +243,7 @@ export function tableStart(ctx, tracks, onSelect, prior) {
       }
       if (k === "intakeBack") {
         ticket++;
+        inputFile = advice = null;
         workbook = null;
         index = 0;
         data = null;
@@ -184,14 +253,24 @@ export function tableStart(ctx, tracks, onSelect, prior) {
       }
       if (k === "takeSheet" || k === "chooseSheet") {
         const key = k === "takeSheet" ? b.dataset.tool : $("manualTool").value;
-        const lesson = route.list.find((d) => d.id === key && d.columns);
+        const owner =
+          key === "plot" && major === "power" ? tracks.find((t) => t.id === "chem") : route;
+        const lesson = owner.list.find((d) => d.id === key && d.columns);
         need(lesson && data, "请先选要练的项目和有数据的表格。");
         const expected = lesson.columns(lesson.initial().p).length;
         need(
           data.some((r) => r.length >= expected),
           "这项练习需要至少 " + expected + " 列数据，请改选表格。",
         );
-        onSelect(major, lesson.id, { kind: "worksheet", major, data, paste, workbook, index, demo });
+        onSelect(owner.id, lesson.id, {
+          kind: "worksheet",
+          major: owner.id,
+          data,
+          paste,
+          workbook,
+          index,
+          demo,
+        });
       }
     });
   }
@@ -208,5 +287,23 @@ export function tableStart(ctx, tracks, onSelect, prior) {
       if (here() && seq === ticket) ctx.notice(e.message, true);
     }
   }
+  if (prior?.fromPage && data) read(data);
   view();
+  if (inputFile) {
+    ctx.notice("正在本机读取表头…");
+    const seq = ++ticket;
+    loadTable(inputFile)
+      .then(async (book) => {
+        if (!here() || seq !== ticket) return;
+        workbook = book;
+        index = Math.max(
+          0,
+          book.findIndex((t) => t.name === "输入数据"),
+        );
+        await showTab();
+      })
+      .catch((e) => {
+        if (here() && seq === ticket) ctx.notice(e.message, true);
+      });
+  }
 }

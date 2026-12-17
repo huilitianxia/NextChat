@@ -23,6 +23,8 @@ import { addReview, collect } from "./deck.js";
 import { fromChat, goToTopic, hosted, toChat } from "../engine/host.js";
 import { collectFromCourse, safeInput } from "../engine/practice.js";
 import { openMaterial } from "./material.js";
+import { lessonEditors } from "./retained-form.js";
+import { canPresent, plotDeck } from "./plot-deck.js";
 import { openAtlasFile } from "./slide.js";
 import { chem } from "./chem.js";
 import { pharm } from "./pharm.js";
@@ -100,6 +102,7 @@ const dialog = $("dialog"),
   label = (k, t) => {
     $(k).textContent = String(t);
   };
+const editors = lessonEditors(dialog);
 const asFields = () => def.controls?.(session) || [];
 const cols = () => def.columns?.(session.p);
 const ref = (s, txt) =>
@@ -142,6 +145,25 @@ function close() {
   dialog.className = "";
   if (had && priorFocus?.isConnected) priorFocus.focus({ preventScroll: true });
   priorFocus = null;
+}
+function keepForm() {
+  if (!hosted || !session || closeCb || !editors.canKeep(dialogType)) return;
+  editors.keep(session, dialogType, localAct);
+  close();
+}
+function resumeForm() {
+  const saved = editors.restore(session);
+  if (!saved) return false;
+  dialogType = saved.type;
+  localAct = saved.handler;
+  let tip = dialog.querySelector(".resumeTag");
+  if (!tip) {
+    tip = document.createElement("small");
+    tip.className = "resumeTag";
+    tip.textContent = "继续编辑 · 仅本页保留";
+    $("dlgTitle").append(tip);
+  }
+  return true;
 }
 function modal(name, title, body, cls = "", onClose = null) {
   if (!dialog.open) priorFocus = document.activeElement;
@@ -267,6 +289,10 @@ async function loadProgress(file) {
   const { def: d, track: t, s, result: r } = record,
     key = t.id + "/" + d.id;
   const previous = state.get(key);
+  if (previous && editors.has(previous)) {
+    goToTopic(key);
+    throw Error("这道题还有没完成的编辑，请先确认或取消，再打开工作簿。");
+  }
   const rows = (s.rows?.length ?? 0) > 0;
   const info =
     d.id === "sound"
@@ -792,6 +818,16 @@ function exportMenu() {
  ${extras
    .map(([title, desc], i) => expRow("artifact", title, desc, "down", 'data-i="' + i + '"'))
    .join("")}
+ ${
+   canPresent(def, session)
+     ? expRow(
+         "plotSlides",
+         "课堂汇报 · PowerPoint",
+         "原生可编辑图表和读数表。图表用当前组全部读数，超过 40 行只展示前 8 行表格。",
+         "down",
+       )
+     : ""
+ }
  ${expRow(
    "word",
    def.wordLabel || "可编辑的 Word 记录",
@@ -850,6 +886,12 @@ async function output(k, el) {
       notice("正在整理本题的记录和插图…");
       save(label + "-课堂材料.zip", await classPack(info, bookData(info)), "application/zip");
     }
+    if (k === "plotSlides")
+      save(
+        label + "-课堂汇报.pptx",
+        await plotDeck(d, s, info),
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      );
     if (k === "word") save(label + ".docx", await docx(info), wordType);
     if (k === "excel") save(label + ".xlsx", await xlsx(bookData(info)), dataType);
     if (k === "inputCsv" && info.inputs)
@@ -1003,7 +1045,18 @@ function openTableStart(prior = null) {
     self(),
     tracks,
     (major, tool, inputs) => {
+      if (inputs.kind === "material") {
+        close();
+        receiveRequest({ topic: inputs.topic, file: inputs.file });
+        return;
+      }
       const key = major + "/" + tool;
+      if (editors.has(state.get(key))) {
+        close();
+        if (major === track.id && tool === def.id) resumeForm();
+        else goToTopic(key);
+        return;
+      }
       if (major === track.id && tool === def.id) return editGrid(self(), inputs);
       queuedTable = { key, inputs };
       goToTopic(key);
@@ -1022,11 +1075,14 @@ function view() {
     unit.list.find((x) => x.id === visited.get(unit.id)) ||
     unit.list[0];
   if (def === mode && track === unit) {
+    if (hosted && editors.canKeep(dialogType)) return;
     if (dialog.open) close();
+    if (resumeForm()) return;
     if (startTable) openTableStart();
     else if (delivery) editGrid(self(), delivery);
     return;
   }
+  keepForm();
   if (def) def.leave?.(self());
   close();
   track = unit;
@@ -1041,6 +1097,7 @@ function view() {
   document.documentElement.style.setProperty("--accent", track.tone);
   drawAll();
   window.scrollTo(0, 0);
+  if (resumeForm()) return;
   if (startTable) openTableStart();
   else if (delivery) editGrid(self(), delivery);
 }
@@ -1179,7 +1236,18 @@ async function handle(k, el) {
   if (k === "sendDraft") return sendDraft();
   if (k === "export") return exportMenu();
   if (k === "myNote") return noteForm(self(), exportMenu);
-  if (["word", "excel", "classPack", "chartPng", "chartSvg", "inputCsv", "artifact"].includes(k))
+  if (
+    [
+      "word",
+      "excel",
+      "classPack",
+      "chartPng",
+      "chartSvg",
+      "inputCsv",
+      "artifact",
+      "plotSlides",
+    ].includes(k)
+  )
     return output(k, el);
   if (dialog.open && localAct) return localAct(k, el);
   if (def?.action) return def.action(k, el, self());
@@ -1234,6 +1302,7 @@ $("startup").remove();
 function receiveLesson(payload) {
   const ctx = self();
   if (dialog.open) throw Error("busy");
+  if (payload.kind === "cells") return openTableStart({ data: payload.rows, fromPage: payload.page });
   if (payload.kind === "cards") return collect(ctx, payload.cards);
   if (payload.kind === "slide") {
     modal(
@@ -1265,7 +1334,20 @@ if (hosted) {
     true,
   );
 }
-fromChat(({ topic, ask: wantsQuestion, practice, file }) => {
+function receiveRequest({ topic, ask: wantsQuestion, practice, file }) {
+  const here = track.id + "/" + def.id;
+  if (editors.canKeep(dialogType) && !wantsQuestion && topic === here && !file && !practice) {
+    return true;
+  }
+  // Older drafts must never be overwritten by a file or a selection from a PDF.
+  if (
+    (file || practice) &&
+    topic &&
+    topic !== here &&
+    tracks.some((t) => t.list.some((d) => t.id + "/" + d.id === topic))
+  )
+    keepForm();
+  if (topic === "inspect" && file) keepForm();
   if (file && dialog.open && dialogType !== "subjects") {
     notice("先完成或取消当前编辑，再从「课件与模型」选择文件。", true);
     return false;
@@ -1276,7 +1358,14 @@ fromChat(({ topic, ask: wantsQuestion, practice, file }) => {
     ask();
     return true;
   }
+  if (topic === "inspect") {
+    if (!(file instanceof File) || !/\.(?:csv|txt|tsv|xlsx)$/i.test(file.name)) return false;
+    if (dialog.open) close();
+    openTableStart({ incomingFile: file });
+    return true;
+  }
   if (topic === "topics") {
+    keepForm();
     if (dialog.open) close();
     if (file) openMaterial(self(), topic, file, loadProgress).catch(fail);
     else allTracks();
@@ -1290,6 +1379,10 @@ fromChat(({ topic, ask: wantsQuestion, practice, file }) => {
   }
   history.replaceState(null, "", "#" + topic);
   view();
+  if ((file || practice) && dialog.open && editors.canKeep(dialogType)) {
+    notice("已保留未完成的编辑。请先确认或取消，再打开新文件。", true);
+    return false;
+  }
   if (file) {
     const ctx = self();
     const start = () =>
@@ -1323,4 +1416,5 @@ fromChat(({ topic, ask: wantsQuestion, practice, file }) => {
     receiveLesson(practice);
   }
   return true;
-});
+}
+fromChat(receiveRequest);

@@ -12,20 +12,20 @@ const models = [
     key: "study",
     category: "pdf",
     name: "课件研读",
-    app: "PDF",
-    suffix: "PDF",
-    lead: "把整本课件按页读成提纲，核对扫描页，挑一节做自测。",
+    app: "课件",
+    suffix: "PDF · PPTX",
+    lead: "逐页读课件、看讲者备注。核对扫描页，挑一节做自测。",
     url: "@@study",
     art: "@@course-art",
-    accept: "pdf",
-    search: "扫描 课件 讲义 文档 OCR 学习",
+    accept: "pdf pptx",
+    search: "扫描 课件 幻灯片 PowerPoint WPS 讲义 文档 OCR 演讲者 备注 学习",
     steps: [
-      "打开自带的 52 页建筑声学样例，或选一份自己的 PDF。",
-      "在提纲里点页码，对照原图检查公式和识别文字。",
-      "导出 Word 或离线自测卡。想练图表，可以在原页选「拿这页练习」。",
+      "打开自带的 52 页建筑声学样例，或打开老师的 PDF、PPTX。",
+      "在提纲里点页码，对照课件检查公式和文字。打开 PPTX 时，点「讲者备注与说明」可单独看备注。",
+      "点「用表格练习」把幻灯片中的原生表格带到工作室。图片里的表格可用「拿这页练习」框选。需要复习时，导出 Word 或离线自测卡。",
     ],
     boundary:
-      "普通 PowerPoint 课件可先另存为 PDF。需要继续上次的校订，请打开同一份 PDF 和已保存的进度。",
+      "PPTX 会按原顺序整理文字和表格。讲义预览不播放动画，复杂版式、图表和公式请对照原件。旧版 PPT 请先另存为 PPTX 或 PDF。",
   },
   {
     key: "circuit",
@@ -96,14 +96,14 @@ const models = [
     name: "药时曲线复算",
     app: "Excel / WPS",
     suffix: "XLSX · CSV",
-    lead: "改一组浓度，看峰值和梯形面积。公式工作簿还可以读回来。",
+    lead: "调浓度看峰值和面积。导出公式工作簿或课堂汇报。",
     url: "@@studio#pharm/curve",
     accept: "xlsx csv tsv txt",
     search: "药动学 药时 曲线 药学 浓度 峰值 auc nca 剂型",
     steps: [
       "下载公式工作簿，在「输入数据」把第 2 小时的浓度从 8 改为 11。",
       "看「曲线与指标」和「分段复算」。示例区间面积会从 50.375 变到 53.375。",
-      "保存为 XLSX 后拖回工作台，选本题。普通两列表也能用「换成我的数据」导入。",
+      "把 XLSX 拖回工作台，选「恢复本站 Excel」。点「保存结果 → 课堂汇报」还能下载带可编辑图表的 PPTX。",
     ],
     boundary: "公式版需保持表名、单位和行数。只用于课堂虚构数据，请勿使用个人资料或用于诊疗。",
     related: [
@@ -127,7 +127,7 @@ const models = [
       "保留底图和形状名称。保存后点「读回识图 PPTX」，确认标记再开始自测。",
     ],
     boundary:
-      "只读回本站导出的识图 PPTX。普通课件请先另存 PDF。禁止使用真实病历、患者照片或医学影像，工具不作诊断。",
+      "只读回本站导出的识图 PPTX。普通 PPTX 请用「课件研读」。禁止使用真实病历、患者照片或医学影像，工具不作诊断。",
   },
   {
     key: "step",
@@ -174,14 +174,14 @@ const models = [
     name: "实验数据作图",
     app: "Origin / WPS",
     suffix: "CSV · XLSX",
-    lead: "把两列读数画成图，查看拟合残差，导出数据继续排版。",
+    lead: "把两列读数画成图，看拟合残差，导出可编辑的 PPTX。",
     url: "@@studio#chem/plot",
     accept: "xlsx tsv csv txt",
     search: "物理化学 origin excel 作图 拟合 坐标图 曲线 散点 线性 数据 平行 实验 表格 化工",
     steps: [
       "用样例先看横轴和纵轴。点「换成我的数据」粘贴两列，或在「图上取数」标定刻度。",
       "核对列名和单位，再选择拟合方式。图上读数会保留估读标记。",
-      "点「复制给表格」或导出 CSV，在 Origin 中继续排版。改完读数后用 CSV 导回。",
+      "导出 CSV 给 Origin 排版，改完读数可以导回。要展示结果，点「保存结果 → 课堂汇报」生成 PPTX。",
     ],
     boundary: "这里交换数据列，不打开 OPJ / OPJU 工程。仅有图片时，请先在图上标刻度。",
     related: [
@@ -211,7 +211,7 @@ const themes = {
   plot: ["#f5ebdc", "#8e511e"],
 };
 const help = {
-  study: "打开后点「试读示例」，用 52 页课堂样例试一次。",
+  study: "没有课件时，选 52 页 PDF 样例或「试读药时曲线」。试试第一张幻灯片的「用图表数据」。",
   model: "下方的模型样例可以直接下载。",
   slide: "打开内置示意图，点「导出识图 PPTX」即可拿到可编辑的两页课件。",
 };
@@ -305,6 +305,7 @@ module.exports = `<section id="models" aria-labelledby="modelTitle">
         .join("")}
       @@lessonPack
     </div>
+    <nav id="modelRecent" aria-label="本次对话中最近打开的工具" hidden></nav>
     <div id="materialNote" role="status" hidden></div>
     <div id="modelEmpty" hidden><p>没找到匹配项。可以搜「电气」「波形」或文件名最后的后缀。</p><button type="button" id="resetFinder">查看全部工具</button></div>
     <div class="modelGrid">${models.map(render).join("\n")}</div>

@@ -292,3 +292,35 @@ dialog.revision{width:min(770px,95vw)}
 .dialogContent .coursePeek[open] {padding-bottom:7px}
 .dialogContent .coursePeek[open] summary{margin-bottom:4px}
 @media(max-width:530px){.courseMode button{padding-inline:7px}.courseExport{padding:10px}}
+
+#presentationBar{background:#f1f5ed;color:#305845;border-bottom:1px solid #dbe4d6;padding:3px 24px;display:flex;align-items:center;gap:13px;font-size:13px;min-height:39px;flex:none}
+#presentationBar strong{white-space:nowrap}
+#slideCaption{color:#4f665c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#slideDetails{flex:none;margin-left:auto;min-height:34px;font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--deep)}
+#speakerContent{padding:18px 20px;white-space:pre-wrap;overflow-wrap:anywhere;color:#183830;font-size:16px;line-height:1.75;background:#eff4ef;border-radius:13px;user-select:text}
+@media(max-width:770px){#presentationBar{gap:8px;padding:2px 14px;font-size:12px}#slideDetails{font-size:12px;padding-inline:3px}}
+@media(max-width:500px){#slideCaption{display:none}}
+
+#presentationBar #slideTables {background:#d8eee3;color:#0b5e50;border:1px solid #afd7c6;font-size:13px;font-weight:650;white-space:nowrap;flex:none;border-radius:9px;padding:5px 12px;margin-left:auto;min-height:33px}
+#presentationBar #slideTables:not([hidden])+#slideDetails {margin-left:0}
+#slideTables:hover {background:#c6e6d9}
+.slideTableLabel {display:flex;align-items:center;gap:14px;font-weight:600;padding-block:10px}
+.slideTableLabel select{flex:1;padding:9px;border:1px solid #becfc5;border-radius:10px;background:white}
+.slideGrid{max-height:37dvh;overflow:auto;border:1px solid #d3dfd6;border-radius:12px;margin-top:8px}
+.slideGrid table {border-collapse:collapse;min-width:100%;text-align:left;font-variant-numeric:tabular-nums}
+.slideGrid tr:nth-child(odd){background:#f4f7f4}
+.slideGrid td{padding:9px 14px;min-width:89px;max-width:224px;font-size:14px;line-height:1.6;overflow-wrap:anywhere;border-bottom:1px solid #e0e8e2}
+.slideGrid tr:first-child td{background:#e1efe6;color:#0b5849;font-weight:600}
+#slideTablePreview{margin-top:13px}
+@media(max-width:480px){
+ #presentationBar{padding-inline:10px;gap:7px}
+ #presentationBar strong{font-size:11.5px}
+ #presentationBar #slideTables{font-size:12px;padding-inline:7px}
+ #slideDetails{font-size:11.5px}
+}
+@media(max-width:355px){#presentationBar:has(#slideTables:not([hidden])) strong{display:none}}
+
+.slideExample{display:flex;align-items:center;gap:9px;min-height:38px;margin-top:11px;padding:4px 0;font-size:14px;color:var(--accent);line-height:1.5;text-align:left}
+.slideExample b{display:inline-flex;padding:2px 6px;background:#f5e6d8;color:#924523;letter-spacing:.05em;border-radius:5px;font:600 11.5px var(--mono)}
+.slideExample:hover span:first-of-type{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:415px){.slideExample{font-size:13px;gap:6px}}

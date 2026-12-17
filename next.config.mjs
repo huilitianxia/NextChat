@@ -39,6 +39,15 @@ if (mode !== "export") {
   nextConfig.headers = async () => {
     return [
       {
+        source: "/campus-lab/examples/lesson-pack.zip",
+        headers: [
+          {
+            key: "Content-Disposition",
+            value: `attachment; filename="lesson-pack.zip"; filename*=UTF-8''${encodeURIComponent("课堂样例包.zip")}`,
+          },
+        ],
+      },
+      {
         source: "/api/:path*",
         headers: [
           { key: "Cache-Control", value: "no-store" },

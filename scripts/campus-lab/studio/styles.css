@@ -4428,3 +4428,27 @@ dialog.boardModal {
 .angleEditor #angleValue{width:96px;flex:none;text-align:center}
 .angleEditor #angleSlider{min-width:0;flex:1;accent-color:var(--accent)}
 @media(max-height:650px){.angleEditor #angleDrawing{max-width:262px}}
+
+/* Lessons in the same chat may keep a partially completed editor. */
+#dlgTitle .resumeTag {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: var(--accent);
+}
+.intakeWrap .autoChoice {
+  width: 100%;
+  align-items: center;
+  border: 1px solid var(--accent);
+  background: color-mix(in srgb,var(--accent) 6%,white);
+}
+.intakeWrap .otherTracks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13.5px;
+}
+.intakeWrap .otherTracks button { font-size: 13.5px; }

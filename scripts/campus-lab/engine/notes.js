@@ -97,7 +97,8 @@ export function outline(pages,bookmarks={}){
      title=readable?slice(readable,32):p.method==='error'?'本页未读出':p.method==='blank'?'空页或图页':'请核对原页';
    }
    title=slice(title,64);
-   const body=ll.filter(x=>norm(x)!==norm(title)&&x.length>1);
+   // Keep report provenance in the source and skip it when selecting a takeaway.
+   const body=ll.filter(x=>norm(x)!==norm(title)&&x.length>1&&!/^(?:两列数据作图|标准曲线|药时曲线)\s*\/.*校园工作台$/.test(x));
    let parts=[];
    for(const line of body){
      const bits=line.length>132?line.split(/(?<=[。！？；])|\s+(?=[A-Z][a-z]{2,}\s)/):[line];

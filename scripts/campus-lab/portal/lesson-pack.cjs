@@ -17,6 +17,7 @@ const start = `校园工作台 · 课堂样例包
 第一次使用，建议只试自己专业的第一项。
 
 01  课件
+打开药时曲线 PPTX，点第 1 页的「用图表数据」。核对 10 个坐标，带到工作室选「药时曲线」，对照计算的区间面积。第 2、3 页则可以分别取出原生表格。
 在「课件研读」打开建筑声学基础 PDF。试试从提纲跳回第 26 页，核对公式和图示。
 
 02  电气
@@ -55,6 +56,11 @@ class_logic.v 是设计文件，带 _tb 的文件仅用于仿真。运行前先�
 // Browser-exported, unedited exercise templates. Pin only their pristine
 // versions, never the files saved by Office during compatibility checks.
 const fixtures = [
+  [
+    "curve-report.pptx",
+    "01-课件/药时曲线-可编辑图表.pptx",
+    "724201f8fac9ed3bc2a2df288c5cbd295f7d5ff77a8fa51f5c9ff325cf95cb3c",
+  ],
   [
     "curve.xlsx",
     "04-药学/药时曲线-公式工作簿.xlsx",
@@ -116,7 +122,7 @@ module.exports = async function lessonPack(site, models) {
     compressionOptions: { level: 6 },
   });
   const checked = await JSZip.loadAsync(buffer, { checkCRC32: true });
-  assert.equal(Object.keys(checked.files).length, 26);
+  assert.equal(Object.keys(checked.files).length, 27);
   fs.writeFileSync(path.join(site, "examples/lesson-pack.zip"), buffer);
   console.log(
     "Verified classroom kit",

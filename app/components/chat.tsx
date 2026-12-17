@@ -1928,7 +1928,9 @@ function _Chat() {
         const choice = await new Promise<AttachmentImportChoice>((resolve) => {
           importChoice.current = resolve;
           setImportDialog({
-            sourceFile: attachmentKind(file) === "pdf" ? file : undefined,
+            sourceFile: ["pdf", "pptx"].includes(attachmentKind(file))
+              ? file
+              : undefined,
             fileName: file.name,
             overflow,
             budget,

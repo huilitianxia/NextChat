@@ -28,7 +28,7 @@ export const saveMemo=async doc=>tx(await db(),'readwrite',s=>s.put(doc,doc.id))
 export const memoKey=(hash)=>hash&&'v2-'+hash;
 export function encodeMemo(doc,pages,at){return {kind:'campus.study',version:2,id:memoKey(doc.hash),time:Date.now(),total:doc.count,pages,at}}
 export function validateMemo(doc,m){
- if(!doc.hash||m?.kind!=='campus.study'||m.version!==2||m.id!==memoKey(doc.hash)||!Array.isArray(m.pages)||m.pages.length!==doc.count||m.total!==doc.count)throw Error('该进度不属于这份 PDF，请重新选择原文件。');
+ if(!doc.hash||m?.kind!=='campus.study'||m.version!==2||m.id!==memoKey(doc.hash)||!Array.isArray(m.pages)||m.pages.length!==doc.count||m.total!==doc.count)throw Error('该进度不属于这份课件，请重新选择原文件。');
  const safe=(s,n=160)=>typeof s==='string'?s.slice(0,n):'';
  const pages=m.pages.map((p,i)=>{
    if(p?.n!==i+1||p.method&&!['text','ocr','error','blank','edit'].includes(p.method))throw Error('保存的页码有误，请重新识别。');

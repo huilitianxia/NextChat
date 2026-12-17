@@ -19,6 +19,7 @@ function vendors(name){
   simd:get('tesseract.js-core/tesseract-core-simd.wasm.js'),scalar:get('tesseract.js-core/tesseract-core.wasm.js'),
   cn:get('@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz'),
   en:get('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz'),
+  slidesdemo:file('portal/fixtures/curve-report.pptx'),
   demo:file('build/sample.pdf')
  };
 }

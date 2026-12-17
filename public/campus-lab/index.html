@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-uTPjsHuZaxL2FzhN5NPUBPBJd9SHViVYIydtulQNBUk=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-PK9EScK3VSAyIsV7unh3VE3AovSFjG3wYTdgfimknbQ=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
 <title>校园工作台 · 专业练习、课件与模型</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183c36;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--line:#d6ded5;--main:#126356;--dark:#173a35;min-height:100vh}
@@ -245,6 +245,61 @@ html[data-models-only] #models {
   font-size: 12px;
   font-weight: 500;
   margin-left: 4px;
+}
+html:not([data-models-only]) #modelRecent {
+  display: none;
+}
+#modelRecent {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 3px 0;
+  margin: -8px 0 10px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  font-size: 13.5px;
+  color: #526c63;
+}
+#modelRecent span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+#modelRecent span::after {
+  content: "";
+  height: 13px;
+  border-left: 1px solid #cdd6c9;
+}
+#models #modelRecent a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  min-height: 36px;
+  color: #166456;
+  border-radius: 8px;
+}
+#modelRecent a::after {
+  content: "↗";
+  font-size: 12px;
+  color: #638a7d;
+}
+#models #modelRecent a:hover {
+  background: #e4ede6;
+  color: #06473b;
+}
+@media (max-width: 570px) {
+  #modelRecent {
+    gap: 7px;
+    font-size: 13px;
+    margin: -5px 0 7px;
+    scrollbar-width: none;
+  }
+  #models #modelRecent a {
+    min-height: 38px;
+  }
 }
 .modelGrid {
   display: grid;
@@ -518,6 +573,50 @@ html[data-models-only] #models {
   font-weight: 400;
   display: block;
 }
+#models .chooseTable {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#models .chooseTable h3,
+#models .chooseTable [data-open-as="inspect"],
+#models .chooseTable [data-open-as="topics"] {
+  grid-column: 1 / -1;
+}
+#models .chooseTable h3 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+#models .chooseTable button {
+  align-items: flex-start;
+  padding: 11px;
+}
+#models .chooseTable button > span:last-child {
+  margin-left: auto;
+}
+#models .chooseTable [data-open-as="inspect"] {
+  background: var(--green);
+  padding: 14px;
+  color: white;
+}
+#models .chooseTable [data-open-as="inspect"]:hover {
+  background: #08493f;
+}
+#models .chooseTable [data-open-as="inspect"] small {
+  color: #e1eee7;
+}
+@media (max-width: 460px) {
+  #models .chooseTable button {
+    font-size: 13.5px;
+    gap: 4px;
+  }
+  #models .chooseTable button:not([data-open-as="inspect"]) > span:last-child {
+    display: none;
+  }
+  #models .chooseTable button small {
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin-top: 3px;
+  }
+}
 #models .fileOptions button:hover,
 #models .sampleList button:hover {
   background: #dcece4;
@@ -778,9 +877,10 @@ html[data-models-only] #models {
       <button type="button" data-filter="space" aria-pressed="false">建筑 <span>1</span></button><button type="button" data-filter="power" aria-pressed="false">电气 <span>3</span></button><button type="button" data-filter="chem" aria-pressed="false">化学 <span>2</span></button><button type="button" data-filter="pharm" aria-pressed="false">药学 <span>1</span></button><button type="button" data-filter="clinic" aria-pressed="false">临床 <span>1</span></button><button type="button" data-filter="pdf" aria-pressed="false">通用课件 <span>1</span></button>
       <a class="lessonPack" href="./examples/lesson-pack.zip" download="课堂样例包.zip" aria-label="下载五专业课堂样例包，含 52 页 PDF、工程、表格和识图 PPTX" title="下载五专业课堂样例包，解压后先看使用说明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>样例包</span></a>
     </div>
+    <nav id="modelRecent" aria-label="本次对话中最近打开的工具" hidden></nav>
     <div id="materialNote" role="status" hidden></div>
     <div id="modelEmpty" hidden><p>没找到匹配项。可以搜「电气」「波形」或文件名最后的后缀。</p><button type="button" id="resetFinder">查看全部工具</button></div>
-    <div class="modelGrid"><article class="modelCard" data-model="study" data-major="pdf" data-accept="pdf" data-words="扫描 课件 讲义 文档 OCR 学习" data-transfer="" aria-labelledby="model-study" style="--wash:#e1ede4;--hue:#116050">
+    <div class="modelGrid"><article class="modelCard" data-model="study" data-major="pdf" data-accept="pdf pptx" data-words="扫描 课件 幻灯片 PowerPoint WPS 讲义 文档 OCR 演讲者 备注 学习" data-transfer="" aria-labelledby="model-study" style="--wash:#e1ede4;--hue:#116050">
     <a id="study" class="enterModel" href="./study/index.html" aria-label="打开课件研读">
       <div class="modelArt"><svg viewBox="0 0 460 200" aria-hidden="true"><g transform="rotate(6 240 100)"><rect x="121" y="21" width="231" height="165" rx="4" fill="#bdcfbf" stroke="#b2c9b9"/></g><g transform="rotate(-5 207 110)">
  <rect x="104" y="22" width="233" height="161" rx="3" stroke="#b2c4b9" fill="#fffef8"/>
@@ -792,18 +892,18 @@ html[data-models-only] #models {
  <text x="286" y="118" fill="#9d542f" font-size="10" font-weight="600">P26　吸声面积</text>
  <text x="286" y="142" fill="#78442e" font-size="17" font-style="italic" font-family="Georgia,serif">A = S × α</text></g></svg></div>
       <div class="modelCopy">
-        <div class="modelTags"><span>通用 · PDF</span><small>PDF</small></div>
+        <div class="modelTags"><span>通用 · 课件</span><small>PDF · PPTX</small></div>
         <h3 id="model-study">课件研读<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
-        <p>把整本课件按页读成提纲，核对扫描页，挑一节做自测。</p>
+        <p>逐页读课件、看讲者备注。核对扫描页，挑一节做自测。</p>
       </div>
     </a>
     <div class="modelOps"><a class="useModel" href="./study/index.html">打开工具</a><button type="button" data-instructions="study" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
-    <template><div class="modelStrip" style="--wash:#e1ede4;--hue:#116050">通用 · PDF　/　PDF</div>
+    <template><div class="modelStrip" style="--wash:#e1ede4;--hue:#116050">通用 · 课件　/　PDF · PPTX</div>
       <h2 id="howTitle">课件研读</h2>
-      <ol><li>打开自带的 52 页建筑声学样例，或选一份自己的 PDF。</li><li>在提纲里点页码，对照原图检查公式和识别文字。</li><li>导出 Word 或离线自测卡。想练图表，可以在原页选「拿这页练习」。</li></ol>
-      <p class="finePrint">普通 PowerPoint 课件可先另存为 PDF。需要继续上次的校订，请打开同一份 PDF 和已保存的进度。</p>
+      <ol><li>打开自带的 52 页建筑声学样例，或打开老师的 PDF、PPTX。</li><li>在提纲里点页码，对照课件检查公式和文字。打开 PPTX 时，点「讲者备注与说明」可单独看备注。</li><li>点「用表格练习」把幻灯片中的原生表格带到工作室。图片里的表格可用「拿这页练习」框选。需要复习时，导出 Word 或离线自测卡。</li></ol>
+      <p class="finePrint">PPTX 会按原顺序整理文字和表格。讲义预览不播放动画，复杂版式、图表和公式请对照原件。旧版 PPT 请先另存为 PPTX 或 PDF。</p>
       
-      <p>打开后点「试读示例」，用 52 页课堂样例试一次。</p>
+      <p>没有课件时，选 52 页 PDF 样例或「试读药时曲线」。试试第一张幻灯片的「用图表数据」。</p>
       
       <a href="./study/index.html" class="launchModel">打开课件研读<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
     </template>
@@ -874,13 +974,13 @@ html[data-models-only] #models {
       <div class="modelCopy">
         <div class="modelTags"><span>药学 · Excel / WPS</span><small>XLSX · CSV</small></div>
         <h3 id="model-curve">药时曲线复算<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
-        <p>改一组浓度，看峰值和梯形面积。公式工作簿还可以读回来。</p>
+        <p>调浓度看峰值和面积。导出公式工作簿或课堂汇报。</p>
       </div>
     </a>
     <div class="modelOps"><a class="useModel" href="./studio/index.html#pharm/curve">打开工具</a><button type="button" data-instructions="curve" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
     <template><div class="modelStrip" style="--wash:#e0eff1;--hue:#236575">药学 · Excel / WPS　/　XLSX · CSV</div>
       <h2 id="howTitle">药时曲线复算</h2>
-      <ol><li>下载公式工作簿，在「输入数据」把第 2 小时的浓度从 8 改为 11。</li><li>看「曲线与指标」和「分段复算」。示例区间面积会从 50.375 变到 53.375。</li><li>保存为 XLSX 后拖回工作台，选本题。普通两列表也能用「换成我的数据」导入。</li></ol>
+      <ol><li>下载公式工作簿，在「输入数据」把第 2 小时的浓度从 8 改为 11。</li><li>看「曲线与指标」和「分段复算」。示例区间面积会从 50.375 变到 53.375。</li><li>把 XLSX 拖回工作台，选「恢复本站 Excel」。点「保存结果 → 课堂汇报」还能下载带可编辑图表的 PPTX。</li></ol>
       <p class="finePrint">公式版需保持表名、单位和行数。只用于课堂虚构数据，请勿使用个人资料或用于诊疗。</p>
       <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="药时曲线-示例.csv" data-content="77u/5pe26Ze0IChoKSzmtZPluqYgKG1nL0wpDQowLDANCjAuNSwzLjINCjEsNS45DQoyLDgNCjMsNy4xDQo0LDYuMDINCjYsNC4yNA0KOCwzDQoxMCwyLjEyDQoxMiwxLjUNCg=="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>药时曲线-示例.csv</button></div>
       
@@ -901,7 +1001,7 @@ html[data-models-only] #models {
     <template><div class="modelStrip" style="--wash:#eeebf7;--hue:#665083">临床 · PowerPoint　/　PPTX · JPG · PNG</div>
       <h2 id="howTitle">识图自测课件</h2>
       <ol><li>先用内置示意图，或换成不含个人信息的教学图，点想考的位置写名称。</li><li>导出识图 PPTX。在 PowerPoint 的答案页移动编号或修改名称和提示。</li><li>保留底图和形状名称。保存后点「读回识图 PPTX」，确认标记再开始自测。</li></ol>
-      <p class="finePrint">只读回本站导出的识图 PPTX。普通课件请先另存 PDF。禁止使用真实病历、患者照片或医学影像，工具不作诊断。</p>
+      <p class="finePrint">只读回本站导出的识图 PPTX。普通 PPTX 请用「课件研读」。禁止使用真实病历、患者照片或医学影像，工具不作诊断。</p>
       
       <p>打开内置示意图，点「导出识图 PPTX」即可拿到可编辑的两页课件。</p>
       
@@ -954,13 +1054,13 @@ html[data-models-only] #models {
       <div class="modelCopy">
         <div class="modelTags"><span>化学 · Origin / WPS</span><small>CSV · XLSX</small></div>
         <h3 id="model-plot">实验数据作图<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
-        <p>把两列读数画成图，查看拟合残差，导出数据继续排版。</p>
+        <p>把两列读数画成图，看拟合残差，导出可编辑的 PPTX。</p>
       </div>
     </a>
     <div class="modelOps"><a class="useModel" href="./studio/index.html#chem/plot">打开工具</a><button type="button" data-instructions="plot" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
     <template><div class="modelStrip" style="--wash:#f5ebdc;--hue:#8e511e">化学 · Origin / WPS　/　CSV · XLSX</div>
       <h2 id="howTitle">实验数据作图</h2>
-      <ol><li>用样例先看横轴和纵轴。点「换成我的数据」粘贴两列，或在「图上取数」标定刻度。</li><li>核对列名和单位，再选择拟合方式。图上读数会保留估读标记。</li><li>点「复制给表格」或导出 CSV，在 Origin 中继续排版。改完读数后用 CSV 导回。</li></ol>
+      <ol><li>用样例先看横轴和纵轴。点「换成我的数据」粘贴两列，或在「图上取数」标定刻度。</li><li>核对列名和单位，再选择拟合方式。图上读数会保留估读标记。</li><li>导出 CSV 给 Origin 排版，改完读数可以导回。要展示结果，点「保存结果 → 课堂汇报」生成 PPTX。</li></ol>
       <p class="finePrint">这里交换数据列，不打开 OPJ / OPJU 工程。仅有图片时，请先在图上标刻度。</p>
       <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="两列作图-示例.csv" data-content="77u/5pe26Ze0IChtaW4pLOivu+aVsCAobVYpDQowLDEuMQ0KMSwyLjQNCjIsMy40DQozLDUNCjQsNS44DQo1LDcuMg0KNiw4LjINCg=="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>两列作图-示例.csv</button></div>
       
@@ -999,7 +1099,8 @@ html[data-models-only] #models {
     v: "网页不运行 Verilog。请带回仿真器导出的 VCD 和对应的参考表。",
     jl: "网页不运行脚本。用 MWORKS.Syslab 运行后，带回时间和输出两列 CSV。",
     dwg: "请在建模软件中先另存为 3DM，再核对单位和图层。",
-    ppt: "普通课件请先导出 PDF，再用「课件研读」。",
+    ppt: "请用 PowerPoint 或 WPS 另存为 PPTX 或 PDF，再用「课件研读」。",
+    pptm: "请把课件另存为无宏的 PPTX 或 PDF，网页只读取课件内容。",
     dcm: "这里不读取 DICOM 文件。请勿使用个人资料、真实病历或患者影像。",
     xls: "请将旧版表格另存为 XLSX 或 CSV，再选择文件。",
     slx: "请先在课程软件中导出两列数值，如时间和仿真输出。",
@@ -1026,6 +1127,7 @@ html[data-models-only] #models {
     for (const btn of filters)
       btn.setAttribute("aria-pressed", String(filter === btn.dataset.filter));
     $("modelEmpty").hidden = n > 0;
+    $("modelRecent").hidden = !!term || filter !== "all" || !$("modelRecent").querySelector("a");
     $("rhinoSamples").hidden = document.querySelector('[data-model="model"]').hidden;
     const advice = Object.hasOwn(unsupported, ext || term) ? unsupported[ext || term] : "";
     notice(advice || (term && n ? "找到 " + n + " 个工具。点「样例与用法」看文件能否读回。" : ""));
@@ -1099,6 +1201,28 @@ html[data-models-only] #models {
     cards.sort((a, b) => rank(a) - rank(b));
     document.querySelector(".modelGrid").append(...cards);
   }
+  const recent = $("modelRecent");
+  document.addEventListener("campus:recent", (e) => {
+    if (e.target !== document || !Array.isArray(e.detail)) return;
+    const routes = new Map();
+    for (const card of cards) {
+      const link = card.querySelector("a.enterModel");
+      const topic = link.hash.slice(1) || card.dataset.model;
+      const name = card.querySelector("h3").textContent;
+      routes.set(topic, [link.href, name]);
+      if (topic === "power/logic")
+        routes.set("power/trace", [link.href.replace("#power/logic", "#power/trace"), "仿真回读"]);
+    }
+    recent.replaceChildren(element("span", "接着做"));
+    for (const path of new Set(e.detail.slice(0, 3))) {
+      const route = routes.get(path);
+      if (!route) continue;
+      const a = element("a", route[1]);
+      a.href = route[0];
+      recent.append(a);
+    }
+    recent.hidden = !!normalize(search.value) || filter !== "all" || !recent.querySelector("a");
+  });
   const position = (mode) => {
     close();
     document.documentElement.toggleAttribute("data-models-only", mode === "models");
@@ -1124,8 +1248,16 @@ html[data-models-only] #models {
     if (!file) return;
     reset();
     const ext = (/\.([a-zA-Z0-9]+)$/.exec(file.name)?.[1] || "").toLowerCase();
-    const limit = { pdf: 100, "3dm": 48, pptx: 16, vcd: 5 }[ext] || 8;
-    const choices = cards.filter((card) => card.dataset.accept.split(" ").includes(ext));
+    const limit = { pdf: 100, "3dm": 48, pptx: 100, vcd: 5 }[ext] || 8;
+    const choices = cards.filter(
+      (card) =>
+        card.dataset.accept.split(" ").includes(ext) &&
+        !(ext === "pptx" && file.size > 16 * 1048576 && card.dataset.model === "slide"),
+    );
+    if (ext === "pptx")
+      choices.sort(
+        (a, b) => Number(a.dataset.model !== "study") - Number(b.dataset.model !== "study"),
+      );
     const fail = !file.size
       ? "这个文件是空的。"
       : file.size > limit * 1048576
@@ -1148,11 +1280,15 @@ html[data-models-only] #models {
             : Math.ceil(file.size / 1024) + " KB"),
       ),
     );
-    const photo = ["pptx", "png", "jpg", "jpeg"].includes(ext);
+    const photo = ["png", "jpg", "jpeg"].includes(ext);
     const note =
       fail ||
-      (photo
-        ? "仅限教学图片或本站导出的识图 PPTX。请确认已去除个人信息。普通课件请另存 PDF 后研读。"
+      (ext === "pptx"
+        ? file.size > 16 * 1048576
+          ? "这份课件可直接研读。识图练习的答案页读回仅支持 16 MB 以内的本站课件。"
+          : "老师发的幻灯片选「课件研读」。只有本站导出的课堂识图题，才选「识图自测课件」。"
+        : photo
+        ? "仅限教学图片。请确认已去除个人信息。"
         : "只会把这份文件交给你选中的工具，在本机处理。请勿选择个人隐私资料。");
     body.append(element("p", note, "finePrint"));
     const group = element("div", "", "fileOptions");
@@ -1170,6 +1306,7 @@ html[data-models-only] #models {
     const option = (route, label, info) => {
       const b = element("button", "");
       b.type = "button";
+      b.dataset.openAs = route;
       const words = element("span", label);
       words.append(element("small", info));
       b.append(words, element("span", "→"));
@@ -1182,13 +1319,23 @@ html[data-models-only] #models {
           }),
         );
         if (accepted) close();
-        else notice("暂时无法交接文件。请打开工具后在页面内选取。");
+        else {
+          group.previousElementSibling.textContent =
+            "这份文件还没打开。请核对大小和后缀，或先打开工具再选文件。";
+          modal.scrollTop = 0;
+        }
       };
     };
+    if (["csv", "txt", "tsv", "xlsx"].includes(ext)) {
+      group.classList.add("chooseTable");
+      option("inspect", "按表头找练习", "先看前三行，按列名和单位推荐。核对后再计算。");
+      group.append(element("h3", "或自己选工具"));
+    }
     if (ext === "xlsx")
       option("topics", "恢复本站 Excel", "适用于带「复算参数」工作表的文件，按文件内容找到练习。");
     const info = {
-      study: "逐页识别 PDF，按章节整理。",
+      study:
+        ext === "pptx" ? "按顺序提取正文与表格，单独查看讲者备注。" : "逐页识别 PDF，按章节整理。",
       model: "看几何、图层和单位，先检查再替换当前模型。",
       circuit:
         ext === "ms14" ? "仅能核对本站未改动的初始工程。" : "只读课堂接线模板。确认参数后重算。",
@@ -1202,8 +1349,8 @@ html[data-models-only] #models {
     for (const card of choices) {
       const k = card.dataset.model;
       const path = card.dataset.transfer || card.querySelector("a").hash.slice(1) || k;
-      const title = card.querySelector("h3").textContent;
-      option(path, k === "logic" ? "仿真回读" : title, info[k]);
+      const name = card.querySelector("h3").textContent;
+      option(path, k === "logic" ? "仿真回读" : name, info[k]);
     }
     if (ext === "csv" || ext === "xlsx" || ext === "tsv" || ext === "txt") {
       option("power/filter", "对照扫频", "频率和幅值比或增益，按表头和单位核对。");

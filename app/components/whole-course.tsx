@@ -10,7 +10,10 @@ export function WholeCourseButton({
   file?: File;
   onTransfer: () => void;
 }) {
-  if (!file || (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)))
+  if (
+    !file ||
+    (file.type !== "application/pdf" && !/\.(pdf|pptx)$/i.test(file.name))
+  )
     return null;
   function open() {
     openCampus({ page: "study", file, onTransfer });
@@ -32,7 +35,7 @@ export function WholeCourseButton({
         整份课件在本机研读 →
       </button>
       <p style={{ margin: "8px 0 0", fontSize: 13 }} role="status">
-        在校园工作台读整份 PDF，可导出提纲，也能选一页提问。不会自动发送。
+        在校园工作台读完整份课件，可导出提纲，也能选一页提问。不会自动发送。
       </p>
     </div>
   );

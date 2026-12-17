@@ -76,6 +76,7 @@ export function CampusWorkspace({
   const location = useLocation();
   const [slots, setSlots] = useState<Slot[]>([]);
   const [last, setLast] = useState(new Map<string, CampusPage>());
+  const [recent] = useState(() => new Map<string, string[]>());
   const [ticket, setTicket] = useState<{
     key: string;
     session: string;
@@ -113,9 +114,12 @@ export function CampusWorkspace({
   useEffect(() => {
     if (!stale) return;
     const valid = new Set(useChatStore.getState().sessions.map((s) => s.id));
+    recent.forEach((_, key) => {
+      if (!valid.has(key)) recent.delete(key);
+    });
     setSlots((all) => all.filter((s) => valid.has(s.session)));
     setLast((old) => new Map(Array.from(old).filter(([id]) => valid.has(id))));
-  }, [stale]);
+  }, [stale, recent]);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1080px)");
     const resize = () => setWide(mq.matches);
@@ -420,6 +424,7 @@ export function CampusWorkspace({
                   <ToolFrame
                     key={slot.session + ":" + slot.page}
                     slot={slot}
+                    recent={recent}
                     active={visible}
                     owner={owner}
                     intent={visible ? intent : undefined}
@@ -473,7 +478,7 @@ export function CampusLauncher({
       className={styles.side}
       aria-label="校园工作台"
       title={
-        resume ? "继续" + resume : "校园工作台 · 课程练习、课件研读和犀牛模型"
+        resume ? "继续" + resume : "校园工作台 · 专业练习、课件与模型、常用工具"
       }
       onClick={() => openCampus()}
     >

@@ -191,6 +191,78 @@ const explain = {
   overlay: "一列共同条件，两列同类读数。画在一张图上，找出差距最大的那一行。",
   plot: "还没决定分析方法？先核对两列的变化趋势，支持散点、折线和直线拟合。",
 };
+// Headers can suggest a route. Numeric values alone never identify a subject.
+// Align the suggestions with the column mapper used after the user chooses.
+export function adviseTable(tracks, data, preferred = "chem") {
+  const headers = tableHeaders(data, firstData(data)).map(key);
+  const matches = (pattern) => headers.some((v) => pattern.test(v));
+  const signal = (topic, name, detail) => ({
+    major: "power",
+    alternatives: [],
+    special: { topic, name, detail },
+  });
+  if (matches(/freq|频率|频点/i) && matches(/gain|增益|幅值比|magnitude|db/i))
+    return signal(
+      "power/filter",
+      "滤波电路 · 对照扫频",
+      "找到了频率和增益列。核对频率单位、幅值比与 dB，再与理论曲线对照。",
+    );
+  if (
+    headers.length === 2 &&
+    matches(/^(时间|time|t)(\(s\)|秒|s|\/s|_s)?$/i) &&
+    matches(/^(output|输出|阶跃响应|响应值|y)$/i)
+  )
+    return signal(
+      "power/syslab",
+      "阶跃响应对照",
+      "找到了时间和输出两列。仅在第一列是秒、第二列是仿真输出时选择。",
+    );
+  if (
+    /^(行|index|row|序号)$/i.test(headers[0]) &&
+    /^a$/i.test(headers[1]) &&
+    /^y$/i.test(headers.at(-1))
+  )
+    return signal(
+      "power/trace",
+      "数字逻辑 · 仿真回读",
+      "看起来像课堂真值表。请核对是否为仿真包里的 expected.csv。",
+    );
+
+  const candidates = [];
+  for (const track of tracks.filter((t) => ["chem", "pharm", "power"].includes(t.id))) {
+    const active = tableIdeas(track, data).filter(
+      (t) => !["plot", "overlay", "repeat"].includes(t.id) && feasibleSignal(t, data),
+    );
+    if (active.length)
+      candidates.push({ major: track.id, label: track.compact, choice: active[0].name });
+  }
+  const chosen = candidates.find((c) => c.major === preferred) || candidates[0];
+  const fallback = preferred === "pharm" ? "pharm" : "chem";
+  return { major: chosen?.major || fallback, alternatives: candidates, special: null };
+}
+
+// Filter prompts only. The exercise still validates the actual interval
+// selected by the student (and can be opened manually with different columns).
+export function feasibleSignal(suggestion, rows) {
+  if (!["scope", "spectrum"].includes(suggestion.id)) return true;
+  if (!suggestion.columns?.length) return false;
+  const first = firstData(rows),
+    column = suggestion.columns[0];
+  const times = rows.slice(first).map((row) => number(row[column]));
+  if (times.length < 16 || times.some((x) => !Number.isFinite(x))) return false;
+  const step = (times.at(-1) - times[0]) / (times.length - 1);
+  return (
+    step > 0 &&
+    times
+      .slice(1)
+      .every(
+        (time, i) =>
+          time > times[i] &&
+          (suggestion.id === "scope" || Math.abs((time - times[i]) / step - 1) <= 0.001),
+      )
+  );
+}
+
 export function tableIdeas(track, data) {
   const skip = firstData(data),
     head = tableHeaders(data, skip);

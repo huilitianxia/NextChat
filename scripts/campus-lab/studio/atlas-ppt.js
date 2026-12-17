@@ -322,7 +322,7 @@ export async function readAtlas(file) {
   }
   need(
     media && points.size && answers,
-    "仅可读回本工具导出的识图 PPTX。普通课件请另存 PDF 后用「课件研读」。",
+    "仅可读回本工具导出的识图 PPTX。普通 PPTX 请直接在「课件研读」中打开。",
   );
   const marks = Array.from({ length: points.size }, (_, i) => points.get(i + 1));
   need(marks.every(Boolean), "答案页编号不连续，请保留所有答案页和编号。");

@@ -51,12 +51,20 @@ for (const name of ["study", "model"]) {
       /<meta name="file-([a-z0-9_-]+)" content="\.\/(assets\/[a-z0-9_-]+\.([0-9a-f]{12})\.bin)">/g,
     ),
   ];
-  assert.equal(refs.length, name === "study" ? 11 : 4);
+  assert.equal(refs.length, name === "study" ? 12 : 4);
   for (const [, key, relative, digest] of refs) {
     const data = asset(name + "/" + relative);
     assert.equal(hash(data).slice(0, 12), digest, relative);
     const unpacked = zlib.gunzipSync(data);
     assert(unpacked.length);
+    if (key === "slidesdemo") {
+      assert(html.includes('data-do="trySlides"') && html.includes('id="slideTables"'));
+      assert.equal(unpacked.readUInt32LE(0), 0x04034b50);
+      assert.equal(
+        hash(unpacked),
+        hash(fs.readFileSync(path.join(__dirname, "portal/fixtures/curve-report.pptx"))),
+      );
+    }
     if (key === "demo") assert.equal(unpacked.toString("ascii", 0, 5), "%PDF-");
     if (key === "rhino") assert.equal(unpacked.subarray(0, 4).toString("hex"), "0061736d");
   }
@@ -112,7 +120,7 @@ for (const item of circuits.items) {
   assert(studio.includes("../" + key));
   circuits.validate(item, asset(key));
 }
-assert.equal(seen.size, 27);
+assert.equal(seen.size, 28);
 const kit = asset("offline/index.html").toString();
 for (const page of ["home", "studio", "study", "model", "guide", "offline"]) {
   const html = page === "home" ? home : asset(page + "/index.html").toString();
@@ -128,7 +136,7 @@ assert(kit.includes('download="校园工作台-离线包.zip"') && kit.includes(
 const manifest = JSON.parse(
   kit.match(/<script type="application\/json" id="kit">([^<]+)<\/script>/)[1],
 );
-assert.equal(manifest.files.length, 27);
+assert.equal(manifest.files.length, 28);
 assert.equal(manifest.output.length, 9);
 const input = new Map();
 for (const file of manifest.files) {
@@ -167,14 +175,14 @@ for (const item of manifest.output) {
   } else assert.equal(hash(source), item.sha);
 }
 assert(names.has("开始试用.html"));
-assert.equal(seen.size, 28);
+assert.equal(seen.size, 29);
 // A separate, optional download. Do not put the examples in the offline app's preload list.
 assert(home.includes('href="./examples/lesson-pack.zip" download="课堂样例包.zip"'));
 assert(!input.has("examples/lesson-pack.zip"));
 const lessonPack = asset("examples/lesson-pack.zip");
 assert.equal(lessonPack.readUInt32LE(0), 0x04034b50);
 assert.equal(lessonPack.readUInt32LE(lessonPack.length - 22), 0x06054b50);
-assert.equal(lessonPack.readUInt16LE(lessonPack.length - 12), 26);
+assert.equal(lessonPack.readUInt16LE(lessonPack.length - 12), 27);
 for (const suffix of [
   ".3dm",
   ".ms14",

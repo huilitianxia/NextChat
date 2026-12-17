@@ -190,6 +190,61 @@ html[data-models-only] #models {
   font-weight: 500;
   margin-left: 4px;
 }
+html:not([data-models-only]) #modelRecent {
+  display: none;
+}
+#modelRecent {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 3px 0;
+  margin: -8px 0 10px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  font-size: 13.5px;
+  color: #526c63;
+}
+#modelRecent span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+#modelRecent span::after {
+  content: "";
+  height: 13px;
+  border-left: 1px solid #cdd6c9;
+}
+#models #modelRecent a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  min-height: 36px;
+  color: #166456;
+  border-radius: 8px;
+}
+#modelRecent a::after {
+  content: "↗";
+  font-size: 12px;
+  color: #638a7d;
+}
+#models #modelRecent a:hover {
+  background: #e4ede6;
+  color: #06473b;
+}
+@media (max-width: 570px) {
+  #modelRecent {
+    gap: 7px;
+    font-size: 13px;
+    margin: -5px 0 7px;
+    scrollbar-width: none;
+  }
+  #models #modelRecent a {
+    min-height: 38px;
+  }
+}
 .modelGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -461,6 +516,50 @@ html[data-models-only] #models {
   color: #4a655e;
   font-weight: 400;
   display: block;
+}
+#models .chooseTable {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#models .chooseTable h3,
+#models .chooseTable [data-open-as="inspect"],
+#models .chooseTable [data-open-as="topics"] {
+  grid-column: 1 / -1;
+}
+#models .chooseTable h3 {
+  margin: 8px 0 0;
+  font-size: 15px;
+}
+#models .chooseTable button {
+  align-items: flex-start;
+  padding: 11px;
+}
+#models .chooseTable button > span:last-child {
+  margin-left: auto;
+}
+#models .chooseTable [data-open-as="inspect"] {
+  background: var(--green);
+  padding: 14px;
+  color: white;
+}
+#models .chooseTable [data-open-as="inspect"]:hover {
+  background: #08493f;
+}
+#models .chooseTable [data-open-as="inspect"] small {
+  color: #e1eee7;
+}
+@media (max-width: 460px) {
+  #models .chooseTable button {
+    font-size: 13.5px;
+    gap: 4px;
+  }
+  #models .chooseTable button:not([data-open-as="inspect"]) > span:last-child {
+    display: none;
+  }
+  #models .chooseTable button small {
+    font-size: 12.5px;
+    line-height: 1.45;
+    margin-top: 3px;
+  }
 }
 #models .fileOptions button:hover,
 #models .sampleList button:hover {

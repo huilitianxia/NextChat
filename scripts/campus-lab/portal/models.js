@@ -20,7 +20,8 @@
     v: "网页不运行 Verilog。请带回仿真器导出的 VCD 和对应的参考表。",
     jl: "网页不运行脚本。用 MWORKS.Syslab 运行后，带回时间和输出两列 CSV。",
     dwg: "请在建模软件中先另存为 3DM，再核对单位和图层。",
-    ppt: "普通课件请先导出 PDF，再用「课件研读」。",
+    ppt: "请用 PowerPoint 或 WPS 另存为 PPTX 或 PDF，再用「课件研读」。",
+    pptm: "请把课件另存为无宏的 PPTX 或 PDF，网页只读取课件内容。",
     dcm: "这里不读取 DICOM 文件。请勿使用个人资料、真实病历或患者影像。",
     xls: "请将旧版表格另存为 XLSX 或 CSV，再选择文件。",
     slx: "请先在课程软件中导出两列数值，如时间和仿真输出。",
@@ -47,6 +48,7 @@
     for (const btn of filters)
       btn.setAttribute("aria-pressed", String(filter === btn.dataset.filter));
     $("modelEmpty").hidden = n > 0;
+    $("modelRecent").hidden = !!term || filter !== "all" || !$("modelRecent").querySelector("a");
     $("rhinoSamples").hidden = document.querySelector('[data-model="model"]').hidden;
     const advice = Object.hasOwn(unsupported, ext || term) ? unsupported[ext || term] : "";
     notice(advice || (term && n ? "找到 " + n + " 个工具。点「样例与用法」看文件能否读回。" : ""));
@@ -120,6 +122,28 @@
     cards.sort((a, b) => rank(a) - rank(b));
     document.querySelector(".modelGrid").append(...cards);
   }
+  const recent = $("modelRecent");
+  document.addEventListener("campus:recent", (e) => {
+    if (e.target !== document || !Array.isArray(e.detail)) return;
+    const routes = new Map();
+    for (const card of cards) {
+      const link = card.querySelector("a.enterModel");
+      const topic = link.hash.slice(1) || card.dataset.model;
+      const name = card.querySelector("h3").textContent;
+      routes.set(topic, [link.href, name]);
+      if (topic === "power/logic")
+        routes.set("power/trace", [link.href.replace("#power/logic", "#power/trace"), "仿真回读"]);
+    }
+    recent.replaceChildren(element("span", "接着做"));
+    for (const path of new Set(e.detail.slice(0, 3))) {
+      const route = routes.get(path);
+      if (!route) continue;
+      const a = element("a", route[1]);
+      a.href = route[0];
+      recent.append(a);
+    }
+    recent.hidden = !!normalize(search.value) || filter !== "all" || !recent.querySelector("a");
+  });
   const position = (mode) => {
     close();
     document.documentElement.toggleAttribute("data-models-only", mode === "models");
@@ -145,8 +169,16 @@
     if (!file) return;
     reset();
     const ext = (/\.([a-zA-Z0-9]+)$/.exec(file.name)?.[1] || "").toLowerCase();
-    const limit = { pdf: 100, "3dm": 48, pptx: 16, vcd: 5 }[ext] || 8;
-    const choices = cards.filter((card) => card.dataset.accept.split(" ").includes(ext));
+    const limit = { pdf: 100, "3dm": 48, pptx: 100, vcd: 5 }[ext] || 8;
+    const choices = cards.filter(
+      (card) =>
+        card.dataset.accept.split(" ").includes(ext) &&
+        !(ext === "pptx" && file.size > 16 * 1048576 && card.dataset.model === "slide"),
+    );
+    if (ext === "pptx")
+      choices.sort(
+        (a, b) => Number(a.dataset.model !== "study") - Number(b.dataset.model !== "study"),
+      );
     const fail = !file.size
       ? "这个文件是空的。"
       : file.size > limit * 1048576
@@ -169,11 +201,15 @@
             : Math.ceil(file.size / 1024) + " KB"),
       ),
     );
-    const photo = ["pptx", "png", "jpg", "jpeg"].includes(ext);
+    const photo = ["png", "jpg", "jpeg"].includes(ext);
     const note =
       fail ||
-      (photo
-        ? "仅限教学图片或本站导出的识图 PPTX。请确认已去除个人信息。普通课件请另存 PDF 后研读。"
+      (ext === "pptx"
+        ? file.size > 16 * 1048576
+          ? "这份课件可直接研读。识图练习的答案页读回仅支持 16 MB 以内的本站课件。"
+          : "老师发的幻灯片选「课件研读」。只有本站导出的课堂识图题，才选「识图自测课件」。"
+        : photo
+        ? "仅限教学图片。请确认已去除个人信息。"
         : "只会把这份文件交给你选中的工具，在本机处理。请勿选择个人隐私资料。");
     body.append(element("p", note, "finePrint"));
     const group = element("div", "", "fileOptions");
@@ -191,6 +227,7 @@
     const option = (route, label, info) => {
       const b = element("button", "");
       b.type = "button";
+      b.dataset.openAs = route;
       const words = element("span", label);
       words.append(element("small", info));
       b.append(words, element("span", "→"));
@@ -203,13 +240,23 @@
           }),
         );
         if (accepted) close();
-        else notice("暂时无法交接文件。请打开工具后在页面内选取。");
+        else {
+          group.previousElementSibling.textContent =
+            "这份文件还没打开。请核对大小和后缀，或先打开工具再选文件。";
+          modal.scrollTop = 0;
+        }
       };
     };
+    if (["csv", "txt", "tsv", "xlsx"].includes(ext)) {
+      group.classList.add("chooseTable");
+      option("inspect", "按表头找练习", "先看前三行，按列名和单位推荐。核对后再计算。");
+      group.append(element("h3", "或自己选工具"));
+    }
     if (ext === "xlsx")
       option("topics", "恢复本站 Excel", "适用于带「复算参数」工作表的文件，按文件内容找到练习。");
     const info = {
-      study: "逐页识别 PDF，按章节整理。",
+      study:
+        ext === "pptx" ? "按顺序提取正文与表格，单独查看讲者备注。" : "逐页识别 PDF，按章节整理。",
       model: "看几何、图层和单位，先检查再替换当前模型。",
       circuit:
         ext === "ms14" ? "仅能核对本站未改动的初始工程。" : "只读课堂接线模板。确认参数后重算。",
@@ -223,8 +270,8 @@
     for (const card of choices) {
       const k = card.dataset.model;
       const path = card.dataset.transfer || card.querySelector("a").hash.slice(1) || k;
-      const title = card.querySelector("h3").textContent;
-      option(path, k === "logic" ? "仿真回读" : title, info[k]);
+      const name = card.querySelector("h3").textContent;
+      option(path, k === "logic" ? "仿真回读" : name, info[k]);
     }
     if (ext === "csv" || ext === "xlsx" || ext === "tsv" || ext === "txt") {
       option("power/filter", "对照扫频", "频率和幅值比或增益，按表头和单位核对。");

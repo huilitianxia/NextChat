@@ -7,6 +7,7 @@ import {
   parseStudioDraft,
   materialTarget,
   modelPriority,
+  modelTrail,
   type CampusPage,
 } from "../app/utils/studio-bridge";
 import { describe, test, expect } from "@jest/globals";
@@ -20,6 +21,23 @@ test("按专业将适用的类别前置，未知或通用身份按默认顺序�
     expect(modelPriority(key)).toBeUndefined();
 });
 
+test("最近使用只记录当前对话中的工具代号，不接收内容或路径", () => {
+  const previous = ["chem/mol", "power/filter", "model"];
+  expect(modelTrail(previous, "power/filter")).toEqual([
+    "power/filter",
+    "chem/mol",
+    "model",
+  ]);
+  expect(modelTrail(previous, "power/trace")).toEqual([
+    "power/trace",
+    "chem/mol",
+    "power/filter",
+  ]);
+  expect(modelTrail(["D:/home/file.xlsx", "study"], "chem/mol?file=1")).toEqual(
+    ["study"],
+  );
+  expect(modelTrail([], "__proto__")).toEqual([]);
+});
 describe("专业工作室交回的提问", () => {
   test("只提取用户确认的草稿文字", () => {
     expect(
@@ -122,6 +140,8 @@ describe("课件与模型的本机文件交接", () => {
     ["power/filter", "ms14"],
     ["power/syslab", "csv"],
     ["topics", "xlsx"],
+    ["inspect", "csv"],
+    ["inspect", "xlsx"],
     ["chem/plot", "tsv"],
   ])("交给 %s 读取 %s", (route, ext) => {
     expect(materialTarget(route, "课堂练习." + ext, 42)).toEqual({
@@ -132,6 +152,12 @@ describe("课件与模型的本机文件交接", () => {
   test("内建研读和模型台仍然可以直接接文件", () => {
     expect(materialTarget("study", "课件.pdf", 100)).toEqual({ page: "study" });
     expect(materialTarget("model", "样例.3DM", 150)).toEqual({ page: "model" });
+    expect(materialTarget("study", "课件.pptx", 37 * 1024 * 1024)).toEqual({
+      page: "study",
+    });
+    expect(
+      materialTarget("clinic/slide", "课件.pptx", 37 * 1024 * 1024),
+    ).toBeUndefined();
     expect(utilityFromSearch("?tool=models")).toBe("models");
   });
   test.each<[string, string, number]>([
@@ -139,6 +165,7 @@ describe("课件与模型的本机文件交接", () => {
     ["study", "large.pdf", 101 * 1024 * 1024],
     ["model", "sheet.csv", 8],
     ["topics", "a.xlsm", 5],
+    ["inspect", "private.js", 10],
     ["power/filter", "bad.cir", 0],
     ["power/trace", "big.vcd", 7 * 1024 * 1024],
     ["clinic/slide", "patient.dcm", 123],

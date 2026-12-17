@@ -2,9 +2,17 @@ import { clozeCards, keywords, wordHints } from "./cloze.js";
 import { downloadPocket, makePocket } from "../studio/pocket.js";
 import { protect, plain, quiz } from "../engine/notes.js";
 import { el as $, esc, save } from "../engine/box.js";
-import { imageTasks, majors, eligible, linkAvailable, passToStudio } from "../engine/practice.js";
+import {
+  imageTasks,
+  majors,
+  eligible,
+  linkAvailable,
+  passToStudio,
+  safeInput,
+} from "../engine/practice.js";
 import { hosted } from "../engine/host.js";
 import { installCrop } from "./practice-image.js";
+import { csv } from "../studio/office.js";
 
 let stop;
 export function endPreparation() {
@@ -277,7 +285,7 @@ export function lessonCards(job, modal, asCloze = false) {
    <label class="practiceConsent"><input type="checkbox" id="selectDeck">选择当前筛出的全部题目</label>
    <div id="courseCards"></div></details>
    <div class="courseExport">${action("takePocket", "下载离线自测页", "primary")}
-    <p class="fine">一个网页，只含所选题目和参考答案，不含原 PDF 和自评。可翻卡、抽题、打印。若手机预览不能翻卡，请把文件交给专业工作室读取。</p></div>
+    <p class="fine">一个网页，只含所选题目和参考答案，不含课件原文件和自评。可翻卡、抽题、打印。若手机预览不能翻卡，请把文件交给专业工作室读取。</p></div>
    <p class="fine">只使用打开时已读到的内容，每组最多 300 张。请核对扫描页，并避开真实病历、个人信息等不适合放入题卡的内容。</p>${destination()}`,
   );
   const send = dispatch(),
@@ -461,4 +469,92 @@ export function lessonCards(job, modal, asCloze = false) {
       update();
     };
   mode(asCloze);
+}
+
+// A native PowerPoint table can travel as plain cells. Students preview
+// the actual values, choose one table and explicitly initiate the handoff.
+export async function lessonTable(job, modal) {
+  const page = job.at;
+  if (job.pdf.kind !== "pptx") return;
+  const tables = await job.pdf.tables(page);
+  if (job.closed || job.at !== page || !tables.length) return;
+  const choose =
+    tables.length > 1
+      ? '<label class="slideTableLabel">选择表格<select id="whichSlideTable">' +
+        tables
+          .map(
+            ({ rows, isSeries }, i) =>
+              '<option value="' +
+              i +
+              '">' +
+              (isSeries ? "散点图数据 " : "表格 ") +
+              (i + 1) +
+              " · " +
+              rows.length +
+              " 行</option>",
+          )
+          .join("") +
+        "</select></label>"
+      : "";
+  modal(
+    "tableLesson",
+    "第 " + page + " 页 · 用表格练习",
+    "<p>先核对表头、单位和合并单元格，再选练习。只会带走当前选中的表。</p>" +
+      choose +
+      '<div id="slideTablePreview"></div>' +
+      destination() +
+      '<div class="btns"><button class="minor" data-do="close">返回课件</button></div>',
+    true,
+  );
+  const send = dispatch();
+  const path = "chem/plot";
+  function refresh(index) {
+    const { rows, isSeries } = tables[index] || {};
+    if (!rows) return;
+    const payload = { kind: "cells", page, rows };
+    const width = rows.reduce((max, r) => Math.max(max, r.length), 0);
+    const sample = rows
+      .slice(0, 7)
+      .map(
+        (row) =>
+          "<tr>" +
+          Array.from(
+            { length: Math.min(width, 8) },
+            (_, col) => "<td>" + esc((row[col] || "").slice(0, 96)) + "</td>",
+          ).join("") +
+          "</tr>",
+      )
+      .join("");
+    $("slideTablePreview").innerHTML =
+      (isSeries
+        ? '<p class="notice">来自散点图保存在 PPTX 内的坐标。图表可能未同步更新，请先与原表核对。</p>'
+        : "") +
+      "<strong>" +
+      rows.length +
+      " 行 · " +
+      width +
+      ' 列</strong><div class="slideGrid"><table><tbody>' +
+      sample +
+      '</tbody></table></div><p class="fine">预览最多 7 行、8 列。交接和导出保留整张表，空格不会自动补零。</p>';
+    if (!safeInput(path, payload)) {
+      send(null, "这张表需要至少两列，最多 4,000 行、90 列。请先在原软件中选取要分析的区域。");
+      return;
+    }
+    send(
+      {
+        path,
+        payload,
+        download: () =>
+          save(
+            "课件第" + page + "页-表" + (index + 1) + ".csv",
+            "\uFEFF" + csv(rows),
+            "text/csv;charset=utf-8",
+          ),
+      },
+      "保存得到 CSV。在工作室中核对列顺序和单位后再计算。",
+    );
+  }
+  const selector = $("whichSlideTable");
+  if (selector) selector.onchange = () => refresh(+selector.value);
+  refresh(0);
 }

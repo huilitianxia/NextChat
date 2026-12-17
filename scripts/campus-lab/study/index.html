@@ -14,19 +14,20 @@
  <button class="minor" id="leaveDoc" data-do="leave" hidden><i data-ic="replace"></i><span>换课件</span></button>
  <button class="primary" id="give" data-do="download" hidden disabled><i data-ic="down"></i>导出<span>材料</span></button></div>
 </header>
-<input id="file" type="file" accept=".pdf,application/pdf" hidden>
+<input id="file" type="file" accept=".pdf,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
 <input id="memo" type="file" accept=".json,application/json" hidden>
 <main id="home">
  <div class="intro" id="drop">
   <section class="start">
-   <div class="eyebrow"><span></span>期末复习　 /　 PDF</div>
+   <div class="eyebrow"><span></span>期末复习　 /　 PDF · PPTX</div>
    <h1>整本课件，<br><em>逐页</em>读出重点。</h1>
-   <p class="lead">只选一次文件，文字页直接读，扫描页本机识别。<br>点开任一要点，就能翻回老师的原页。</p>
+   <p class="lead">直接打开 PDF 或 PowerPoint 课件。<br>按页整理提纲，扫描页在本机识别。</p>
    <div class="pickers"><button class="primary big" data-do="pick"><i data-ic="plus"></i>打开我的课件</button>
      <button class="outline big" data-do="example">试读 52 页示例<i data-ic="arrow"></i></button>
    </div>
-   <p class="fine desktop" id="dropText">也可以拖入一份 PDF，最大 100 MB，最多 1,000 页。</p>
-   <p class="fine narrow">支持一份 PDF，最大 100 MB，最多 1,000 页。</p>
+   <p class="fine desktop" id="dropText">可拖入 PDF 或 PPTX，单份最多 100 MB、1,000 页。</p>
+   <p class="fine narrow">支持 PDF 和 PPTX，最多 100 MB、1,000 页。</p>
+   <button type="button" class="slideExample" data-do="trySlides"><b>PPTX</b><span>试读药时曲线，取出图里的 10 个点</span><span aria-hidden="true">↗</span></button>
    <label class="memory"><input type="checkbox" id="remember"><span>在本机保留进度 <small>· 再选同一文件可续读</small></span></label>
   </section>
   <button class="sample" data-do="example" aria-label="打开自编示例建筑声学基础">
@@ -54,6 +55,7 @@
     <div class="pRight"><button class="minor" id="stay" data-do="stay" title="本机进度"></button><button class="outline compact" data-do="pause" id="pause"></button></div>
     <div class="rail"><div id="bar"></div></div>
  </section>
+ <div id="presentationBar" hidden><strong>PPTX 讲义预览</strong><span id="slideCaption"></span><button type="button" id="slideTables" data-do="slideTables" hidden>用表格练习</button><button class="minor" id="slideDetails" data-do="slideDetails">预览说明</button></div>
  <div class="mobileTab"><button data-do="chapters">章节</button><button data-do="list" class="on" id="showNotes">提纲</button><button data-do="view" id="showView">原页</button><button data-do="quiz">自测</button></div>
  <div id="desk" class="desk">
     <aside id="chapters" class="chapters">
@@ -73,7 +75,7 @@
       <div id="entries"></div>
     </section>
     <section class="viewer" id="view">
-      <div class="viewTop"><b>原页</b><div class="jump">
+      <div class="viewTop"><b id="pageKind">原页</b><div class="jump">
         <button data-do="prev" id="prev" aria-label="上一页" class="mini"><i data-ic="left"></i></button>
         <input id="page" aria-label="跳转到页" inputmode="numeric" maxlength="4" autocomplete="off"><small id="total"></small>
         <button data-do="next" id="next" aria-label="下一页" class="mini"><i data-ic="right"></i></button>
@@ -93,7 +95,7 @@
  <div class="phoneTask"><button data-do="prompt" class="primary"><i data-ic="send"></i>给我的 GPT</button><button data-do="download" class="outline">导出 Word / 全文</button></div>
 </main>
 <div id="mask" hidden><section><div class="spin"></div><h2 id="loading">正在打开 PDF</h2><p>文件在本机读取</p></section></div>
-<div id="drag" hidden>松开以读取 PDF</div>
+<div id="drag" hidden>松开以读取 PDF 或 PPTX</div>
 <dialog id="dialog"><div id="dialogBody"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="announce" class="sr" aria-live="polite"></div>

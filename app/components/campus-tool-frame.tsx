@@ -10,6 +10,7 @@ import {
   parseStudioDraft,
   materialTarget,
   modelPriority,
+  modelTrail,
   type CampusPage,
   type CampusRequest,
 } from "../utils/studio-bridge";
@@ -46,6 +47,7 @@ export function live(session: string, owner: string) {
 // Never treat arbitrary message events, links, or text from a document as actions.
 export function ToolFrame({
   slot,
+  recent,
   active,
   intent,
   done,
@@ -53,6 +55,7 @@ export function ToolFrame({
   owner,
 }: {
   slot: Slot;
+  recent: Map<string, string[]>;
   active: boolean;
   intent?: Intent;
   done: (intent: Intent, accepted: boolean) => void;
@@ -64,7 +67,9 @@ export function ToolFrame({
   const [attempt, retry] = useState(0);
   const { page, session, initialTopic } = slot;
   const priority = useAccessStore((s) =>
-    page === "home" ? modelPriority(s.friendProfile?.major) : undefined,
+    page === "home" || page === "studio"
+      ? modelPriority(s.friendProfile?.major)
+      : undefined,
   );
   const path = campusUrl(page);
   const src = path + (initialTopic ? "#" + initialTopic : "");
@@ -112,6 +117,38 @@ export function ToolFrame({
     );
     done(intent, accepted);
   }, [active, done, intent, owner, phase, session, trusted]);
+  useEffect(() => {
+    const doc = trusted();
+    if (!active || phase !== "ready" || !doc || !live(session, owner)) return;
+    // Share only route keys within this chat. Never read lesson values, file
+    // names or private text. A remounted workspace starts with no history.
+    if (page === "home") {
+      doc.dispatchEvent(
+        new CustomEvent("campus:recent", {
+          detail: [...(recent.get(session) || [])],
+        }),
+      );
+      return;
+    }
+    const remember = () => {
+      let path: string = page;
+      if (page === "studio") {
+        if (["#topics", "#inspect"].includes(doc.location.hash)) return;
+        const { subject, tool } = doc.body.dataset;
+        path = subject + "/" + tool;
+      }
+      const updated = modelTrail(recent.get(session) || [], path);
+      if (updated.length) recent.set(session, updated);
+    };
+    remember();
+    if (page !== "studio") return;
+    const watch = new MutationObserver(remember);
+    watch.observe(doc.body, {
+      attributes: true,
+      attributeFilter: ["data-tool", "data-subject"],
+    });
+    return () => watch.disconnect();
+  }, [active, page, phase, owner, recent, session, trusted]);
   useEffect(() => {
     const frame = ref.current;
     const doc = trusted();

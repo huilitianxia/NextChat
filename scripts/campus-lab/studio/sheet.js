@@ -47,6 +47,10 @@ export async function saveTemplate(d, s) {
 }
 export function editGrid(ctx, incoming = null) {
   const { def: d, session: s, modal, close, update, chooseFile, notice } = ctx;
+  // A suspended form still belongs to its original lesson. Avoid letting a
+  // late spreadsheet read redraw a different, newly opened table.
+  let content;
+  const active = () => ctx.current(s) && content?.isConnected && ctx.dialogIs("sheet");
   const originalFields = d.columns(s.p);
   const extras = extraFields(d, s);
   let fields = originalFields,
@@ -389,6 +393,7 @@ export function editGrid(ctx, incoming = null) {
      button("applyData", "用这组数据计算", "primary", "check")
    }</div>`;
     modal("sheet", "换成我的数据", body, "roomy");
+    content = $("dialogScroll");
     $("dialog")
       .querySelectorAll("[data-col]")
       .forEach((el, j) => (el.value = mapping[j]));
@@ -462,6 +467,7 @@ export function editGrid(ctx, incoming = null) {
           if (receipt === bookReceipt && stage === "file") prepare(data);
         }
       } catch (e) {
+        if (!active()) return;
         warning = e.message;
         layout();
       }
@@ -560,7 +566,7 @@ export function editGrid(ctx, incoming = null) {
             try {
               const receipt = ++bookReceipt;
               const next = await loadTable(file);
-              if (receipt !== bookReceipt || stage !== "file" || !ctx.dialogIs("sheet")) return;
+              if (receipt !== bookReceipt || stage !== "file" || !active()) return;
               demo = false;
               wbook = next;
               index = Math.max(
@@ -573,7 +579,7 @@ export function editGrid(ctx, incoming = null) {
               const picked = await wbook[index].rows();
               if (receipt === bookReceipt && stage === "file") prepare(picked);
             } catch (err) {
-              if (ctx.dialogIs("sheet")) {
+              if (active()) {
                 warning = err.message;
                 layout();
               }
@@ -618,12 +624,12 @@ export function editGrid(ctx, incoming = null) {
           notice("已重新计算 " + data.length + " 行数据，可查看图和过程。");
         }
       } catch (e) {
-        message(e.message);
+        if (active()) message(e.message);
       }
     });
   }
   function prepare(data, kind = "original", suppliedHead = null) {
-    if (!ctx.dialogIs("sheet")) return;
+    if (!active()) return;
     need(data.length > 0, "表中没有数据，请换一张工作表。");
     const n = Math.max(...data.map((a) => a.length));
     need(

@@ -116,7 +116,7 @@ module.exports = function offline(site, out, models) {
     assert.equal(sha(buf), sha(fs.readFileSync(path.join(out, name))));
     output.push({ web, name, sha: sha(buf) });
   }
-  assert.equal(files.length, 27);
+  assert.equal(files.length, 28);
   assert.equal(output.length, 9);
   const json = JSON.stringify({ files, output }).replaceAll("<", "\\u003c");
   assert(Buffer.byteLength(json) < 32768, "Check the packing instructions");

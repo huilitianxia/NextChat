@@ -177,6 +177,19 @@ const find = (set, key) => set.find((v) => v.id === key);
   assert(T.eligible("table", "power/scope") && !T.eligible("graph", "power/scope"));
   for (const key of Object.keys(T.majors)) assert(T.eligible("cards", key + "/cards"));
   assert(!T.eligible("table", "__proto__"));
+  const packet = {
+    kind: "cells",
+    page: 42,
+    rows: [
+      ["时间", "浓度"],
+      ["0", "3"],
+    ],
+  };
+  assert(T.safeInput("chem/plot", packet));
+  assert(!T.safeInput("clinic/slide", packet));
+  assert(!T.safeInput("chem/plot", { ...packet, rows: [["one"]] }));
+  assert(!T.safeInput("chem/plot", { ...packet, page: 0 }));
+  assert(!T.safeInput("chem/plot", { ...packet, rows: [["ok", "x".repeat(6001)]] }));
 }
 {
   const raw = [
@@ -398,6 +411,26 @@ assert.equal(T.flow("A".repeat(180), 20).join(""), "A".repeat(180));
   assert.deepEqual(T.repeatHeaders(["编号", "第1次(mg)", "第2次(mg)"], 3), ["编号", "读数 (mg)"]);
   assert.throws(() => T.repeatHeaders(["编号", "第1次(mg)", "第2次(g)"], 3), /不一致/);
   const routes = (list, h) => T.tableIdeas({ list }, [h, [1, 2]]).map((q) => q.id);
+  const match = (h, p) =>
+    T.adviseTable(
+      ["chem", "pharm", "power"].map((id) => ({ id, list: T[id] })),
+      [h, [1, 2]],
+      p,
+    );
+  assert.equal(match(["时间 (h)", "浓度 (mg/L)"]).major, "pharm");
+  assert.equal(match(["时间 (s)", "浓度 (mol/L)"], "pharm").major, "chem");
+  assert.equal(match(["频率 Hz", "gain (dB)"]).special.topic, "power/filter");
+  assert.equal(match(["time_s", "output"]).special.topic, "power/syslab");
+  assert.equal(match(["行", "A", "B", "C", "Y"]).special.topic, "power/trace");
+  assert.equal(match(["绝对蒸气压 (Pa)", "温度 (℃)"], "pharm").major, "chem");
+  assert.equal(match(["时间", "浓度"]).alternatives.length, 2);
+  assert.deepEqual(match([0, 1]).alternatives, []);
+  assert.equal(match(["时间 (min)", "输出 (mV)"]).major, "chem");
+  const series = Array.from({ length: 16 }, (_, i) => [i, Math.sin(i)]);
+  const suggestion = { id: "spectrum", columns: [0, 1] };
+  assert(T.feasibleSignal(suggestion, series));
+  assert(!T.feasibleSignal(suggestion, series.slice(0, 15)));
+  assert(!T.feasibleSignal(suggestion, [...series, [17, 5]]));
   assert.deepEqual(routes(T.pharm, head), ["curve", "release", "plot"]);
   assert.deepEqual(routes(T.chem, head), ["plot"]);
   assert.deepEqual(routes(T.chem, ["温度 (℃)", "表压 (Pa)"]), ["plot"]);

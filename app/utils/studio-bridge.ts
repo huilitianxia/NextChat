@@ -17,6 +17,25 @@ export function modelPriority(major?: Major) {
   }
 }
 
+const shelfTopics = new Set([
+  "study",
+  "model",
+  "power/filter",
+  "power/syslab",
+  "power/logic",
+  "power/trace",
+  "chem/mol",
+  "chem/plot",
+  "pharm/curve",
+  "clinic/slide",
+]);
+
+export function modelTrail(prior: string[], route: string) {
+  return [
+    ...new Set([route, ...prior].filter((key) => shelfTopics.has(key))),
+  ].slice(0, 3);
+}
+
 export const utilityTitles = {
   toolbox: "专业百宝箱",
   citations: "参考文献格式化器",
@@ -52,7 +71,8 @@ export type CampusRequest = {
 };
 export const openRequest = "campus:open-workbench";
 export const draftRequest = "campus:append-draft";
-const topicPattern = /^(?:topics|(?:chem|pharm|clinic|space|power)\/[a-z]+)$/;
+const topicPattern =
+  /^(?:topics|inspect|(?:chem|pharm|clinic|space|power)\/[a-z]+)$/;
 
 export function campusUrl(page: CampusPage) {
   if (page === "models") return "/campus-lab/index.html#models";
@@ -136,7 +156,7 @@ export function useStudioBridge(
 // A file selected on the model shelf can be handed only to a reader for that
 // format. The destination still validates its contents and asks before a swap.
 const materialRoutes: Record<string, readonly string[]> = {
-  study: ["pdf"],
+  study: ["pdf", "pptx"],
   model: ["3dm"],
   "power/filter": ["cir", "ms14", "xlsx", "csv", "tsv", "txt"],
   "power/syslab": ["xlsx", "csv", "tsv", "txt"],
@@ -148,6 +168,7 @@ const materialRoutes: Record<string, readonly string[]> = {
   "pharm/release": ["xlsx", "csv", "tsv", "txt"],
   "clinic/slide": ["pptx", "jpg", "jpeg", "png"],
   topics: ["xlsx"],
+  inspect: ["xlsx", "csv", "tsv", "txt"],
 };
 export function materialTarget(
   route: string,
@@ -161,7 +182,12 @@ export function materialTarget(
     !materialRoutes[route].includes(suffix)
   )
     return;
-  const mb: Record<string, number> = { pdf: 100, "3dm": 48, pptx: 16, vcd: 5 };
+  const mb: Record<string, number> = {
+    pdf: 100,
+    "3dm": 48,
+    pptx: route === "study" ? 100 : 16,
+    vcd: 5,
+  };
   if (
     !Number.isSafeInteger(size) ||
     size <= 0 ||
