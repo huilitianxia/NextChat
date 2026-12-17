@@ -232,8 +232,11 @@ export function lessonCards(job, modal, asCloze = false) {
   const entries = job.book.entries.filter((e) => e.usable).map((e) => ({ ...e, p: { ...e.p } }));
   const available = courseCards(entries),
     total = job.pdf.count;
-  const block = 300,
-    removed = new Set();
+  // Page recall and cloze sometimes produce identical prompts. Keep the two
+  // checklists independent, including when the student changes page ranges.
+  const block = 300;
+  const pageExclusions = new Set(),
+    wordExclusions = new Set();
   const pageFields = `<div class="courseRange">
  <label>起始页<input id="courseFirst" type="number" min="1" max="${total}" value="1" inputmode="numeric"></label>
  <label>结束页<input id="courseLast" type="number" min="1" max="${total}" value="${Math.min(
@@ -333,6 +336,7 @@ export function lessonCards(job, modal, asCloze = false) {
           : "当前范围没有合适的卡片，请换个范围或等课件读完后重新打开。",
       );
     if (selected.length > block) return disable("本组超过 300 张，请缩小页码范围或少选几个词。");
+    const removed = cloze ? wordExclusions : pageExclusions;
     const rows = selected.map((e) => e.row);
     deck.innerHTML = rows
       .map(
