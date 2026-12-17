@@ -56,8 +56,31 @@ function editLabels(ctx) {
   });
 }
 
+// Work in the decimal representation of the imported values until the final
+// difference. Binary subtraction otherwise separates tied gaps like 0.2 - 0.1
+// and 0.4 - 0.3 and makes the exported difference column misleading.
+function coefficient(n) {
+  const [digits, exponent = "0"] = String(n).split("e");
+  const decimal = digits.indexOf(".");
+  return [
+    BigInt(digits.replace(".", "")),
+    Number(exponent) - (decimal < 0 ? 0 : digits.length - decimal - 1),
+  ];
+}
+function difference(a, b) {
+  if (a === b) return 0;
+  if (Number.isSafeInteger(a) && Number.isSafeInteger(b)) return b - a;
+  const [m, p] = coefficient(a),
+    [n, q] = coefficient(b);
+  const base = Math.min(p, q);
+  const delta = n * 10n ** BigInt(q - base) - m * 10n ** BigInt(p - base);
+  return Number(String(delta) + "e" + base);
+}
 export function pairedDelta(rows) {
-  const data = rows.map(([x, a, b]) => [x, a, b, b - a, Math.abs(b - a)]);
+  const data = rows.map(([x, a, b]) => {
+    const change = difference(a, b);
+    return [x, a, b, change, Math.abs(change)];
+  });
   const largest = data.reduce((best, d, i) => (d[4] > data[best][4] ? i : best), 0);
   return { largest, data };
 }

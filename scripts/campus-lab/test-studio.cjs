@@ -451,6 +451,19 @@ assert.equal(T.flow("A".repeat(180), 20).join(""), "A".repeat(180));
     [4, 2, 5],
   ]);
   assert.equal(a.largest, 1);
+  const nearEqual = T.pairedDelta([
+    [0, 0.1, 0.2],
+    [1, 0.3, 0.4],
+    [2, 9.02, 9.12],
+    [3, 1.4e-9, 8e-10],
+    [4, -0.41, -0.42],
+  ]);
+  assert.deepEqual(
+    nearEqual.data.map((r) => r[3]),
+    [0.1, 0.1, 0.1, -6e-10, -0.01],
+  );
+  assert.equal(nearEqual.largest, 0);
+  assert.equal(T.pairedDelta([[0, 0.58, 0.32]]).data[0][3], -0.26);
   assert.deepEqual(a.data[1], [2, 4, 1, -3, 3]);
   assert.deepEqual(
     T.suggestMapping("overlay", ["ID", "A (mg/L)", "时间(h)", "B (μg/mL)"]),
