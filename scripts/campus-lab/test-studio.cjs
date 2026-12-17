@@ -15,6 +15,7 @@ const build = es.buildSync({
       "units",
       "sheet-guess",
       "../study/practice",
+      "../study/cloze",
       "../engine/notes",
       "../engine/practice",
       "deck",
@@ -399,6 +400,48 @@ assert.equal(T.flow("A".repeat(180), 20).join(""), "A".repeat(180));
   assert.deepEqual(routes(T.chem, ["温度 (℃)", "表压 (Pa)"]), ["plot"]);
   assert.deepEqual(routes(T.chem, ["标准浓度", "吸光度"]), ["standard", "plot"]);
   assert.deepEqual(routes(T.power, ["时间 (ms)", "通道 1", "通道 2"]), ["scope"]);
+}
+{
+  const pages = [
+    {
+      usable: true,
+      p: { n: 1, text: "吸声系数\n吸 声 系 数用于描述材料吸收声能的能力。" },
+      title: "吸声系数",
+    },
+    {
+      usable: true,
+      p: {
+        n: 2,
+        text: "吸声系数用于描述材料吸收声能的能力。\n同一空间的混响时间会随材料选择而改变。",
+      },
+    },
+    { usable: true, p: { n: 3, text: "曲线下面积通常用 AUC 表示，需核对横纵坐标。" }, needs: true },
+    { usable: true, p: { n: 4, text: "PERCENT 是一个英文单词，不可随意拆开。" } },
+    { usable: false, p: { n: 5, text: "不可用的课件摘录不会参与出题。" } },
+  ];
+  assert.deepEqual(T.wordHints(pages), ["吸声系数"]);
+  assert.deepEqual(T.keywords("AUC，吸声系数、AUC, 混响时间"), ["AUC", "吸声系数", "混响时间"]);
+  assert.throws(() => T.keywords("A"));
+  const words = ["AUC", "吸声系数", "混响时间", "CENT", "不可用"];
+  const found = T.clozeCards(pages, words);
+  assert.deepEqual(
+    found.data.map((e) => e.n),
+    [1, 2],
+  );
+  assert.equal(found.hidden, 1);
+  assert(found.data[0].row[0].includes("＿＿＿用于") && !found.data[0].row[0].includes("吸声系数"));
+  assert.deepEqual(found.absent, ["AUC", "CENT", "不可用"]);
+  const allowed = T.clozeCards(pages, words, true);
+  assert(allowed.data[2].row[0].includes("待核对"));
+  assert.equal(allowed.data[2].row[2], "未练习");
+  const many = T.clozeCards(
+    Array.from({ length: 500 }, (_, i) => ({
+      usable: true,
+      p: { n: i + 1, text: "课内练习第" + i + "条包含一个不同的词语。" },
+    })),
+    ["不同"],
+  );
+  assert(many.overflow);
 }
 const docs = new Set();
 for (const list of [

@@ -1,3 +1,5 @@
+import { clozeCards, keywords, wordHints } from "./cloze.js";
+import { downloadPocket, makePocket } from "../studio/pocket.js";
 import { protect, plain, quiz } from "../engine/notes.js";
 import { el as $, esc, save } from "../engine/box.js";
 import { imageTasks, majors, eligible, linkAvailable, passToStudio } from "../engine/practice.js";
@@ -224,10 +226,14 @@ export function lessonPicture(job, modal) {
 
 const preference = (j) =>
   /^#(chem|pharm|clinic|power|space)$/.exec(location.hash)?.[1] || (j.isExample ? "space" : "chem");
-export function lessonCards(job, modal) {
-  const available = courseCards(job.book.entries),
+export function lessonCards(job, modal, asCloze = false) {
+  // Freeze only the read pages for this dialog. OCR can still advance in the
+  // background, and a file download should always correspond to the preview.
+  const entries = job.book.entries.filter((e) => e.usable).map((e) => ({ ...e, p: { ...e.p } }));
+  const available = courseCards(entries),
     total = job.pdf.count;
-  const block = 300;
+  const block = 300,
+    removed = new Set();
   const pageFields = `<div class="courseRange">
  <label>起始页<input id="courseFirst" type="number" min="1" max="${total}" value="1" inputmode="numeric"></label>
  <label>结束页<input id="courseLast" type="number" min="1" max="${total}" value="${Math.min(
@@ -238,84 +244,206 @@ export function lessonCards(job, modal) {
   modal(
     "practiceDeck",
     "用课件做复习卡",
-    `<p>按页提取原文，带上页码和自测标记。在工作室里可以翻卡、选答案、只练错题，也能保存 Excel。想带走一组题，点工作室里的「带走或打印」。</p>
- <div class="majorPair"><label>放在哪个专业<select id="cardSubject">${choices(
-   preference(job),
- )}</select></label>
- <label>复习范围<select id="cardSource"><option value="all">有摘录的页</option><option value="focus">已标重点</option><option value="again">还要练的页</option></select></label></div>
- ${pageFields}
- <label class="practiceConsent"><input id="coursePending" type="checkbox">带上待核对页，题目前保留提示</label>
- <div class="notice" id="courseSummary" role="status"></div>
- <details class="coursePeek"><summary>预览问题和参考原文</summary><div id="courseCards"></div></details>
- <p class="fine">仅使用打开面板时已经读到的部分。每组最多 300 张。空白页、没有可用摘录的页会跳过。识别文字请对照原页核实，不要使用含真实病历或个人信息的资料。</p>${destination()}`,
+    `<div class="courseMode" role="group" aria-label="题目怎么出">
+  ${action("byPage", "每页一题") + action("byWord", "关键词填空")}</div>
+  <div id="wordPanel" hidden>
+    <label>想背哪些词？<input type="text" id="blankTerms" placeholder="例如　混响时间、吸声系数" maxlength="540" autocomplete="off"></label>
+    <div class="hintWords" id="hintWords"></div>
+    <p class="fine">用逗号隔开，最多 16 个词。按原文找含这个词的句子，同一页每词最多一题。英文请核对大小写。</p>
+  </div>
+  <p id="perPage">保留课件页码和你的自测标记。展开预览，可以去掉不想练的题。</p>
+  <div class="majorPair"><label>放在哪个专业<select id="cardSubject">${choices(
+    preference(job),
+  )}</select></label>
+   <label>复习范围<select id="cardSource"><option value="all">已读的页</option><option value="focus">已标重点</option><option value="again">还要练的页</option></select></label></div>
+   ${pageFields}
+   <label class="practiceConsent"><input id="coursePending" type="checkbox">带上待核对页，题目前保留提示</label>
+   <div class="notice" id="courseSummary" role="status"></div>
+   <details class="coursePeek"><summary>预览、选题与参考原文</summary>
+   <label class="practiceConsent"><input type="checkbox" id="selectDeck">选择当前筛出的全部题目</label>
+   <div id="courseCards"></div></details>
+   <div class="courseExport">${action("takePocket", "下载离线自测页", "primary")}
+    <p class="fine">一个网页，只含所选题目和参考答案，不含原 PDF 和自评。可翻卡、抽题、打印。若手机预览不能翻卡，请把文件交给专业工作室读取。</p></div>
+   <p class="fine">只使用打开时已读到的内容，每组最多 300 张。请核对扫描页，并避开真实病历、个人信息等不适合放入题卡的内容。</p>${destination()}`,
   );
   const send = dispatch(),
     a = $("courseFirst"),
-    b = $("courseLast");
+    b = $("courseLast"),
+    deck = $("courseCards"),
+    main = $("courseSummary");
+  const markAll = $("selectDeck"),
+    savePage = $("takePocket"),
+    terms = $("blankTerms"),
+    hints = $("hintWords");
+  let cloze = asCloze,
+    timer = 0,
+    allowed = [];
+  const active = () => $("courseCards") === deck;
+  function disable(msg) {
+    allowed = [];
+    deck.replaceChildren();
+    main.textContent = msg;
+    main.classList.add("alert");
+    savePage.disabled = true;
+    markAll.checked = markAll.indeterminate = false;
+    markAll.disabled = true;
+    send(null);
+  }
   function update() {
+    clearTimeout(timer);
+    if (!active()) return;
     const from = Number(a.value),
       to = Number(b.value);
-    const main = $("courseSummary"),
-      deck = $("courseCards");
-    deck.textContent = "";
-    const disabled = (msg) => {
-      main.textContent = msg;
-      main.classList.add("alert");
-      send(null);
-    };
     if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || from > to || to > total)
-      return disabled("请填写 1 至 " + total + " 之间的页码，结束页不能早于起始页。");
-    const mode = $("cardSource").value;
-    const possible = available.filter(
-      (e) =>
-        from <= e.n &&
-        e.n <= to &&
-        (mode === "all" || (mode === "focus" && e.star) || (mode === "again" && e.grade === -1)),
-    );
-    const selected = possible.filter((e) => !e.check || $("coursePending").checked);
-    const excluded = possible.length - selected.length;
+      return disable("请填写 1 至 " + total + " 之间的页码，结束页不能早于起始页。");
+    const mode = $("cardSource").value,
+      any = $("coursePending").checked;
+    const match = (x) =>
+      from <= x.n &&
+      x.n <= to &&
+      (mode === "all" || (mode === "focus" && x.star) || (mode === "again" && x.grade === -1));
+    let selected,
+      excluded,
+      other = "";
+    if (cloze) {
+      try {
+        const which = keywords(terms.value);
+        const got = clozeCards(
+          entries.filter((e) => match(e.p)),
+          which,
+          any,
+        );
+        selected = got.data;
+        excluded = got.hidden;
+        if (got.absent.length) other = " 这些词没有成题　" + got.absent.join("、") + "。";
+      } catch (e) {
+        return disable(e.message);
+      }
+    } else {
+      const possible = available.filter(match);
+      selected = possible.filter((e) => !e.check || any);
+      excluded = possible.length - selected.length;
+    }
     if (!selected.length)
-      return disabled(
+      return disable(
         excluded
           ? "这部分有 " + excluded + " 张需要核对。可先回到原页校订，或勾选「带上待核对页」。"
+          : cloze
+          ? "没找到合适的原句。试试课件中出现过的短词，或换个页码范围。单独的标题不出题。"
           : "当前范围没有合适的卡片，请换个范围或等课件读完后重新打开。",
       );
-    if (selected.length > block)
-      return disabled(
-        "共 " + selected.length + " 张，每次最多带走 " + block + " 张。请缩小页码范围。",
-      );
+    if (selected.length > block) return disable("本组超过 300 张，请缩小页码范围或少选几个词。");
     const rows = selected.map((e) => e.row);
-    main.classList.remove("alert");
-    main.textContent = `第 ${from} 至 ${to} 页，共 ${rows.length} 张卡。${
-      excluded ? "另有 " + excluded + " 张待核对，暂未加入。" : ""
-    }`;
     deck.innerHTML = rows
-      .map(([q, answer]) => `<div><b>${esc(q)}</b><p>${esc(answer)}</p></div>`)
+      .map(
+        ([q, answer], i) =>
+          `<div><label><input type="checkbox" data-deck="${i}" ${
+            removed.has(q) ? "" : "checked"
+          }><span><b>${esc(q)}</b><p>${esc(answer)}</p></span></label></div>`,
+      )
       .join("");
+    const inputs = Array.from(deck.querySelectorAll("input[data-deck]"));
     const subject = $("cardSubject").value;
-    send(
-      {
-        path: subject + "/cards",
-        payload: { kind: "cards", cards: rows },
-        download: () =>
-          save(
-            `第${from}-${to}页-课件自测卡.tsv`,
-            cardFile(rows),
-            "text/tab-separated-values;charset=utf-8",
-          ),
-      },
-      "下载的 TSV 在「我的笔记做卡 → 打开表格、文本或自测页」中选择。",
+    const sync = () => {
+      allowed = rows.filter((row) => !removed.has(row[0]));
+      markAll.disabled = false;
+      markAll.checked = allowed.length === rows.length;
+      markAll.indeterminate = allowed.length > 0 && !markAll.checked;
+      main.classList.toggle("alert", !allowed.length);
+      main.textContent = `第 ${from} 至 ${to} 页，共 ${rows.length} 张卡。${
+        markAll.checked ? "" : "已选 " + allowed.length + " 张。"
+      }${excluded ? "另有 " + excluded + " 张待核对，暂未加入。" : ""}${other}${
+        allowed.length ? "" : "请在预览中勾选题目。"
+      }`;
+      savePage.disabled = !allowed.length;
+      if (!allowed.length) {
+        send(null);
+        return;
+      }
+      const title = "第" + from + "-" + to + "页-" + (cloze ? "关键词填空" : "课件自测卡");
+      const take = allowed;
+      savePage.onclick = () => downloadPocket(makePocket(title, take));
+      send(
+        {
+          path: subject + "/cards",
+          payload: { kind: "cards", cards: take },
+          download: () =>
+            save(title + ".tsv", cardFile(take), "text/tab-separated-values;charset=utf-8"),
+        },
+        "下载的 TSV 在「我的笔记做卡 → 打开表格、文本或自测页」中选择。",
+      );
+    };
+    inputs.forEach(
+      (input, i) =>
+        (input.onchange = () => {
+          if (input.checked) removed.delete(rows[i][0]);
+          else removed.add(rows[i][0]);
+          sync();
+        }),
     );
+    markAll.onchange = () => {
+      inputs.forEach((t, i) => {
+        t.checked = markAll.checked;
+        if (t.checked) removed.delete(rows[i][0]);
+        else removed.add(rows[i][0]);
+      });
+      sync();
+    };
+    sync();
   }
+  $("keepLesson").textContent = "保存为 TSV 表格";
+  const hintTerms = wordHints(entries);
+  hints.innerHTML = hintTerms
+    .map((v, i) => `<button class="minor" type="button" data-word="${i}">${esc(v)}</button>`)
+    .join("");
+  function markWords() {
+    const words = terms.value.split(/[，,、;；\n]/).map((x) => x.trim());
+    hints
+      .querySelectorAll("button")
+      .forEach((q, i) => q.setAttribute("aria-pressed", String(words.includes(hintTerms[i]))));
+    return words.filter(Boolean);
+  }
+  function mode(use) {
+    cloze = use;
+    $("wordPanel").hidden = !use;
+    $("perPage").hidden = use;
+    $("byPage").setAttribute("aria-pressed", String(!use));
+    $("byWord").setAttribute("aria-pressed", String(use));
+    if (use) markWords();
+    update();
+  }
+  $("byPage").onclick = () => mode(false);
+  $("byWord").onclick = () => mode(true);
+  terms.oninput = () => {
+    markWords();
+    clearTimeout(timer);
+    disable("正在查找原句…");
+    timer = setTimeout(update, 220);
+  };
+  terms.onkeydown = (e) => {
+    if (e.key === "Enter" && !e.isComposing) {
+      e.preventDefault();
+      update();
+    }
+  };
+  hints.onclick = (e) => {
+    const k = e.target.closest("[data-word]");
+    if (!k) return;
+    const word = hintTerms[+k.dataset.word],
+      arr = markWords();
+    terms.value = (arr.includes(word) ? arr.filter((t) => t !== word) : [...arr, word]).join("、");
+    markWords();
+    update();
+  };
   for (const id of ["cardSubject", "cardSource", "courseFirst", "courseLast", "coursePending"])
     $(id).oninput = update;
   if ($("courseNext"))
     $("courseNext").onclick = () => {
-      const range = Number(b.value);
-      const first = Number.isSafeInteger(range) && range >= 1 && range < total ? range + 1 : 1;
+      const last = Number(b.value);
+      const first = Number.isSafeInteger(last) && last >= 1 && last < total ? last + 1 : 1;
       a.value = first;
       b.value = Math.min(first + block - 1, total);
       update();
     };
-  update();
+  mode(asCloze);
 }

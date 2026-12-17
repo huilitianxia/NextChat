@@ -273,3 +273,22 @@ dialog.revision{width:min(770px,95vw)}
 .fromBook{display:block;text-align:left;font-size:13px;color:#83512e;padding:10px 13px;background:#fbf4ec;border-radius:7px;width:100%;line-height:1.68;margin-top:5px}
 .readingIndex{border-bottom:1px solid var(--line)}.readingIndex summary{cursor:pointer;color:#146655;padding:10px 2px;font-weight:600}.readingIndex summary:hover{background:#f6f9f5}
 @media(max-width:600px){.quickIntro{flex-direction:column;align-items:stretch;gap:11px}.goPage{padding-inline:2px}.goPage>span{min-width:33px}.goPage .ic{display:none}.briefSection{margin-top:17px}.noteTitle{gap:6px}.look{font-size:12.5px;padding:6px 9px}}
+
+.courseMode{display:flex;gap:5px;background:#eef2eb;border-radius:10px;padding:4px;margin-bottom:12px}
+.courseMode button{flex:1;min-width:0;background:none;border:0;border-radius:8px;color:var(--accent);font-weight:600;min-height:41px;font-size:14px}
+.courseMode button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 4px #1038281c;color:#123f38}
+.dialogContent #blankTerms{display:block;width:100%;margin-top:6px;font-size:16px;min-height:42px;min-width:0}
+.hintWords{display:flex;gap:5px;flex-wrap:wrap}
+.hintWords button{margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;min-height:34px;font-size:13px;overflow-wrap:anywhere}
+.hintWords button[aria-pressed=true]{background:var(--accent);color:white}
+#courseCards div label{display:flex;gap:10px;cursor:pointer;margin:2px 0;align-items:flex-start}
+#courseCards label span{min-width:0;overflow-wrap:anywhere}
+#courseCards label input{width:18px;height:18px;margin:3px 0 0;flex:none;padding:0;accent-color:var(--accent)}
+#courseCards label:has(input:not(:checked)) span{opacity:.62}
+#courseCards label p{font-size:13px;line-height:1.6;margin:5px 0 0}
+.courseExport{margin:15px 0 10px;padding:13px 14px;border-radius:11px;border:1px solid #c6ddd4;background:#f2f7f1}
+.courseExport button{width:100%;min-height:44px;justify-content:center}
+.courseExport .fine{margin:7px 0 0}
+.dialogContent .coursePeek[open] {padding-bottom:7px}
+.dialogContent .coursePeek[open] summary{margin-bottom:4px}
+@media(max-width:530px){.courseMode button{padding-inline:7px}.courseExport{padding:10px}}

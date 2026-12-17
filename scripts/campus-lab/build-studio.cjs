@@ -70,15 +70,8 @@ function bundle(file, define = {}) {
     write: false,
   }).outputFiles[0].text;
 }
-const pocketCode = bundle("pocket-app.js")
-  .replace(/<\/script/gi, "<\\/script")
-  .replaceAll("\r\n", "\n");
+const pocket = require("./studio/pocket-build.cjs");
 const paperCss = load("pocket-print.css");
-const pocket = {
-  code: pocketCode,
-  css: es.transformSync(load("pocket.css") + "\n" + paperCss, { loader: "css", minify: true }).code,
-  hash: crypto.createHash("sha256").update(pocketCode).digest("base64"),
-};
 const code = bundle("main.js", {
   __POCKET_ASSETS__: JSON.stringify(pocket),
   __LAB_NOTICES__: JSON.stringify(require("./notices.cjs")("studio")),

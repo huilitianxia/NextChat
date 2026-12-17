@@ -25,6 +25,7 @@ function vendors(name){
 function wrap(name,offline,folder,inputs){
  const src=path.resolve(base,name);
  const js=es.buildSync({absWorkingDir:base,tsconfigRaw:{compilerOptions:{}},entryPoints:[path.join(src,'main.js')],format:'iife',bundle:true,
+    define:name==='study'?{__POCKET_ASSETS__:JSON.stringify(require('./studio/pocket-build.cjs'))}:{},
     target:['chrome101','safari16.4','firefox113'],minify:true,charset:'utf8',legalComments:'inline',write:false}).outputFiles[0].text;
  const html=fs.readFileSync(path.join(src,'index.html'),'utf8');
  const css=fs.readFileSync(path.join(src,'styles.css'),'utf8');

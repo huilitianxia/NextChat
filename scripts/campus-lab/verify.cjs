@@ -55,6 +55,8 @@ for (const route of [
   "pharm/standard",
   "space/board",
   "clinic/slide",
+  "chem/table",
+  "topics",
 ]) {
   assert(home.includes('href="./studio/index.html#' + route + '"'), route);
 }
@@ -72,6 +74,9 @@ assert(
 );
 const guide = asset("guide/index.html").toString();
 assert(home.includes('href="./guide/index.html"'));
+assert(home.includes('href="./study/index.html#cards"'));
+for (const route of ["chem/table", "pharm/table", "power/table", "space/shade", "clinic/partner"])
+  assert(guide.includes('href="../studio/index.html#' + route + '"'), route);
 for (const key of ["chem", "pharm", "power", "space", "clinic"]) {
   assert(guide.includes('<article id="' + key + '"'));
   assert(guide.includes('href="../studio/index.html#' + key + "/"));

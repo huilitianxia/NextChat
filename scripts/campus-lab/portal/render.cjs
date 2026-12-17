@@ -48,7 +48,7 @@ for(const [name,short] of files){
  fs.copyFileSync(src,path.join(site,'examples',short+'.3dm'));
 }
 for(const web of [true,false]){
- const content=portal.replace('@@study',web?'./study/index.html':'./课件研读.html').replace('@@model',web?'./model/index.html':'./犀牛模型台.html')
+ const content=portal.replaceAll('@@study',web?'./study/index.html':'./课件研读.html').replace('@@model',web?'./model/index.html':'./犀牛模型台.html')
   .replace('@@offline',web?'<a class="offline" href="./offline/index.html">电脑离线包 ↓</a>':'')
   .replace('@@guide',web?'./guide/index.html':'./五专业上手卡.html')
   .replaceAll('@@studio',web?'./studio/index.html':'./专业工作室.html')
