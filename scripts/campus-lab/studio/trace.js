@@ -79,6 +79,34 @@ const sampleOpts = [
   ["logic", "三人表决"],
   ["counter", "模 6 计数器"],
 ];
+export async function loadTrace(ctx, f) {
+  const s = ctx.session,
+    csv = /\.csv$/i.test(f.name);
+
+  need(
+    f.size > 0 && f.size <= (csv ? 64000 : 5 * 1024 * 1024),
+    "请选择小于 " + (csv ? "64 KB 的参考表。" : "5 MB 的波形。"),
+  );
+  const raw = await f.text();
+  if (!ctx.current(s)) return;
+  if (csv) {
+    const task = expectedFromTable(raw);
+    s.task = task;
+    s.origin = "imported";
+    s.p.example = "csv";
+    s.p.cursor = 0;
+    s.data = null;
+  } else {
+    const data = vcdText(raw),
+      c = compareVcd(s.task, data);
+    s.data = data;
+    s.p.cursor = Math.max(0, c.first);
+    s.origin = "imported";
+  }
+  ctx.update(true);
+  ctx.focusTo("figure");
+  ctx.notice(csv ? "参考表已载入，现在请打开同一题的波形。" : "已按测试文件的时刻逐项核对。");
+}
 export const trace = {
   id: "trace",
   section: "数电 · Quartus",
@@ -248,31 +276,7 @@ export const trace = {
     const s = ctx.session;
     if (k === "ourCsv" || k === "ourVcd") {
       const csv = k === "ourCsv";
-      return ctx.chooseFile(csv ? ".csv" : ".vcd", async (f) => {
-        need(
-          f.size > 0 && f.size <= (csv ? 64000 : 5 * 1024 * 1024),
-          "请选择小于 " + (csv ? "64 KB 的参考表。" : "5 MB 的波形。"),
-        );
-        const raw = await f.text();
-        if (!ctx.current(s)) return;
-        if (csv) {
-          const task = expectedFromTable(raw);
-          s.task = task;
-          s.origin = "imported";
-          s.p.example = "csv";
-          s.p.cursor = 0;
-          s.data = null;
-        } else {
-          const data = vcdText(raw),
-            c = compareVcd(s.task, data);
-          s.data = data;
-          s.p.cursor = Math.max(0, c.first);
-          s.origin = "imported";
-        }
-        ctx.update(true);
-        ctx.focusTo("figure");
-        ctx.notice(csv ? "参考表已载入，现在请打开同一题的波形。" : "已按测试文件的时刻逐项核对。");
-      });
+      return ctx.chooseFile(csv ? ".csv" : ".vcd", (f) => loadTrace(ctx, f));
     }
     if (!ctx.result) return;
     if (k === "goError") s.p.cursor = Math.max(0, ctx.result.c.first);

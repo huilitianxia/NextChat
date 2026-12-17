@@ -23,6 +23,7 @@ const notices=name=>{
    const a=mod('isarray/README.md'),i=a.search(/## License|^License$/im);if(i>=0)add('isarray',a.slice(i));
  }else{
    if(name==='studio'){
+     add('PptxGenJS '+version('pptxgenjs'),mod('pptxgenjs/LICENSE'));
      add('Tesseract.js '+version('tesseract.js')+' · Tesseract Core '+version('tesseract.js-core')+' · eng tessdata','Apache-2.0\nhttps://github.com/naptha/tesseract.js\nhttps://github.com/tesseract-ocr/tessdata_fast\nThe English data is loaded from bundled bytes.\n'+mod('tesseract.js/LICENSE.md'));
      add('Tesseract.js bundles',mod('tesseract.js/dist/tesseract.min.js.LICENSE.txt')+'\n'+mod('tesseract.js/dist/worker.min.js.LICENSE.txt'));
      add('Leptonica',lic('lept'));

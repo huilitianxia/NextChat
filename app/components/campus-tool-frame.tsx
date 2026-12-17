@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useChatStore } from "../store";
+import { useAccessStore, useChatStore } from "../store";
 import {
   campusLink,
   campusTitles,
   campusUrl,
   draftRequest,
   parseStudioDraft,
+  materialTarget,
+  modelPriority,
   type CampusPage,
   type CampusRequest,
 } from "../utils/studio-bridge";
@@ -61,6 +63,9 @@ export function ToolFrame({
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, retry] = useState(0);
   const { page, session, initialTopic } = slot;
+  const priority = useAccessStore((s) =>
+    page === "home" ? modelPriority(s.friendProfile?.major) : undefined,
+  );
   const path = campusUrl(page);
   const src = path + (initialTopic ? "#" + initialTopic : "");
   const delivered = useRef(new WeakSet<Intent>());
@@ -166,6 +171,24 @@ export function ToolFrame({
         dispatch({ ...next, practice: input.payload, finish: input.finish });
         return;
       }
+      if (
+        page === "home" &&
+        input?.type === "material" &&
+        typeof input.route === "string"
+      ) {
+        let file: unknown;
+        try {
+          file = structuredClone(input.file);
+        } catch {
+          return;
+        }
+        if (!(file instanceof File)) return;
+        const target = materialTarget(input.route, file.name, file.size);
+        if (!target) return;
+        e.preventDefault();
+        dispatch({ ...target, file });
+        return;
+      }
       const text = parseStudioDraft(input);
       if (!text || !citeLabel[page]) return;
       const append = new CustomEvent(draftRequest, {
@@ -214,6 +237,7 @@ export function ToolFrame({
         ref={ref}
         title={campusTitles[page]}
         data-campus-tool={page}
+        data-model-priority={priority}
         data-partition={owner}
         src={src}
         onLoad={loaded}

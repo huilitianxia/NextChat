@@ -4422,3 +4422,9 @@ dialog.boardModal {
     min-height: 43px;
   }
 }
+
+.angleEditor #angleDrawing{margin:0 auto;max-width:377px}
+.angleEditor .angleRow{display:flex;align-items:center;gap:10px}
+.angleEditor #angleValue{width:96px;flex:none;text-align:center}
+.angleEditor #angleSlider{min-width:0;flex:1;accent-color:var(--accent)}
+@media(max-height:650px){.angleEditor #angleDrawing{max-width:262px}}

@@ -1,6 +1,7 @@
 import { esc, fmt, button, save, span, checkRows, slider, field, choose, avg } from "./base.js";
 import { chart, svg, rect, line, txt, dot, pathLine, blue, clay, tint } from "./charts.js";
 import { csv } from "./office.js";
+import { previewCircuit } from "./netlist.js";
 import { benchGuide, compareSweep, saveCircuit, sweepDiff } from "./bench.js";
 const tau = 2 * Math.PI;
 const circuits = {
@@ -26,7 +27,7 @@ export function corner(p) {
     l = p.l * 1e-3;
   return p.kind === "band" ? 1 / (tau * Math.sqrt(l * c)) : 1 / (tau * p.r * c);
 }
-function netlist(p, f0) {
+export function netlist(p, f0) {
   const c = p.c * 1e-9,
     l = p.l * 1e-3,
     r = p.r,
@@ -264,6 +265,7 @@ export const analog = {
       wave: rows,
       actions:
         button("corner", "跳到关键频率", "outline", "swap") +
+        button("readNetwork", "读回 .cir / 初始工程", "outline", "up") +
         button("circuit", "工程与接线", "quiet", "book") +
         button("sweepCompare", validation ? "更新扫频对照" : "对照扫频", "outline", "chart") +
         button("artifact", "下载 .cir 网表", "primary", "down", 'data-i="0"'),
@@ -338,6 +340,7 @@ export const analog = {
     ],
   ],
   action(k, el, ctx) {
+    if (k === "readNetwork") return ctx.chooseFile(".cir,.ms14", (file) => previewCircuit(ctx, file));
     if (k === "sweepCompare") return compareSweep(ctx);
     if (k === "corner") {
       ctx.session.p.f = +corner(ctx.session.p).toPrecision(12);

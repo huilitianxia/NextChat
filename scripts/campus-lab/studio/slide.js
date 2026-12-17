@@ -1,5 +1,6 @@
 import { $, button, esc, need, neat, slider, save } from "./base.js";
 import { svg, rect, polygon, txt, pathLine, clay, blue } from "./charts.js";
+import { atlasSlides, restoreAtlas } from "./atlas-ppt.js";
 const demo = () => [
   { x: 0.178, y: 0.49, title: "右心房", tip: "接收从全身返回的血液。" },
   { x: 0.4, y: 0.74, title: "右心室", tip: "把血液送往肺。" },
@@ -96,7 +97,7 @@ function checkCard(s, i) {
   s.shown = false;
   s.mode = "quiz";
 }
-export async function openAtlasFile(ctx, file, fromCourse) {
+export async function openAtlasFile(ctx, file, fromCourse, marks = null) {
   const s = ctx.session;
   need(
     file.size > 0 && file.size < 8388609 && ["image/png", "image/jpeg"].includes(file.type),
@@ -119,6 +120,10 @@ export async function openAtlasFile(ctx, file, fromCourse) {
     if (s.pic) URL.revokeObjectURL(s.pic.url);
     clear(s);
     s.pic = { url, w: img.naturalWidth, h: img.naturalHeight };
+    if (marks) {
+      s.marks = marks;
+      s.mode = "quiz";
+    }
     s.scroll = [0, 0];
     s.origin = "imported";
     ctx.close();
@@ -232,15 +237,18 @@ export const atlas = {
       title: s.pic ? "我的教学图" : "心脏血流示意",
       hint: quiz ? "自测模式" : "标注模式",
       viz: body,
-      actions,
+      actions:
+        actions +
+        (m.length ? button("artifact", "导出识图 PPTX", "outline", "down", 'data-i="1"') : "") +
+        button("restoreAtlas", "读回识图 PPTX", "quiet", "up"),
       metrics: [
         ["标记", m.length, "处"],
         ["已记住", ok, "处"],
         ["还要练", m.filter((_, i) => s.grades[i] === -1).length, "处"],
       ],
-      tail: `<p class="hint">本页只记住这次打开的图片。保存带编号图后再换文件。图上的原有文字不会被消除。</p>`,
+      tail: `<p class="hint">在 PowerPoint 的答案页移动编号、修改名称或提示，再读回本页。请保留底图和形状名称。底图原有文字仍可见。</p>`,
       insight:
-        "把一张没有标注的切片截图变成自己的练习卡。导出图片时会保留图上内容和数字，答案另存为表格。",
+        "把一张没有标注的切片截图变成自己的练习卡。导出图片时会保留图上内容和数字，导出识图 PPTX 可得到题目页与答案页。",
       tables: [
         {
           name: "标记答案",
@@ -360,10 +368,26 @@ export const atlas = {
           }
         },
       ],
+      ...(s.marks.length
+        ? [
+            [
+              "识图自测 · PowerPoint",
+              "题目和答案分开。可在答案页改名称、提示、编号位置，再读回。底图会一起保存，请先去掉个人信息。",
+              async () =>
+                save(
+                  "识图自测-课堂练习.pptx",
+                  await atlasSlides(s, graphic(s)),
+                  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                ),
+            ],
+          ]
+        : []),
     ];
   },
   action(k, b, ctx) {
     const s = ctx.session;
+    if (k === "restoreAtlas")
+      return ctx.chooseFile(".pptx", (file) => restoreAtlas(ctx, file, openAtlasFile));
     if (k === "picture") {
       ctx.modal(
         "pickPic",

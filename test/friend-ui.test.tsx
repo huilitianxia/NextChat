@@ -207,6 +207,7 @@ test("architecture card locks its specialist before opening the picker; selectin
 
 test.each([
   ["vault", "/chat?tool=vault"],
+  ["models", "/chat?tool=models"],
   ["toolbox", "/chat?tool=toolbox"],
   ["viewer&submit=test", "/chat"],
   ["https://other.example", "/chat"],

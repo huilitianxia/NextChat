@@ -5,9 +5,20 @@ import {
   isUtility,
   utilityFromSearch,
   parseStudioDraft,
+  materialTarget,
+  modelPriority,
   type CampusPage,
 } from "../app/utils/studio-bridge";
 import { describe, test, expect } from "@jest/globals";
+
+test("按专业将适用的类别前置，未知或通用身份按默认顺序浏览", () => {
+  expect(modelPriority("ee")).toBe("power");
+  expect(modelPriority("chemistry")).toBe("chem");
+  expect(modelPriority("medicine")).toBe("clinic pharm");
+  expect(modelPriority("architecture")).toBe("space");
+  for (const key of ["research", "cs", "security", undefined] as const)
+    expect(modelPriority(key)).toBeUndefined();
+});
 
 describe("专业工作室交回的提问", () => {
   test("只提取用户确认的草稿文字", () => {
@@ -44,6 +55,7 @@ describe("校园工作台导航", () => {
     "studio",
     "study",
     "model",
+    "models",
     "guide",
     "offline",
     "encoder",
@@ -93,5 +105,48 @@ describe("校园工作台导航", () => {
     expect(utilityFromSearch("?tool=https://other.example")).toBeUndefined();
     expect(isUtility("__proto__")).toBe(false);
     expect(isUtility("constructor")).toBe(false);
+  });
+});
+
+describe("课件与模型的本机文件交接", () => {
+  test.each([
+    ["chem/mol", "mol"],
+    ["chem/mol", "SDF"],
+    ["chem/mol", "xyz"],
+    ["clinic/slide", "jpg"],
+    ["clinic/slide", "pptx"],
+    ["pharm/curve", "xlsx"],
+    ["power/trace", "vcd"],
+    ["power/trace", "csv"],
+    ["power/filter", "cir"],
+    ["power/filter", "ms14"],
+    ["power/syslab", "csv"],
+    ["topics", "xlsx"],
+    ["chem/plot", "tsv"],
+  ])("交给 %s 读取 %s", (route, ext) => {
+    expect(materialTarget(route, "课堂练习." + ext, 42)).toEqual({
+      page: "studio",
+      topic: route,
+    });
+  });
+  test("内建研读和模型台仍然可以直接接文件", () => {
+    expect(materialTarget("study", "课件.pdf", 100)).toEqual({ page: "study" });
+    expect(materialTarget("model", "样例.3DM", 150)).toEqual({ page: "model" });
+    expect(utilityFromSearch("?tool=models")).toBe("models");
+  });
+  test.each<[string, string, number]>([
+    ["study", "bad.pdf.exe", 4],
+    ["study", "large.pdf", 101 * 1024 * 1024],
+    ["model", "sheet.csv", 8],
+    ["topics", "a.xlsm", 5],
+    ["power/filter", "bad.cir", 0],
+    ["power/trace", "big.vcd", 7 * 1024 * 1024],
+    ["clinic/slide", "patient.dcm", 123],
+    ["__proto__", "h.xlsx", 123],
+    ["power/syslab", "a.jl", 20],
+    ["clinic/slide", "file.pptm", 90],
+    ["chem/mol", "a.mol", -1],
+  ])("拒绝 %s 对应的 %s", (route, name, size) => {
+    expect(materialTarget(route, name, size)).toBeUndefined();
   });
 });

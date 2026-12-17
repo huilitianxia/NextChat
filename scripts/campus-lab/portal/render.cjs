@@ -35,7 +35,12 @@ function course(){
  <text x="286" y="142" fill="#78442e" font-size="17" font-style="italic" font-family="Georgia,serif">A = S × α</text></g></svg>`;
 }
 const arrow='<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const portal=fs.readFileSync(path.join(base,'portal','index.html'),'utf8').replace('@@course-art',course).replace('@@model-art',model).replace('@@subjects',require('./subjects.cjs')).replaceAll('@@arrow',arrow);
+const galleryJS=fs.readFileSync(path.join(__dirname,'models.js'),'utf8').replace(/\r\n?/g,'\n');
+const galleryCSS=fs.readFileSync(path.join(__dirname,'models.css'),'utf8');
+const digest=require('node:crypto').createHash('sha256').update(galleryJS).digest('base64');
+const portal=fs.readFileSync(path.join(base,'portal','index.html'),'utf8')
+ .replace('@@catalogScript',()=>galleryJS).replace('@@scriptHash',()=>digest)
+ .replace('@@catalogStyle',()=>galleryCSS).replace('@@catalog',()=>require('./catalog.cjs')).replace('@@course-art',course).replace('@@model-art',model).replace('@@subjects',require('./subjects.cjs')).replaceAll('@@arrow',arrow);
 fs.mkdirSync(path.join(site,'examples'),{recursive:true});
 for(const [name,short] of files){
  const existing=path.join(out,'模型样例',name+'.3dm'),src=path.join(base,'samples',name+'.3dm');
@@ -48,8 +53,10 @@ for(const [name,short] of files){
  fs.copyFileSync(src,path.join(site,'examples',short+'.3dm'));
 }
 for(const web of [true,false]){
- const content=portal.replace('@@utilities',web?require('./tools.cjs'):'').replaceAll('@@study',web?'./study/index.html':'./课件研读.html').replace('@@model',web?'./model/index.html':'./犀牛模型台.html')
+ const content=portal.replace('@@utilities',web?require('./tools.cjs'):'').replaceAll('@@study',web?'./study/index.html':'./课件研读.html').replace(/@@model(?![a-z-])/g,web?'./model/index.html':'./犀牛模型台.html')
   .replace('@@offline',web?'<a class="offline" href="./offline/index.html">电脑离线包 ↓</a>':'')
+  .replace('@@lessonPack', web ? '<a class="lessonPack" href="./examples/lesson-pack.zip" download="课堂样例包.zip" aria-label="下载五专业课堂样例包，含 52 页 PDF、工程、表格和识图 PPTX" title="下载五专业课堂样例包，解压后先看使用说明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>样例包</span></a>' : '')
+  .replace('@@chatModels',web?'<a class="openInChat" href="/#/chat?tool=models">在问答中打开 ↗</a>':'')
   .replace('@@guide',web?'./guide/index.html':'./五专业上手卡.html')
   .replaceAll('@@studio',web?'./studio/index.html':'./专业工作室.html')
   .replace('@@edition',web?'网页版':'离线版 · 请保持文件夹完整')
@@ -60,3 +67,4 @@ for(const web of [true,false]){
 console.log('Portals built with 4 sample files.');
 require('./guide.cjs');
 require('./offline.cjs')(site,out,files);
+require('./lesson-pack.cjs')(site,files).catch(error=>{console.error(error);process.exitCode=1;});

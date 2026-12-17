@@ -63,7 +63,7 @@ println("Sample peak = ", maximum(y))
 # println("CSV: ", path)
 `;
 }
-async function loadCompare(f, ctx) {
+export async function loadCompare(f, ctx) {
   const s = ctx.session;
   const table = await loadTable(f);
   const rows = await table[0].rows();

@@ -44,7 +44,7 @@ const tabs = [
   ["home", "总览", "tools"],
   ["studio", "专业练习", "notebook"],
   ["study", "课件研读", "library"],
-  ["model", "犀牛模型", "box"],
+  ["models", "课件与模型", "box"],
   ["toolbox", "常用工具", "combine"],
 ] as const;
 const Bench = createContext<{
@@ -171,9 +171,17 @@ export function CampusWorkspace({
         showToast("已加入当前草稿，确认后再发送。");
         return;
       }
-      const page = request.page || selected || "home";
-      if (!Object.hasOwn(campusTitles, page)) return;
-      const next = { ...request, page };
+      const target = request.page || selected || "home";
+      if (!Object.hasOwn(campusTitles, target)) return;
+      // Both views share the portal. Filtering and scrolling survive a trip to chat.
+      const page = target === "models" ? "home" : target;
+      const topic =
+        request.page === "models"
+          ? "models"
+          : request.page === "home"
+          ? "start"
+          : request.topic;
+      const next = { ...request, page, topic };
       if (
         request.topic &&
         !campusLink(
@@ -209,14 +217,11 @@ export function CampusWorkspace({
         setSlots((list) =>
           list.some(matches)
             ? list
-            : [...list, { page, session, initialTopic: request.topic }],
+            : [...list, { page, session, initialTopic: topic }],
         );
-      setLast((map) => new Map(map).set(session, page));
+      setLast((map) => new Map(map).set(session, target));
       const needsCommand =
-        request.file ||
-        request.practice ||
-        request.ask ||
-        (exists && request.topic);
+        request.file || request.practice || request.ask || (exists && topic);
       replaceIntent(needsCommand ? next : undefined);
     },
     [
@@ -254,7 +259,7 @@ export function CampusWorkspace({
     if (accepted) request.onTransfer?.();
     request.finish?.(accepted);
     if (!accepted && request.file)
-      showToast("课件没有替换，请先在研读里结束上一份课件。");
+      showToast("文件还没载入。请先完成当前编辑，再回「课件与模型」打开。");
     else if (!accepted && request.practice)
       showToast("请先完成工作室里的编辑，再回课件重试。");
     else if (!accepted && request.ask)
@@ -334,6 +339,7 @@ export function CampusWorkspace({
                     type="button"
                     aria-current={
                       selected === key ||
+                      (key === "models" && selected === "model") ||
                       (key === "toolbox" && isUtility(selected))
                         ? "page"
                         : undefined
@@ -355,7 +361,11 @@ export function CampusWorkspace({
                   >
                     <StudyIcon name={icon} />
                     <span>
-                      {key === "toolbox" ? (
+                      {key === "models" ? (
+                        <>
+                          <span className={styles.suffix}>课件与</span>模型
+                        </>
+                      ) : key === "toolbox" ? (
                         <>
                           <span className={styles.suffix}>常用</span>工具
                         </>
@@ -393,7 +403,9 @@ export function CampusWorkspace({
             <div className={styles.stack}>
               {slots.map((slot) => {
                 const visible =
-                  active && slot.session === session && slot.page === selected;
+                  active &&
+                  slot.session === session &&
+                  slot.page === (selected === "models" ? "home" : selected);
                 if (isUtility(slot.page))
                   return (
                     <CampusUtility

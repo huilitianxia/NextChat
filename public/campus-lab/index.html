@@ -1,39 +1,31 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-uTPjsHuZaxL2FzhN5NPUBPBJd9SHViVYIydtulQNBUk=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
 <title>校园工作台 · 专业练习、课件与模型</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183c36;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--line:#d6ded5;--main:#126356;--dark:#173a35;min-height:100vh}
-h1,h2,p{margin:0}header,footer,.name,.tag,.feature,.open,.picks,.list{display:flex;align-items:center}
+h1,h2,p{margin:0}header,footer,.name,.tag,.list{display:flex;align-items:center}
 header,footer{gap:16px;justify-content:space-between;padding:16px clamp(18px,5vw,100px);color:#57706a}header{border-bottom:1px solid var(--line);font-size:13px}.name{gap:10px;font-size:19px;font-weight:740;color:#183e38;letter-spacing:.04em}.name svg{width:34px}.tag{gap:6px}.tag svg{width:17px;height:17px}
 main{width:min(1060px,91%);margin:0 auto;padding:clamp(30px,5vh,72px) 0 38px}.top{margin-bottom:24px}.top>p{font-size:14px;color:#60766e}
 h1{font-family:STSong,"Songti SC","SimSun",serif;font-size:clamp(34px,3.7vw,52px);font-weight:650;letter-spacing:.04em;line-height:1.3;margin-bottom:8px}
-.picks{gap:22px;align-items:stretch}.item{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;border-radius:19px;background:#fff;border:1px solid var(--line);overflow:hidden;text-decoration:none;color:inherit;transition:transform .22s,box-shadow .22s}
 a:focus-visible,summary:focus-visible{outline:3px solid #d19858;outline-offset:4px}
-@media(hover:hover){.item:hover{transform:translateY(-4px);box-shadow:0 13px 30px #26433615}.item:hover .arrow{transform:translateX(3px)}}
-.art{height:clamp(155px,24vh,246px);display:flex;justify-content:center;overflow:hidden;position:relative;background-color:#e1eee4;background-image:linear-gradient(#73948615 1px,transparent 1px),linear-gradient(90deg,#73948615 1px,transparent 1px);background-size:24px 24px;border-bottom:1px solid #d7e4db}
-.art svg{height:100%;width:100%;max-width:480px}
-.item:last-child .art{background-color:#f4eadd;background-image:radial-gradient(#9e7c5436 .75px,transparent 1px);background-size:12px 12px;border-color:#e9decb}
-.num{position:absolute;left:17px;top:11px;font:12px/1.4 Consolas,monospace;letter-spacing:.12em;color:#446f61}.item:last-child .num{color:#91552e}
-.feature{padding:21px 26px 25px;align-items:flex-start;flex-direction:column;flex:1}
-h2{font-size:23px;letter-spacing:.04em;line-height:1.5;font-weight:720}.feature p{line-height:1.75;margin:6px 0 15px;color:#49625d;font-size:14.5px}.open{margin-top:auto;font-size:15px;font-weight:680;gap:11px;color:var(--main)}.arrow{width:19px;transition:transform .25s}.item:last-child .open{color:#9f4f26}
+h2{font-size:23px;letter-spacing:.04em;line-height:1.5;font-weight:720}.arrow{width:19px;transition:transform .25s}
 details{margin:20px 0 0;padding:0 4px;border-block:1px solid var(--line);font-size:14px}summary{cursor:pointer;list-style:none;padding:13px 0;font-weight:620;display:flex;gap:10px;align-items:center}summary::-webkit-details-marker{display:none}summary:after{content:"+";font-size:21px;margin-left:auto;line-height:1;font-weight:420}details[open] summary:after{content:"−"}summary small{color:#71817b;font-size:12px;font-weight:400}
 .list{margin:2px 0 12px;gap:7px 20px;flex-wrap:wrap}.list a{color:#146759;text-decoration-color:#9eb9ad;text-underline-offset:4px;font-weight:560}details p{font-size:13px;color:#60746b;line-height:1.7;padding-bottom:15px}
 footer{font-size:12.5px;line-height:1.7;padding:0 0 25px;width:min(1060px,91%);margin:auto}.status{flex-shrink:0;letter-spacing:.04em}
-@media(max-width:720px){header{padding:13px 5%;font-size:12px;gap:6px}.name{font-size:17px;gap:7px}.name svg{width:29px}.top{margin-bottom:18px}main{padding-top:24px;padding-bottom:22px}.picks{flex-direction:column;gap:14px}.art{height:149px}.feature{padding:17px 20px 18px}.feature p{margin-bottom:10px;font-size:14px}h2{font-size:21px}.top>p{font-size:13.5px}.status,summary small{display:none}details{margin-top:17px}footer{font-size:12px}.list a{display:block;min-width:43%}}
-@media(max-width:370px){.tag svg{display:none}.tag{font-size:11px}.feature{padding-inline:15px}.art{height:126px}.num{font-size:10px;left:11px;top:10px}header{padding-inline:15px}}
+@media(max-width:720px){header{padding:13px 5%;font-size:12px;gap:6px}.name{font-size:17px;gap:7px}.name svg{width:29px}.top{margin-bottom:18px}main{padding-top:24px;padding-bottom:22px}h2{font-size:21px}.top>p{font-size:13.5px}.status,summary small{display:none}details{margin-top:17px}footer{font-size:12px}.list a{display:block;min-width:43%}}
+@media(max-width:370px){.tag svg{display:none}.tag{font-size:11px}header{padding-inline:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .subjects{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
 .subject{display:flex;flex-direction:column;overflow:hidden;min-width:0;background:#fff;border:1px solid var(--line);border-radius:17px;transition:transform .2s,box-shadow .2s}
 .subject a{color:inherit;text-decoration:none}.mainTask{display:flex;flex-direction:column;flex:1}.subjectArt{display:grid;place-items:center;background:var(--wash);color:var(--hue);border-bottom:1px solid #2445320d;background-image:radial-gradient(#2d513723 .65px,transparent .8px);background-size:12px 12px}.subjectArt svg{width:100%;height:clamp(94px,14vh,128px)}
-.subject h2,.sectionTitle,.smallTask{display:flex;align-items:center}.subject h2{font:700 20px/1.45 "Segoe UI","Microsoft YaHei UI",sans-serif;justify-content:space-between;gap:8px;color:var(--hue)}
+.subject h2,.smallTask{display:flex;align-items:center}.subject h2{font:700 20px/1.45 "Segoe UI","Microsoft YaHei UI",sans-serif;justify-content:space-between;gap:8px;color:var(--hue)}
 .subject h2 svg{width:17px;height:17px;flex-shrink:0}.subject a:focus-visible{outline-offset:-3px;border-radius:12px}.desc{padding:15px 16px 13px}.desc p{font-size:13.5px;color:#4d625b;line-height:1.64;margin-top:6px}
 .subject .smallTask{margin:0 16px;padding:11px 0;gap:6px;font-size:13.5px;border-top:1px solid #dfe5db;color:var(--hue);font-weight:620}.smallTask span{font-size:14px}
-.sectionTitle{margin:32px 0 13px;gap:17px;flex-wrap:wrap}.sectionTitle span{font-size:13px;color:#60766e}.sectionTitle h2{font-size:21px}
 @media(hover:hover){.subject:hover{transform:translateY(-3px);box-shadow:0 10px 25px #32533012}.subject:hover .arrow{transform:translateX(2px)}.subject .smallTask:hover{text-decoration:underline;text-underline-offset:4px}}
-@media(min-width:761px) and (max-width:1020px){.subjects{grid-template-columns:repeat(6,minmax(0,1fr))}.subject{grid-column:span 2}.subject:nth-child(n+4){grid-column:span 3}.subject:nth-child(n+4) .mainTask{display:grid;grid-template-columns:38% minmax(0,1fr)}.subject:nth-child(n+4) .subjectArt svg{height:auto}.subject:nth-child(n+4) .desc{padding:13px}.sectionTitle{margin:24px 0 10px}}
-@media(max-width:760px){.subjects{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject:last-child{grid-column:1/-1}.subject:last-child .mainTask{display:grid;grid-template-columns:31% 1fr}.subject:last-child .subjectArt svg{max-width:200px}.subject h2{font-size:17px}.desc p{font-size:13px;line-height:1.52}.subjectArt svg{height:84px}.desc{padding:12px}.subject .smallTask{padding:9px 0;margin:0 12px;font-size:13px}.sectionTitle{align-items:baseline;gap:5px 12px}.sectionTitle span{font-size:12px}}
+@media(min-width:761px) and (max-width:1020px){.subjects{grid-template-columns:repeat(6,minmax(0,1fr))}.subject{grid-column:span 2}.subject:nth-child(n+4){grid-column:span 3}.subject:nth-child(n+4) .mainTask{display:grid;grid-template-columns:38% minmax(0,1fr)}.subject:nth-child(n+4) .subjectArt svg{height:auto}.subject:nth-child(n+4) .desc{padding:13px}}
+@media(max-width:760px){.subjects{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.subject:last-child{grid-column:1/-1}.subject:last-child .mainTask{display:grid;grid-template-columns:31% 1fr}.subject:last-child .subjectArt svg{max-width:200px}.subject h2{font-size:17px}.desc p{font-size:13px;line-height:1.52}.subjectArt svg{height:84px}.desc{padding:12px}.subject .smallTask{padding:9px 0;margin:0 12px;font-size:13px}}
 @media(max-width:370px){.subject h2{font-size:15px;gap:3px}.subject h2 svg{width:14px}.desc{padding:10px}.subject .smallTask{font-size:12px;margin:0 9px}.subjectArt svg{height:70px}.desc p{font-size:12px}}
 .how,.offline{float:right;padding:8px 13px;margin:12px 0 7px 12px;color:var(--main);text-decoration:none;font-size:14px;font-weight:600;border:1px solid #abc2b5;border-radius:10px;background:white}.offline{color:#4e6b62;background:transparent;border-color:transparent}.offline:hover,.how:hover{background:#ecf3ee}.top p{clear:both}@media(max-width:795px){.how,.offline{display:inline-flex;float:none;margin:0 0 10px;padding:4px 8px;font-size:13px}.top p{font-size:13px}}
 .direct{clear:both;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:5px}
@@ -62,6 +54,647 @@ html[data-hosted] main{padding-top:clamp(18px,3.6vh,42px)}
  .utilityList{padding:6px 2px;gap:0;margin-bottom:15px}
  .utilityList a{flex:1;min-width:0;padding:4px 0;gap:3px;flex-direction:column;font-size:clamp(11px,3.2vw,13px)}
 }
+#models {
+  --green: #125f51;
+  margin-top: 40px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 18px;
+}
+html[data-models-only] .top,
+html[data-models-only] .utilityList,
+html[data-models-only] .subjects {
+  display: none;
+}
+html[data-models-only] #models {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+#models [hidden] {
+  display: none !important;
+}
+#models button,
+#models input {
+  font: inherit;
+  min-width: 0;
+}
+#models button,
+#models a {
+  touch-action: manipulation;
+  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
+}
+#models button {
+  background: none;
+  border: 0;
+  color: inherit;
+}
+#models button:focus-visible,
+#models a:focus-visible {
+  outline: 3px solid #b87730;
+  outline-offset: 2px;
+}
+#models a.enterModel:focus-visible {
+  outline-offset: -4px;
+  border-radius: 15px;
+}
+#models svg {
+  flex: none;
+}
+.modelHeading,
+.modelButtons,
+.modelFilter,
+#openMaterial,
+.modelTags,
+.modelOps,
+.modelOps button,
+.modelOps a,
+.modelCard h3,
+.sampleList,
+.alsoTry,
+.alsoTry a,
+.sampleList button,
+.launchModel,
+#fileVeil {
+  display: flex;
+  align-items: center;
+}
+.modelHeading {
+  justify-content: space-between;
+  gap: 15px;
+}
+.modelHeading h2 {
+  font-family: STSong, "Songti SC", SimSun, serif;
+  font-weight: 700;
+  font-size: clamp(26px, 3vw, 36px);
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+}
+.modelHeading p,
+#materialHelp {
+  margin-top: 4px;
+  color: #56736b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+#models a.openInChat {
+  color: var(--green);
+  display: inline-block;
+  text-decoration: underline;
+  text-decoration-color: #a4c5ba;
+  text-underline-offset: 4px;
+}
+.modelButtons {
+  gap: 10px;
+  flex-shrink: 0;
+}
+.modelFilter {
+  border: 1px solid #cbd9ce;
+  background: #fffefa;
+  border-radius: 12px;
+  gap: 8px;
+  padding: 0 12px;
+  color: #567269;
+  height: 44px;
+}
+.modelFilter:focus-within {
+  border-color: #237764;
+  box-shadow: 0 0 0 3px #125f511a;
+}
+#models .modelFilter input {
+  height: 100%;
+  width: clamp(163px, 17vw, 236px);
+  background: none;
+  outline: none;
+  border: none;
+  font-weight: 400;
+  font-size: 14px;
+  padding: 0;
+  color: #173d34;
+  box-shadow: none;
+}
+#models .modelFilter input::placeholder {
+  color: #688079;
+}
+#models #openMaterial,
+.launchModel {
+  color: #fff;
+  background: var(--green);
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  min-height: 44px;
+  border-radius: 12px;
+  padding: 0 16px;
+  gap: 7px;
+  justify-content: center;
+}
+#models #openMaterial:hover,
+.launchModel:hover {
+  background: #074b42;
+}
+#modelSelector {
+  margin: 19px 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 5px 7px;
+  flex-wrap: wrap;
+}
+#models .lessonPack {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 12px;
+  font-size: 13.5px;
+  min-height: 37px;
+  color: var(--green);
+  white-space: nowrap;
+  background: #e6f1e9;
+  border: 1px solid #b5d0c0;
+  border-radius: 30px;
+}
+#models .lessonPack:hover {
+  background: #d8eade;
+  border-color: #97b7a6;
+}
+#models [data-filter] {
+  min-height: 37px;
+  border: 1px solid #d9e2d9;
+  background: #fffefa;
+  border-radius: 50px;
+  padding: 5px 14px;
+  line-height: 1.25;
+  font-size: 13.5px;
+  color: #415e54;
+  white-space: nowrap;
+}
+#models [data-filter]:hover {
+  background: #e6f0e8;
+}
+#models [data-filter][aria-pressed="true"] {
+  background: #1d4f46;
+  color: #fff;
+  border-color: #1d4f46;
+}
+#models [data-filter] span {
+  font-family: system-ui, sans-serif;
+  opacity: 0.74;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 4px;
+}
+.modelGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 17px;
+}
+.modelCard {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: white;
+  border: 1px solid #d4dfd6;
+  border-radius: 18px;
+  box-shadow: 0 2px 5px #364e3705;
+  transition:
+    transform 0.18s,
+    box-shadow 0.18s;
+}
+.enterModel {
+  flex: 1;
+  display: block;
+  min-width: 0;
+  color: inherit;
+}
+.modelArt {
+  display: grid;
+  place-items: center;
+  background: var(--wash);
+  background-image: radial-gradient(#3154492b 0.7px, transparent 0.85px);
+  background-size: 12px 12px;
+  border-bottom: 1px solid #2248380a;
+  color: var(--hue);
+  overflow: hidden;
+}
+.modelArt svg {
+  display: block;
+  width: 100%;
+  height: clamp(112px, 15.2vw, 154px);
+  transition: transform 0.25s ease;
+}
+.modelCard:nth-child(3n + 1) .modelArt,
+.modelCard[data-model="curve"] .modelArt {
+  background-image: linear-gradient(#204e380c 1px, transparent 1px),
+    linear-gradient(90deg, #204e380c 1px, transparent 1px);
+  background-size: 14px 14px;
+}
+.modelCopy {
+  padding: 16px 18px 13px;
+}
+.modelTags {
+  gap: 3px 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: var(--hue);
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+}
+.modelTags small {
+  font:
+    600 11px/1.4 Consolas,
+    monospace;
+  letter-spacing: 0.025em;
+  padding: 3px 6px;
+  background: var(--wash);
+  border-radius: 5px;
+}
+.modelCard h3 {
+  margin: 10px 0 5px;
+  line-height: 1.45;
+  font-size: clamp(18px, 2vw, 22px);
+  justify-content: space-between;
+  gap: 5px;
+  letter-spacing: 0.012em;
+}
+.modelCard h3 svg {
+  color: var(--hue);
+}
+.modelCopy p {
+  color: #506860;
+  line-height: 1.7;
+  font-size: 14px;
+  font-weight: 400;
+}
+.modelOps {
+  margin: 0 17px;
+  gap: 4px 12px;
+  justify-content: space-between;
+  border-top: 1px solid #e1e9e3;
+  flex-wrap: wrap;
+}
+#models .modelOps button,
+#models .modelOps a {
+  font-size: 13.5px;
+  line-height: 1.4;
+  gap: 6px;
+  min-height: 48px;
+  padding-inline: 1px;
+  color: var(--hue);
+}
+#models .modelOps button {
+  font-weight: 500;
+  color: #486459;
+}
+#models .modelOps button:hover,
+#models .modelOps a:hover,
+.alsoTry a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#modelDialog {
+  border: none;
+  width: min(545px, 94vw);
+  max-height: 90dvh;
+  box-sizing: border-box;
+  border-radius: 19px;
+  background: #fffef9;
+  padding: 0;
+  position: fixed;
+  color: inherit;
+  box-shadow: 0 24px 80px #071b1545;
+  overscroll-behavior: contain;
+}
+#modelDialog::backdrop {
+  background: #112e2961;
+  backdrop-filter: blur(4px);
+}
+#models .modelClose {
+  border-radius: 50%;
+  height: 38px;
+  width: 38px;
+  display: grid;
+  place-items: center;
+  background: #f2f4ee;
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  color: #245448;
+}
+#modelBody {
+  padding: 25px;
+  overflow-wrap: anywhere;
+}
+#modelBody h2 {
+  font-size: 24px;
+  line-height: 1.42;
+  margin-bottom: 12px;
+  padding-right: 30px;
+}
+#modelBody ol {
+  list-style: none;
+  counter-reset: line;
+  padding: 0;
+  margin: 15px 0;
+}
+#modelBody li {
+  counter-increment: line;
+  position: relative;
+  padding: 0 0 0 39px;
+  margin: 14px 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: #204638;
+  min-height: 30px;
+}
+#modelBody li::before {
+  content: counter(line);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+  background: #e2efe8;
+  color: #146152;
+  font: 600 14px/1 system-ui;
+}
+.modelStrip {
+  background: var(--wash);
+  color: var(--hue);
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-block;
+  border-radius: 6px;
+  line-height: 1.5;
+  padding: 4px 9px;
+  margin-right: 33px;
+  margin-bottom: 12px;
+}
+#modelBody p,
+#materialNote {
+  line-height: 1.65;
+  font-size: 14px;
+  color: #496458;
+}
+#modelBody p.finePrint {
+  background: #f3f4ec;
+  padding: 12px 14px;
+  border-radius: 10px;
+  color: #536459;
+  margin-bottom: 14px;
+}
+#modelBody h3 {
+  font-size: 14px;
+  margin: 10px 0 8px;
+}
+#modelBody .launchModel {
+  margin-top: 16px;
+}
+.sampleList,
+.alsoTry {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.alsoTry {
+  margin: 12px 0;
+  font-size: 13px;
+  gap: 15px;
+  justify-content: flex-start;
+}
+.alsoTry a,
+#models .sampleList button {
+  gap: 5px;
+  color: var(--green);
+}
+#models .sampleList button,
+#models #resetFinder {
+  border: 1px solid #c7dacf;
+  border-radius: 9px;
+  min-height: 39px;
+  padding: 5px 10px;
+  background: #f3f8f4;
+  font-size: 13px;
+}
+#materialNote {
+  margin: 0 0 12px;
+  font-weight: 500;
+}
+#modelEmpty {
+  padding: 28px 18px;
+  border: 1px dashed #b8cbc0;
+  border-radius: 16px;
+  text-align: center;
+}
+#modelEmpty button {
+  margin-top: 9px;
+}
+#models .fileOptions {
+  display: grid;
+  gap: 8px;
+  margin-top: 15px;
+}
+#models .fileOptions button {
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  font-size: 15px;
+  padding: 12px 14px;
+  align-items: center;
+  gap: 12px;
+  background: #eaf2ec;
+  border-radius: 12px;
+  color: #105a4d;
+}
+#models .fileOptions small {
+  font-size: 12.5px;
+  color: #4a655e;
+  font-weight: 400;
+  display: block;
+}
+#models .fileOptions button:hover,
+#models .sampleList button:hover {
+  background: #dcece4;
+}
+#materialHelp {
+  font-size: 13px;
+  margin-top: 16px;
+}
+#fileVeil {
+  position: fixed;
+  inset: 10px;
+  z-index: 10;
+  pointer-events: none;
+  justify-content: center;
+  gap: 8px;
+  background: #f0f8f3f2;
+  border: 2px dashed #538c7b;
+  font-size: 18px;
+  border-radius: 20px;
+}
+@media (hover: hover) {
+  .modelCard:hover {
+    box-shadow: 0 10px 25px #1a3c2f13;
+    transform: translateY(-2px);
+  }
+  .enterModel:hover .modelArt svg {
+    transform: scale(1.045);
+  }
+  .enterModel:hover h3 {
+    color: var(--hue);
+  }
+}
+@media (max-width: 980px) {
+  .modelGrid {
+    gap: 12px;
+  }
+  .modelArt svg {
+    height: 14.1vw;
+  }
+  .modelCopy {
+    padding: 13px 14px 12px;
+  }
+  .modelOps {
+    margin-inline: 14px;
+  }
+  .modelTags {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .modelTags small {
+    font-size: 10.5px;
+    padding: 2px 4px;
+  }
+  .modelCopy p {
+    font-size: 13.5px;
+  }
+}
+@media (max-width: 814px) {
+  .modelGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .modelArt svg {
+    height: 18.9vw;
+  }
+  #models {
+    margin-top: 26px;
+    padding-top: 20px;
+  }
+  .modelHeading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modelHeading p {
+    font-size: 13px;
+  }
+  .modelButtons {
+    width: 100%;
+  }
+  .modelFilter,
+  .modelFilter input {
+    min-width: 0;
+    flex: 1;
+  }
+  #models .modelFilter input {
+    font-size: 16px;
+  }
+  #models .modelFilter input::placeholder {
+    font-size: 14px;
+  }
+  #modelSelector {
+    margin: 14px 0;
+    gap: 6px;
+  }
+  #models [data-filter] {
+    font-size: 13px;
+    padding-inline: 12px;
+    min-height: 36px;
+  }
+  #models [data-filter] span {
+    display: none;
+  }
+}
+@media (max-width: 570px) {
+  .modelGrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+  .modelArt svg {
+    height: clamp(124px, 37vw, 165px);
+  }
+  .modelCopy {
+    padding: 13px 16px;
+  }
+  .modelCopy h3 {
+    font-size: 20px;
+    margin: 7px 0 6px;
+  }
+  .modelTags {
+    font-size: 13px;
+  }
+  .modelCopy p {
+    font-size: 14px;
+  }
+  .modelOps {
+    margin-inline: 16px;
+  }
+  #models .modelOps a,
+  #models .modelOps button {
+    font-size: 14px;
+    min-height: 46px;
+  }
+  #models .modelFilter {
+    padding-inline: 9px;
+    gap: 5px;
+  }
+  #models #openMaterial {
+    padding-inline: 12px;
+  }
+  #modelSelector {
+    margin: 12px 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #models .lessonPack {
+    margin: 0;
+    gap: 3px;
+    padding: 4px 2px;
+    font-size: 13px;
+    border-radius: 11px;
+  }
+  #models [data-filter] {
+    padding: 6px 4px;
+    border-radius: 11px;
+  }
+  #modelBody {
+    padding: 20px 16px;
+  }
+}
+@media (max-width: 364px) {
+  #models .lessonPack svg {
+    width: 13px;
+  }
+  #models #openMaterial svg {
+    display: none;
+  }
+  #models [data-filter] {
+    font-size: 12.5px;
+  }
+  #models .modelFilter input::placeholder {
+    font-size: 12px;
+  }
+  .modelHeading p {
+    font-size: 12.5px;
+  }
+}
+
 
     [data-campus-nav]{display:inline-flex;flex:none;gap:4px;align-items:center;white-space:nowrap;line-height:1.3}
     header [data-campus-nav] a{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;border-radius:9px;padding:0 10px;background:#e5f1ea;color:#155d50;letter-spacing:0;font:600 13px/1.3 system-ui,sans-serif;text-decoration:none;margin:0}
@@ -131,10 +764,25 @@ html[data-hosted] main{padding-top:clamp(18px,3.6vh,42px)}
  <a class="mainTask" href="./studio/index.html#clinic/consult"><div class="subjectArt"><svg aria-hidden="true" viewBox="0 0 200 115"><path d="M50 16h76q9 0 9 9v32q0 9-9 9h-27L79 81l1-15H50q-9 0-9-9V25q0-9 9-9Z" stroke="currentColor" stroke-width="1.9" fill="#fffefa" stroke-linecap="round" stroke-linejoin="round" /><path d="M57 43h16l7-14 10 26 8-12h19" stroke="#be6735" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round" /><path d="M83 84h29l16 13V84h22q9 0 9-9V49q0-9-9-9h-7" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" /><circle cx="29" cy="91" r="2.3" fill="currentColor"/><circle cx="38" cy="91" r="2.3" fill="#be6735"/><circle cx="47" cy="91" r="2.3" fill="#be6735"/></svg></div>
  <div class="desc"><h2>临床医学 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></h2><p>模拟问诊，和同学对练，再做口头汇报。</p></div></a>
  <a class="smallTask" href="./studio/index.html#clinic/slide">标注与识图 <span>↗</span></a></article></section>
-<div class="sectionTitle"><h2>课件与模型</h2><span>内置样例，也可以打开自己的文件</span></div>
-<div class="picks">
-<a class="item" id="study" href="./study/index.html">
- <div class="art"><span class="num">01 / PDF</span><svg viewBox="0 0 460 200" aria-hidden="true"><g transform="rotate(6 240 100)"><rect x="121" y="21" width="231" height="165" rx="4" fill="#bdcfbf" stroke="#b2c9b9"/></g><g transform="rotate(-5 207 110)">
+<section id="models" aria-labelledby="modelTitle">
+    <div class="modelHeading">
+      <div><h2 id="modelTitle">课件与模型</h2><p>选一个工具试用样例，或按你手里的文件找入口。<a class="openInChat" href="/#/chat?tool=models">在问答中打开 ↗</a></p></div>
+      <div class="modelButtons">
+        <label class="modelFilter"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 1 1 0-14m5 12 6 6"/></svg><input type="search" aria-label="搜索软件或文件格式" autocomplete="off" placeholder="软件名或后缀，如 .mol" id="modelFilter" maxlength="90"></label>
+        <button type="button" id="openMaterial" hidden><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M2 6v13h16l4-10H8L4 19M2 6h8l2 3M13 3h7v6"/></svg>打开文件</button>
+        <input id="myMaterial" type="file" hidden accept=".pdf,.3dm,.cir,.ms14,.mol,.sdf,.xyz,.vcd,.csv,.tsv,.xlsx,.txt,.pptx,.jpg,.jpeg,.png">
+      </div>
+    </div>
+    <div id="modelSelector" role="group" aria-label="按专业筛选">
+      <button type="button" data-filter="all" aria-pressed="true">全部 <span>9</span></button>
+      <button type="button" data-filter="space" aria-pressed="false">建筑 <span>1</span></button><button type="button" data-filter="power" aria-pressed="false">电气 <span>3</span></button><button type="button" data-filter="chem" aria-pressed="false">化学 <span>2</span></button><button type="button" data-filter="pharm" aria-pressed="false">药学 <span>1</span></button><button type="button" data-filter="clinic" aria-pressed="false">临床 <span>1</span></button><button type="button" data-filter="pdf" aria-pressed="false">通用课件 <span>1</span></button>
+      <a class="lessonPack" href="./examples/lesson-pack.zip" download="课堂样例包.zip" aria-label="下载五专业课堂样例包，含 52 页 PDF、工程、表格和识图 PPTX" title="下载五专业课堂样例包，解压后先看使用说明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>样例包</span></a>
+    </div>
+    <div id="materialNote" role="status" hidden></div>
+    <div id="modelEmpty" hidden><p>没找到匹配项。可以搜「电气」「波形」或文件名最后的后缀。</p><button type="button" id="resetFinder">查看全部工具</button></div>
+    <div class="modelGrid"><article class="modelCard" data-model="study" data-major="pdf" data-accept="pdf" data-words="扫描 课件 讲义 文档 OCR 学习" data-transfer="" aria-labelledby="model-study" style="--wash:#e1ede4;--hue:#116050">
+    <a id="study" class="enterModel" href="./study/index.html" aria-label="打开课件研读">
+      <div class="modelArt"><svg viewBox="0 0 460 200" aria-hidden="true"><g transform="rotate(6 240 100)"><rect x="121" y="21" width="231" height="165" rx="4" fill="#bdcfbf" stroke="#b2c9b9"/></g><g transform="rotate(-5 207 110)">
  <rect x="104" y="22" width="233" height="161" rx="3" stroke="#b2c4b9" fill="#fffef8"/>
  <path d="M118 33h205" stroke="#28745f" stroke-width="1.5"/>
  <text x="118" y="55" fill="#1e584b" font-size="13" font-weight="600">建筑声学基础</text>
@@ -143,16 +791,463 @@ html[data-hosted] main{padding-top:clamp(18px,3.6vh,42px)}
  <g transform="rotate(5 323 122)"><rect x="276" y="98" width="100" height="65" rx="3" fill="#fcecd5" stroke="#e0ac82"/>
  <text x="286" y="118" fill="#9d542f" font-size="10" font-weight="600">P26　吸声面积</text>
  <text x="286" y="142" fill="#78442e" font-size="17" font-style="italic" font-family="Georgia,serif">A = S × α</text></g></svg></div>
- <div class="feature"><h2>课件研读</h2><p>整本 PDF 一次打开。扫描页自动识别，按章节读提纲，选关键词做填空。可导出 Word、离线题卡或交给自己的 GPT。</p><div class="open">打开研读页 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
-</a>
-<a class="item" id="model" href="./model/index.html">
- <div class="art"><span class="num">02 / 3DM</span><svg viewBox="0 0 460 200" aria-hidden="true"><g stroke-width=".54" stroke-linejoin="round"><path stroke="#37433b" fill="#42554d" d="M144.2 99.7L147.3 100.3L149.3 99L146.2 98.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M147.3 101.4L149.3 100.1L149.3 99L147.3 100.3Z"/><path stroke="#37433b" fill="#547066" d="M144.2 100.7L147.3 101.4L147.3 100.3L144.2 99.7Z"/><path stroke="#37433b" fill="#42554d" d="M145.3 37.5L146.9 37.9L148.2 37L146.6 36.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M146.9 99.9L148.2 99.1L148.2 37L146.9 37.9Z"/><path stroke="#37433b" fill="#547066" d="M145.3 99.6L146.9 99.9L146.9 37.9L145.3 37.5Z"/><path stroke="#37433b" fill="#42554d" d="M187.1 108.7L190.2 109.4L192.3 108L189.1 107.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M190.2 110.4L192.3 109.1L192.3 108L190.2 109.4Z"/><path stroke="#37433b" fill="#547066" d="M187.1 109.8L190.2 110.4L190.2 109.4L187.1 108.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M85.5 127.9L105.6 132.2L160.6 97L140.5 92.8Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M105.6 133.7L160.6 98.5L160.6 97L105.6 132.2Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M85.5 129.5L105.6 133.7L105.6 132.2L85.5 127.9Z"/><path stroke="#31463c" fill="#47574c" d="M137.9 30.8L146.7 35.3L147.9 34.5L139.2 30Z"/><path stroke="#31463c" fill="#324b47" d="M145.9 37.8L147.1 37L147.9 34.5L146.7 35.3Z"/><path stroke="#31463c" fill="#5b6758" d="M137.1 33.4L145.9 37.8L146.7 35.3L137.9 30.8Z"/><path stroke="#37433b" fill="#42554d" d="M144.4 37.5L147.6 38.2L149.1 37.3L145.9 36.6Z"/><path stroke="#37433b" fill="#2f4b44" d="M147.6 38.9L149.1 38L149.1 37.3L147.6 38.2Z"/><path stroke="#37433b" fill="#547066" d="M144.4 38.2L147.6 38.9L147.6 38.2L144.4 37.5Z"/><path stroke="#37433b" fill="#42554d" d="M188.2 61.6L189.8 61.9L191.1 61.1L189.5 60.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M189.8 109L191.1 108.1L191.1 61.1L189.8 61.9Z"/><path stroke="#37433b" fill="#547066" d="M188.2 108.6L189.8 109L189.8 61.9L188.2 61.6Z"/><path stroke="#726a5f" fill="#e5ddce" d="M105.7 132.2L125.8 136.4L180.8 101.2L160.7 97Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M125.8 138L180.8 102.8L180.8 101.2L125.8 136.4Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M105.7 133.7L125.8 138L125.8 136.4L105.7 132.2Z"/><path stroke="#31463c" fill="#47574c" d="M146.5 35.2L189.7 59.4L190.9 58.6L147.7 34.4Z"/><path stroke="#31463c" fill="#324b47" d="M188.7 61.9L190 61.1L190.9 58.6L189.7 59.4Z"/><path stroke="#31463c" fill="#5b6758" d="M145.5 37.7L188.7 61.9L189.7 59.4L146.5 35.2Z"/><path stroke="#726a5f" fill="#e5ddce" d="M220.2 112.2L301.2 129.3L304.2 127.4L223.1 110.3Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M301.2 131.3L304.2 129.4L304.2 127.4L301.2 129.3Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M220.2 114.3L301.2 131.3L301.2 129.3L220.2 112.2Z"/><path stroke="#37433b" fill="#42554d" d="M187.3 61.6L190.6 62.3L192 61.4L188.8 60.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M190.6 63L192 62.1L192 61.4L190.6 62.3Z"/><path stroke="#37433b" fill="#547066" d="M187.3 62.3L190.6 63L190.6 62.3L187.3 61.6Z"/><path stroke="#37433b" fill="#42554d" d="M230 117.7L233.1 118.4L235.2 117.1L232 116.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M233.1 119.4L235.2 118.1L235.2 117.1L233.1 118.4Z"/><path stroke="#37433b" fill="#547066" d="M230 118.8L233.1 119.4L233.1 118.4L230 117.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M125.8 136.4L145.9 140.7L201 105.5L180.9 101.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M145.9 142.2L201 107L201 105.5L145.9 140.7Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M125.8 138L145.9 142.2L145.9 140.7L125.8 136.4Z"/><path stroke="#37433b" fill="#42554d" d="M231.1 74.1L232.8 74.4L234.1 73.6L232.4 73.3Z"/><path stroke="#37433b" fill="#2f4b44" d="M232.8 118L234.1 117.1L234.1 73.6L232.8 74.4Z"/><path stroke="#37433b" fill="#547066" d="M231.1 117.6L232.8 118L232.8 74.4L231.1 74.1Z"/><path stroke="#31463c" fill="#47574c" d="M189 59L232.2 71.6L233.5 70.8L190.3 58.2Z"/><path stroke="#31463c" fill="#324b47" d="M232 74.4L233.2 73.6L233.5 70.8L232.2 71.6Z"/><path stroke="#31463c" fill="#5b6758" d="M188.8 61.8L232 74.4L232.2 71.6L189 59Z"/><path stroke="#37433b" fill="#42554d" d="M104.1 125.3L107.2 126L109.3 124.6L106.1 124Z"/><path stroke="#37433b" fill="#2f4b44" d="M107.2 127L109.3 125.7L109.3 124.6L107.2 126Z"/><path stroke="#37433b" fill="#547066" d="M104.1 126.4L107.2 127L107.2 126L104.1 125.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M91.1 53.7L92.7 54L145.5 22.4L143.8 22Z"/><path stroke="#894927" fill="#975327" d="M92.7 58.4L145.4 26.8L145.5 22.4L92.7 54Z"/><path stroke="#894927" fill="#c57940" d="M91 58.1L92.7 58.4L92.7 54L91.1 53.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M146 140.7L166.1 144.9L221.2 109.7L201.1 105.5Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M166.1 146.4L221.2 111.3L221.2 109.7L166.1 144.9Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M146 142.2L166.1 146.4L166.1 144.9L146 140.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M95.7 53.4L97.4 53.8L150.1 25L148.5 24.7Z"/><path stroke="#894927" fill="#975327" d="M97.3 58.3L150 29.5L150.1 25L97.4 53.8Z"/><path stroke="#894927" fill="#c57940" d="M95.6 57.9L97.3 58.3L97.4 53.8L95.7 53.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M100.4 53.5L102.1 53.8L154.8 27.7L153.1 27.4Z"/><path stroke="#894927" fill="#975327" d="M101.9 58.4L154.6 32.2L154.8 27.7L102.1 53.8Z"/><path stroke="#894927" fill="#c57940" d="M100.2 58L101.9 58.4L102.1 53.8L100.4 53.5Z"/><path stroke="#894927" fill="#f2bb7c" d="M105 54.7L106.7 55L159.5 30.5L157.8 30.1Z"/><path stroke="#894927" fill="#975327" d="M106.5 59.6L159.2 35L159.5 30.5L106.7 55Z"/><path stroke="#894927" fill="#c57940" d="M104.8 59.2L106.5 59.6L106.7 55L105 54.7Z"/><path stroke="#37433b" fill="#42554d" d="M230.3 74.1L233.5 74.8L234.9 73.9L231.7 73.2Z"/><path stroke="#37433b" fill="#2f4b44" d="M233.5 75.5L234.9 74.6L234.9 73.9L233.5 74.8Z"/><path stroke="#37433b" fill="#547066" d="M230.3 74.8L233.5 75.5L233.5 74.8L230.3 74.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M109.7 55.9L111.4 56.2L164.1 33.3L162.4 32.9Z"/><path stroke="#894927" fill="#975327" d="M111.1 60.8L163.8 37.8L164.1 33.3L111.4 56.2Z"/><path stroke="#894927" fill="#c57940" d="M109.4 60.4L111.1 60.8L111.4 56.2L109.7 55.9Z"/><path stroke="#726a5f" fill="#e5ddce" d="M142.5 124.4L145.9 125.1L149.4 122.9L146 122.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M145.9 130.5L149.4 128.3L149.4 122.9L145.9 125.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M142.5 129.8L145.9 130.5L145.9 125.1L142.5 124.4Z"/><path stroke="#37433b" fill="#42554d" d="M272.9 126.7L276 127.4L278.1 126.1L275 125.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M276 128.5L278.1 127.2L278.1 126.1L276 127.4Z"/><path stroke="#37433b" fill="#547066" d="M272.9 127.8L276 128.5L276 127.4L272.9 126.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M114.4 57.1L116 57.4L168.8 36L167.1 35.7Z"/><path stroke="#894927" fill="#975327" d="M115.7 62L168.4 40.6L168.8 36L116 57.4Z"/><path stroke="#894927" fill="#c57940" d="M114 61.6L115.7 62L116 57.4L114.4 57.1Z"/><path stroke="#726a5f" fill="#e5ddce" d="M166.2 144.9L186.3 149.1L241.3 113.9L221.2 109.7Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M186.3 150.7L241.3 115.5L241.3 113.9L186.3 149.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M166.2 146.5L186.3 150.7L186.3 149.1L166.2 144.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M119 58.3L120.7 58.6L173.4 38.8L171.7 38.4Z"/><path stroke="#894927" fill="#975327" d="M120.3 63.2L173 43.4L173.4 38.8L120.7 58.6Z"/><path stroke="#894927" fill="#c57940" d="M118.6 62.9L120.3 63.2L120.7 58.6L119 58.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M123.7 59.5L125.3 59.8L178.1 41.6L176.4 41.2Z"/><path stroke="#894927" fill="#975327" d="M124.9 64.4L177.6 46.2L178.1 41.6L125.3 59.8Z"/><path stroke="#894927" fill="#c57940" d="M123.2 64.1L124.9 64.4L125.3 59.8L123.7 59.5Z"/><path stroke="#37433b" fill="#42554d" d="M105.2 57.6L106.8 57.9L108.1 57.1L106.5 56.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M106.8 125.6L108.1 124.7L108.1 57.1L106.8 57.9Z"/><path stroke="#37433b" fill="#547066" d="M105.2 125.2L106.8 125.6L106.8 57.9L105.2 57.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M128.3 60.7L130 61L182.7 44.3L181.1 44Z"/><path stroke="#894927" fill="#975327" d="M129.5 65.6L182.3 49L182.7 44.3L130 61Z"/><path stroke="#894927" fill="#c57940" d="M127.8 65.3L129.5 65.6L130 61L128.3 60.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M133 61.9L134.6 62.2L187.4 47.1L185.7 46.8Z"/><path stroke="#894927" fill="#975327" d="M134.1 66.8L186.9 51.7L187.4 47.1L134.6 62.2Z"/><path stroke="#894927" fill="#c57940" d="M132.4 66.5L134.1 66.8L134.6 62.2L133 61.9Z"/><path stroke="#904325" fill="#d88948" d="M139.6 120.5L192.2 131.6L193.1 131L140.5 119.9Z"/><path stroke="#904325" fill="#904325" d="M192.2 132.5L193.1 132L193.1 131L192.2 131.6Z"/><path stroke="#904325" fill="#ae5c34" d="M139.6 121.5L192.2 132.5L192.2 131.6L139.6 120.5Z"/><path stroke="#904325" fill="#d88948" d="M138.6 121.1L191.3 132.2L192.1 131.6L139.5 120.5Z"/><path stroke="#904325" fill="#904325" d="M191.3 133.2L192.1 132.6L192.1 131.6L191.3 132.2Z"/><path stroke="#904325" fill="#ae5c34" d="M138.6 122.1L191.3 133.2L191.3 132.2L138.6 121.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M137.6 63.1L139.3 63.4L192 49.9L190.4 49.5Z"/><path stroke="#894927" fill="#975327" d="M138.7 68.1L191.5 54.5L192 49.9L139.3 63.4Z"/><path stroke="#894927" fill="#c57940" d="M137.1 67.7L138.7 68.1L139.3 63.4L137.6 63.1Z"/><path stroke="#904325" fill="#d88948" d="M137.7 121.7L190.3 132.8L191.2 132.2L138.6 121.2Z"/><path stroke="#904325" fill="#904325" d="M190.3 133.8L191.2 133.2L191.2 132.2L190.3 132.8Z"/><path stroke="#904325" fill="#ae5c34" d="M137.7 122.7L190.3 133.8L190.3 132.8L137.7 121.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M186.3 149.1L206.4 153.4L261.5 118.2L241.4 114Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M206.4 154.9L261.5 119.7L261.5 118.2L206.4 153.4Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M186.3 150.7L206.4 154.9L206.4 153.4L186.3 149.1Z"/><path stroke="#37433b" fill="#42554d" d="M147 134.3L150.1 135L152.2 133.7L149 133Z"/><path stroke="#37433b" fill="#2f4b44" d="M150.1 136L152.2 134.7L152.2 133.7L150.1 135Z"/><path stroke="#37433b" fill="#547066" d="M147 135.4L150.1 136L150.1 135L147 134.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M142.3 64.3L143.9 64.6L196.7 52.7L195 52.3Z"/><path stroke="#894927" fill="#975327" d="M143.3 69.3L196.1 57.3L196.7 52.7L143.9 64.6Z"/><path stroke="#894927" fill="#c57940" d="M141.7 68.9L143.3 69.3L143.9 64.6L142.3 64.3Z"/><path stroke="#904325" fill="#d88948" d="M136.7 122.3L189.3 133.4L190.2 132.8L137.6 121.8Z"/><path stroke="#904325" fill="#904325" d="M189.3 134.4L190.2 133.8L190.2 132.8L189.3 133.4Z"/><path stroke="#904325" fill="#ae5c34" d="M136.7 123.3L189.3 134.4L189.3 133.4L136.7 122.3Z"/><path stroke="#31463c" fill="#47574c" d="M231.4 71.6L274.6 67.8L275.9 67L232.6 70.8Z"/><path stroke="#31463c" fill="#324b47" d="M275.4 70.7L276.7 69.9L275.9 67L274.6 67.8Z"/><path stroke="#31463c" fill="#5b6758" d="M232.2 74.5L275.4 70.7L274.6 67.8L231.4 71.6Z"/><path stroke="#37433b" fill="#42554d" d="M274 70.3L275.7 70.6L277 69.8L275.3 69.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M275.7 127L277 126.2L277 69.8L275.7 70.6Z"/><path stroke="#37433b" fill="#547066" d="M274 126.7L275.7 127L275.7 70.6L274 70.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M146.9 66.9L148.6 67.3L201.3 54L199.6 53.6Z"/><path stroke="#894927" fill="#975327" d="M148 71.9L200.7 58.6L201.3 54L148.6 67.3Z"/><path stroke="#894927" fill="#c57940" d="M146.3 71.6L148 71.9L148.6 67.3L146.9 66.9Z"/><path stroke="#726a5f" fill="#e5ddce" d="M88.1 129.3L326.5 179.5L379.9 145.3L141.5 95.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M326.5 182L379.9 147.9L379.9 145.3L326.5 179.5Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M88.1 131.9L326.5 182L326.5 179.5L88.1 129.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M151.5 69.7L153.2 70.1L205.9 55.1L204.2 54.8Z"/><path stroke="#894927" fill="#975327" d="M152.6 74.7L205.4 59.8L205.9 55.1L153.2 70.1Z"/><path stroke="#894927" fill="#c57940" d="M151 74.4L152.6 74.7L153.2 70.1L151.5 69.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M280.7 130L284.1 130.7L287.6 128.5L284.2 127.8Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M284.1 136.1L287.6 133.8L287.6 128.5L284.1 130.7Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M280.7 135.3L284.1 136.1L284.1 130.7L280.7 130Z"/><path stroke="#894927" fill="#f2bb7c" d="M156.1 72.5L157.8 72.9L210.5 56.3L208.8 56Z"/><path stroke="#894927" fill="#975327" d="M157.3 77.5L210 60.9L210.5 56.3L157.8 72.9Z"/><path stroke="#894927" fill="#c57940" d="M155.6 77.2L157.3 77.5L157.8 72.9L156.1 72.5Z"/><path stroke="#726a5f" fill="#e5ddce" d="M180.4 132.4L183.8 133.1L187.3 130.9L183.9 130.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M183.8 138.4L187.3 136.2L187.3 130.9L183.8 133.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M180.4 137.7L183.8 138.4L183.8 133.1L180.4 132.4Z"/><path stroke="#31463c" fill="#47574c" d="M97.2 54.7L105.9 55L107.2 54.2L98.4 53.9Z"/><path stroke="#31463c" fill="#324b47" d="M106.4 58L107.7 57.2L107.2 54.2L105.9 55Z"/><path stroke="#31463c" fill="#5b6758" d="M97.7 57.6L106.4 58L105.9 55L97.2 54.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M160.7 75.3L162.4 75.7L215.1 57.5L213.4 57.1Z"/><path stroke="#894927" fill="#975327" d="M161.9 80.3L214.7 62.1L215.1 57.5L162.4 75.7Z"/><path stroke="#894927" fill="#c57940" d="M160.3 80L161.9 80.3L162.4 75.7L160.7 75.3Z"/><path stroke="#37433b" fill="#42554d" d="M104.3 57.6L107.6 58.3L109 57.4L105.8 56.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M107.6 59L109 58L109 57.4L107.6 58.3Z"/><path stroke="#37433b" fill="#547066" d="M104.3 58.3L107.6 59L107.6 58.3L104.3 57.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M165.3 78.2L167 78.5L219.7 58.7L218.1 58.3Z"/><path stroke="#894927" fill="#975327" d="M166.6 83.1L219.3 63.2L219.7 58.7L167 78.5Z"/><path stroke="#894927" fill="#c57940" d="M164.9 82.8L166.6 83.1L167 78.5L165.3 78.2Z"/><path stroke="#726a5f" fill="#e5ddce" d="M206.5 153.4L226.6 157.6L281.7 122.4L261.6 118.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M226.6 159.2L281.7 124L281.7 122.4L226.6 157.6Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M206.5 154.9L226.6 159.2L226.6 157.6L206.5 153.4Z"/><path stroke="#37433b" fill="#42554d" d="M315.8 135.8L319 136.4L321 135.1L317.9 134.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M319 137.5L321 136.2L321 135.1L319 136.4Z"/><path stroke="#37433b" fill="#547066" d="M315.8 136.8L319 137.5L319 136.4L315.8 135.8Z"/><path stroke="#894927" fill="#f2bb7c" d="M169.9 81L171.6 81.3L224.3 59.8L222.7 59.5Z"/><path stroke="#894927" fill="#975327" d="M171.3 85.9L224 64.4L224.3 59.8L171.6 81.3Z"/><path stroke="#894927" fill="#c57940" d="M169.6 85.5L171.3 85.9L171.6 81.3L169.9 81Z"/><path stroke="#894927" fill="#f2bb7c" d="M174.5 83.8L176.2 84.1L228.9 61L227.3 60.6Z"/><path stroke="#894927" fill="#975327" d="M175.9 88.7L228.6 65.5L228.9 61L176.2 84.1Z"/><path stroke="#894927" fill="#c57940" d="M174.2 88.3L175.9 88.7L176.2 84.1L174.5 83.8Z"/><path stroke="#37433b" fill="#42554d" d="M273.2 70.3L276.4 71L277.8 70.1L274.6 69.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M276.4 71.7L277.8 70.8L277.8 70.1L276.4 71Z"/><path stroke="#37433b" fill="#547066" d="M273.2 71L276.4 71.7L276.4 71L273.2 70.3Z"/><path stroke="#904325" fill="#d88948" d="M277.8 126.1L330.4 137.1L331.3 136.6L278.7 125.5Z"/><path stroke="#904325" fill="#904325" d="M330.4 138.1L331.3 137.5L331.3 136.6L330.4 137.1Z"/><path stroke="#904325" fill="#ae5c34" d="M277.8 127.1L330.4 138.1L330.4 137.1L277.8 126.1Z"/><path stroke="#37433b" fill="#42554d" d="M148.1 70.6L149.8 70.9L151.1 70.1L149.4 69.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M149.8 134.6L151.1 133.7L151.1 70.1L149.8 70.9Z"/><path stroke="#37433b" fill="#547066" d="M148.1 134.2L149.8 134.6L149.8 70.9L148.1 70.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M179.1 86.6L180.8 87L233.6 62.2L231.9 61.8Z"/><path stroke="#894927" fill="#975327" d="M180.6 91.5L233.3 66.7L233.6 62.2L180.8 87Z"/><path stroke="#894927" fill="#c57940" d="M178.9 91.1L180.6 91.5L180.8 87L179.1 86.6Z"/><path stroke="#904325" fill="#d88948" d="M276.8 126.7L329.4 137.7L330.3 137.2L277.7 126.1Z"/><path stroke="#904325" fill="#904325" d="M329.4 138.7L330.3 138.2L330.3 137.2L329.4 137.7Z"/><path stroke="#904325" fill="#ae5c34" d="M276.8 127.7L329.4 138.7L329.4 137.7L276.8 126.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M183.7 89.4L185.4 89.8L238.2 63.3L236.5 63Z"/><path stroke="#894927" fill="#975327" d="M185.2 94.3L238 67.8L238.2 63.3L185.4 89.8Z"/><path stroke="#894927" fill="#c57940" d="M183.5 93.9L185.2 94.3L185.4 89.8L183.7 89.4Z"/><path stroke="#904325" fill="#d88948" d="M275.9 127.3L328.5 138.4L329.4 137.8L276.7 126.7Z"/><path stroke="#904325" fill="#904325" d="M328.5 139.3L329.4 138.8L329.4 137.8L328.5 138.4Z"/><path stroke="#904325" fill="#ae5c34" d="M275.9 128.3L328.5 139.3L328.5 138.4L275.9 127.3Z"/><path stroke="#904325" fill="#d88948" d="M274.9 127.9L327.5 139L328.4 138.4L275.8 127.3Z"/><path stroke="#904325" fill="#904325" d="M327.5 140L328.4 139.4L328.4 138.4L327.5 139Z"/><path stroke="#904325" fill="#ae5c34" d="M274.9 128.9L327.5 140L327.5 139L274.9 127.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M188.3 91.7L190 92L242.8 63.3L241.1 63Z"/><path stroke="#894927" fill="#975327" d="M189.9 96.5L242.6 67.8L242.8 63.3L190 92Z"/><path stroke="#894927" fill="#c57940" d="M188.2 96.1L189.9 96.5L190 92L188.3 91.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M226.7 157.6L246.8 161.9L301.8 126.7L281.7 122.4Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M246.8 163.4L301.8 128.2L301.8 126.7L246.8 161.9Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M226.7 159.2L246.8 163.4L246.8 161.9L226.7 157.6Z"/><path stroke="#31463c" fill="#47574c" d="M106 55L149.2 68.1L150.5 67.3L107.3 54.2Z"/><path stroke="#31463c" fill="#324b47" d="M149 70.9L150.2 70.1L150.5 67.3L149.2 68.1Z"/><path stroke="#31463c" fill="#5b6758" d="M105.7 57.8L149 70.9L149.2 68.1L106 55Z"/><path stroke="#37433b" fill="#42554d" d="M189.9 143.3L193 144L195.1 142.7L192 142Z"/><path stroke="#37433b" fill="#2f4b44" d="M193 145.1L195.1 143.8L195.1 142.7L193 144Z"/><path stroke="#37433b" fill="#547066" d="M189.9 144.4L193 145.1L193 144L189.9 143.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M192.9 93.6L194.6 93.9L247.4 62.6L245.7 62.2Z"/><path stroke="#894927" fill="#975327" d="M194.5 98.4L247.3 67L247.4 62.6L194.6 93.9Z"/><path stroke="#894927" fill="#c57940" d="M192.9 98L194.5 98.4L194.6 93.9L192.9 93.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M197.5 95.5L199.2 95.9L251.9 61.9L250.3 61.5Z"/><path stroke="#894927" fill="#975327" d="M199.2 100.3L252 66.3L251.9 61.9L199.2 95.9Z"/><path stroke="#894927" fill="#c57940" d="M197.5 99.9L199.2 100.3L199.2 95.9L197.5 95.5Z"/><path stroke="#726a5f" fill="#e5ddce" d="M318.6 138L322 138.7L325.5 136.5L322.1 135.7Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M322 144L325.5 141.8L325.5 136.5L322 138.7Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M318.6 143.3L322 144L322 138.7L318.6 138Z"/><path stroke="#37433b" fill="#42554d" d="M316.9 67.7L318.6 68L319.9 67.2L318.2 66.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M318.6 136L319.9 135.2L319.9 67.2L318.6 68Z"/><path stroke="#37433b" fill="#547066" d="M316.9 135.7L318.6 136L318.6 68L316.9 67.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M202.1 97.4L203.8 97.8L256.5 61.2L254.9 60.8Z"/><path stroke="#894927" fill="#975327" d="M203.9 102.1L256.6 65.5L256.5 61.2L203.8 97.8Z"/><path stroke="#894927" fill="#c57940" d="M202.2 101.8L203.9 102.1L203.8 97.8L202.1 97.4Z"/><path stroke="#31463c" fill="#47574c" d="M274.3 67.8L317.6 65.1L318.8 64.3L275.6 67Z"/><path stroke="#31463c" fill="#324b47" d="M318.3 68.1L319.6 67.3L318.8 64.3L317.6 65.1Z"/><path stroke="#31463c" fill="#5b6758" d="M275.1 70.7L318.3 68.1L317.6 65.1L274.3 67.8Z"/><path stroke="#37433b" fill="#42554d" d="M147.3 70.6L150.5 71.3L151.9 70.3L148.7 69.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M150.5 71.9L151.9 71L151.9 70.3L150.5 71.3Z"/><path stroke="#37433b" fill="#547066" d="M147.3 71.3L150.5 71.9L150.5 71.3L147.3 70.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M206.7 99.4L208.4 99.7L261.1 60.5L259.5 60.1Z"/><path stroke="#894927" fill="#975327" d="M208.5 104L261.3 64.8L261.1 60.5L208.4 99.7Z"/><path stroke="#894927" fill="#c57940" d="M206.9 103.6L208.5 104L208.4 99.7L206.7 99.4Z"/><path stroke="#726a5f" fill="#e5ddce" d="M246.8 161.9L266.9 166.1L322 130.9L301.9 126.7Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M266.9 167.6L322 132.5L322 130.9L266.9 166.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M246.8 163.4L266.9 167.6L266.9 166.1L246.8 161.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M211.3 101.3L213 101.6L265.7 59.8L264 59.4Z"/><path stroke="#894927" fill="#975327" d="M213.2 105.9L266 64L265.7 59.8L213 101.6Z"/><path stroke="#894927" fill="#c57940" d="M211.5 105.5L213.2 105.9L213 101.6L211.3 101.3Z"/><path stroke="#37433b" fill="#42554d" d="M358.7 144.8L361.9 145.4L363.9 144.1L360.8 143.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M361.9 146.5L363.9 145.2L363.9 144.1L361.9 145.4Z"/><path stroke="#37433b" fill="#547066" d="M358.7 145.9L361.9 146.5L361.9 145.4L358.7 144.8Z"/><path stroke="#37433b" fill="#42554d" d="M191 94.7L192.7 95L194 94.2L192.3 93.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M192.7 143.6L194 142.8L194 94.2L192.7 95Z"/><path stroke="#37433b" fill="#547066" d="M191 143.3L192.7 143.6L192.7 95L191 94.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M215.9 103.2L217.6 103.6L270.3 59.1L268.6 58.7Z"/><path stroke="#894927" fill="#975327" d="M217.9 107.7L270.6 63.3L270.3 59.1L217.6 103.6Z"/><path stroke="#894927" fill="#c57940" d="M216.2 107.4L217.9 107.7L217.6 103.6L215.9 103.2Z"/><path stroke="#894927" fill="#f2bb7c" d="M220.5 105.1L222.2 105.5L274.9 58.4L273.2 58Z"/><path stroke="#894927" fill="#975327" d="M222.5 109.6L275.3 62.5L274.9 58.4L222.2 105.5Z"/><path stroke="#894927" fill="#c57940" d="M220.9 109.2L222.5 109.6L222.2 105.5L220.5 105.1Z"/><path stroke="#31463c" fill="#47574c" d="M149.3 68.2L192.5 92.5L193.8 91.7L150.5 67.4Z"/><path stroke="#31463c" fill="#324b47" d="M191.5 95L192.8 94.2L193.8 91.7L192.5 92.5Z"/><path stroke="#31463c" fill="#5b6758" d="M148.3 70.7L191.5 95L192.5 92.5L149.3 68.2Z"/><path stroke="#894927" fill="#f2bb7c" d="M225.1 107.1L226.8 107.4L279.5 57.7L277.8 57.3Z"/><path stroke="#894927" fill="#975327" d="M227.2 111.4L280 61.7L279.5 57.7L226.8 107.4Z"/><path stroke="#894927" fill="#c57940" d="M225.5 111.1L227.2 111.4L226.8 107.4L225.1 107.1Z"/><path stroke="#726a5f" fill="#e5ddce" d="M267 166.1L287.1 170.3L342.2 135.1L322.1 130.9Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M287.1 171.9L342.2 136.7L342.2 135.1L287.1 170.3Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M267 167.7L287.1 171.9L287.1 170.3L267 166.1Z"/><path stroke="#37433b" fill="#42554d" d="M316.1 67.7L319.3 68.4L320.7 67.4L317.5 66.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M319.3 69L320.7 68.1L320.7 67.4L319.3 68.4Z"/><path stroke="#37433b" fill="#547066" d="M316.1 68.4L319.3 69L319.3 68.4L316.1 67.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M163.8 148.3L244.9 165.3L247.8 163.4L166.8 146.4Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M244.9 167.4L247.8 165.5L247.8 163.4L244.9 165.3Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M163.8 150.3L244.9 167.4L244.9 165.3L163.8 148.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M229.7 108.2L231.4 108.5L284.1 57.1L282.4 56.8Z"/><path stroke="#894927" fill="#975327" d="M231.9 112.5L284.6 61.1L284.1 57.1L231.4 108.5Z"/><path stroke="#894927" fill="#c57940" d="M230.2 112.2L231.9 112.5L231.4 108.5L229.7 108.2Z"/><path stroke="#37433b" fill="#42554d" d="M232.8 152.4L236 153L238 151.7L234.9 151.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M236 154.1L238 152.8L238 151.7L236 153Z"/><path stroke="#37433b" fill="#547066" d="M232.8 153.4L236 154.1L236 153L232.8 152.4Z"/><path stroke="#37433b" fill="#42554d" d="M190.2 94.7L193.4 95.4L194.8 94.5L191.6 93.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M193.4 96L194.8 95.1L194.8 94.5L193.4 95.4Z"/><path stroke="#37433b" fill="#547066" d="M190.2 95.4L193.4 96L193.4 95.4L190.2 94.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M234.3 107.9L236 108.3L288.7 56.9L287.1 56.5Z"/><path stroke="#894927" fill="#975327" d="M236.5 112.3L289.2 60.8L288.7 56.9L236 108.3Z"/><path stroke="#894927" fill="#c57940" d="M234.8 111.9L236.5 112.3L236 108.3L234.3 107.9Z"/><path stroke="#37433b" fill="#42554d" d="M359.9 82.1L361.5 82.4L362.8 81.6L361.2 81.2Z"/><path stroke="#37433b" fill="#2f4b44" d="M361.5 145L362.8 144.2L362.8 81.6L361.5 82.4Z"/><path stroke="#37433b" fill="#547066" d="M359.9 144.7L361.5 145L361.5 82.4L359.9 82.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M239 107.7L240.6 108L293.4 56.6L291.7 56.2Z"/><path stroke="#894927" fill="#975327" d="M241.1 112L293.9 60.6L293.4 56.6L240.6 108Z"/><path stroke="#894927" fill="#c57940" d="M239.5 111.7L241.1 112L240.6 108L239 107.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M287.2 170.3L307.3 174.6L362.3 139.4L342.2 135.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M307.3 176.1L362.3 140.9L362.3 139.4L307.3 174.6Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M287.2 171.9L307.3 176.1L307.3 174.6L287.2 170.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M243.6 107.4L245.3 107.8L298 56.3L296.3 55.9Z"/><path stroke="#894927" fill="#975327" d="M245.8 111.7L298.5 60.3L298 56.3L245.3 107.8Z"/><path stroke="#894927" fill="#c57940" d="M244.1 111.4L245.8 111.7L245.3 107.8L243.6 107.4Z"/><path stroke="#31463c" fill="#47574c" d="M317.8 65.1L361 79.6L362.3 78.8L319.1 64.3Z"/><path stroke="#31463c" fill="#324b47" d="M360.7 82.4L361.9 81.6L362.3 78.8L361 79.6Z"/><path stroke="#31463c" fill="#5b6758" d="M317.5 67.9L360.7 82.4L361 79.6L317.8 65.1Z"/><path stroke="#37433b" fill="#42554d" d="M233.9 109.4L235.6 109.7L236.9 108.9L235.2 108.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M235.6 152.6L236.9 151.8L236.9 108.9L235.6 109.7Z"/><path stroke="#37433b" fill="#547066" d="M233.9 152.3L235.6 152.6L235.6 109.7L233.9 109.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M248.2 107.1L249.9 107.5L302.6 56L301 55.6Z"/><path stroke="#894927" fill="#975327" d="M250.4 111.5L303.1 60L302.6 56L249.9 107.5Z"/><path stroke="#894927" fill="#c57940" d="M248.7 111.1L250.4 111.5L249.9 107.5L248.2 107.1Z"/><path stroke="#31463c" fill="#47574c" d="M191.9 92.1L235.1 106.9L236.4 106.1L193.2 91.3Z"/><path stroke="#31463c" fill="#324b47" d="M234.8 109.7L236 108.9L236.4 106.1L235.1 106.9Z"/><path stroke="#31463c" fill="#5b6758" d="M191.5 94.9L234.8 109.7L235.1 106.9L191.9 92.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M252.8 106.9L254.5 107.2L307.3 55.7L305.6 55.3Z"/><path stroke="#894927" fill="#975327" d="M255 111.2L307.8 59.7L307.3 55.7L254.5 107.2Z"/><path stroke="#894927" fill="#c57940" d="M253.3 110.9L255 111.2L254.5 107.2L252.8 106.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M257.5 106.6L259.2 107L311.9 55.4L310.2 55.1Z"/><path stroke="#894927" fill="#975327" d="M259.7 111L312.4 59.4L311.9 55.4L259.2 107Z"/><path stroke="#894927" fill="#c57940" d="M258 110.6L259.7 111L259.2 107L257.5 106.6Z"/><path stroke="#726a5f" fill="#e5ddce" d="M307.4 174.6L327.5 178.8L382.5 143.6L362.4 139.4Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M327.5 180.4L382.5 145.2L382.5 143.6L327.5 178.8Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M307.4 176.1L327.5 180.4L327.5 178.8L307.4 174.6Z"/><path stroke="#37433b" fill="#42554d" d="M359 82.1L362.2 82.8L363.7 81.9L360.4 81.2Z"/><path stroke="#37433b" fill="#2f4b44" d="M362.2 83.4L363.7 82.5L363.7 81.9L362.2 82.8Z"/><path stroke="#37433b" fill="#547066" d="M359 82.8L362.2 83.4L362.2 82.8L359 82.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M262.1 106.4L263.8 106.7L316.5 55.1L314.8 54.8Z"/><path stroke="#894927" fill="#975327" d="M264.3 110.7L317 59.1L316.5 55.1L263.8 106.7Z"/><path stroke="#894927" fill="#c57940" d="M262.6 110.3L264.3 110.7L263.8 106.7L262.1 106.4Z"/><path stroke="#37433b" fill="#42554d" d="M233.1 109.4L236.3 110.1L237.7 109.1L234.5 108.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M236.3 110.7L237.7 109.8L237.7 109.1L236.3 110.1Z"/><path stroke="#37433b" fill="#547066" d="M233.1 110.1L236.3 110.7L236.3 110.1L233.1 109.4Z"/><path stroke="#31463c" fill="#47574c" d="M361 79.7L369.8 84.5L371 83.7L362.3 78.9Z"/><path stroke="#31463c" fill="#324b47" d="M368.9 87L370.1 86.2L371 83.7L369.8 84.5Z"/><path stroke="#31463c" fill="#5b6758" d="M360.1 82.2L368.9 87L369.8 84.5L361 79.7Z"/><path stroke="#37433b" fill="#42554d" d="M275.7 161.4L278.9 162L280.9 160.7L277.8 160.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M278.9 163.1L280.9 161.8L280.9 160.7L278.9 162Z"/><path stroke="#37433b" fill="#547066" d="M275.7 162.5L278.9 163.1L278.9 162L275.7 161.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M266.7 106.1L268.4 106.5L321.2 54.8L319.5 54.5Z"/><path stroke="#894927" fill="#975327" d="M268.9 110.4L321.7 58.8L321.2 54.8L268.4 106.5Z"/><path stroke="#894927" fill="#c57940" d="M267.2 110.1L268.9 110.4L268.4 106.5L266.7 106.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M271.4 105.8L273 106.1L325.8 54.7L324.1 54.4Z"/><path stroke="#894927" fill="#975327" d="M273.5 110.1L326.3 58.7L325.8 54.7L273 106.1Z"/><path stroke="#894927" fill="#c57940" d="M271.9 109.8L273.5 110.1L273 106.1L271.4 105.8Z"/><path stroke="#894927" fill="#f2bb7c" d="M276 105L277.7 105.4L330.5 56.6L328.8 56.2Z"/><path stroke="#894927" fill="#975327" d="M278.1 109.4L330.9 60.7L330.5 56.6L277.7 105.4Z"/><path stroke="#894927" fill="#c57940" d="M276.5 109.1L278.1 109.4L277.7 105.4L276 105Z"/><path stroke="#894927" fill="#f2bb7c" d="M280.7 104.3L282.4 104.6L335.1 58.4L333.4 58.1Z"/><path stroke="#894927" fill="#975327" d="M282.7 108.7L335.5 62.6L335.1 58.4L282.4 104.6Z"/><path stroke="#894927" fill="#c57940" d="M281.1 108.4L282.7 108.7L282.4 104.6L280.7 104.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M285.4 103.5L287 103.9L339.8 60.3L338.1 59.9Z"/><path stroke="#894927" fill="#975327" d="M287.3 108L340.1 64.5L339.8 60.3L287 103.9Z"/><path stroke="#894927" fill="#c57940" d="M285.6 107.7L287.3 108L287 103.9L285.4 103.5Z"/><path stroke="#31463c" fill="#47574c" d="M234.3 106.8L277.5 104.4L278.7 103.6L235.5 106Z"/><path stroke="#31463c" fill="#324b47" d="M278.2 107.3L279.5 106.5L278.7 103.6L277.5 104.4Z"/><path stroke="#31463c" fill="#5b6758" d="M235 109.8L278.2 107.3L277.5 104.4L234.3 106.8Z"/><path stroke="#37433b" fill="#42554d" d="M276.9 106.9L278.5 107.3L279.8 106.4L278.2 106.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M278.5 161.6L279.8 160.8L279.8 106.4L278.5 107.3Z"/><path stroke="#37433b" fill="#547066" d="M276.9 161.3L278.5 161.6L278.5 107.3L276.9 106.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M290 102.7L291.7 103.1L344.5 62.1L342.8 61.8Z"/><path stroke="#894927" fill="#975327" d="M291.9 107.3L344.7 66.4L344.5 62.1L291.7 103.1Z"/><path stroke="#894927" fill="#c57940" d="M290.2 107L291.9 107.3L291.7 103.1L290 102.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M294.7 102L296.4 102.3L349.1 64L347.4 63.6Z"/><path stroke="#894927" fill="#975327" d="M296.5 106.6L349.3 68.3L349.1 64L296.4 102.3Z"/><path stroke="#894927" fill="#c57940" d="M294.8 106.3L296.5 106.6L296.4 102.3L294.7 102Z"/><path stroke="#894927" fill="#f2bb7c" d="M299.4 101.2L301 101.6L353.8 65.8L352.1 65.5Z"/><path stroke="#894927" fill="#975327" d="M301.1 105.9L353.9 70.2L353.8 65.8L301 101.6Z"/><path stroke="#894927" fill="#c57940" d="M299.4 105.6L301.1 105.9L301 101.6L299.4 101.2Z"/><path stroke="#894927" fill="#f2bb7c" d="M304 100.4L305.7 100.8L358.5 67.7L356.8 67.3Z"/><path stroke="#894927" fill="#975327" d="M305.7 105.2L358.4 72.1L358.5 67.7L305.7 100.8Z"/><path stroke="#894927" fill="#c57940" d="M304 104.8L305.7 105.2L305.7 100.8L304 100.4Z"/><path stroke="#37433b" fill="#42554d" d="M318.7 170.4L321.8 171.1L323.8 169.8L320.7 169.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M321.8 172.1L323.8 170.8L323.8 169.8L321.8 171.1Z"/><path stroke="#37433b" fill="#547066" d="M318.7 171.5L321.8 172.1L321.8 171.1L318.7 170.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M308.7 99.7L310.4 100L363.1 69.5L361.4 69.1Z"/><path stroke="#894927" fill="#975327" d="M310.3 104.5L363 73.9L363.1 69.5L310.4 100Z"/><path stroke="#894927" fill="#c57940" d="M308.6 104.1L310.3 104.5L310.4 100L308.7 99.7Z"/><path stroke="#37433b" fill="#42554d" d="M276 106.9L279.2 107.6L280.7 106.7L277.4 106Z"/><path stroke="#37433b" fill="#2f4b44" d="M279.2 108.3L280.7 107.4L280.7 106.7L279.2 107.6Z"/><path stroke="#37433b" fill="#547066" d="M276 107.6L279.2 108.3L279.2 107.6L276 106.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M313.4 98.9L315.1 99.3L367.8 71.3L366.1 71Z"/><path stroke="#894927" fill="#975327" d="M314.9 103.8L367.6 75.8L367.8 71.3L315.1 99.3Z"/><path stroke="#894927" fill="#c57940" d="M313.2 103.4L314.9 103.8L315.1 99.3L313.4 98.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M318 98.9L319.7 99.2L372.5 74L370.8 73.6Z"/><path stroke="#894927" fill="#975327" d="M319.5 103.8L372.2 78.5L372.5 74L319.7 99.2Z"/><path stroke="#894927" fill="#c57940" d="M317.8 103.4L319.5 103.8L319.7 99.2L318 98.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M322.7 99L324.4 99.4L377.1 76.8L375.5 76.5Z"/><path stroke="#894927" fill="#975327" d="M324.1 103.9L376.8 81.4L377.1 76.8L324.4 99.4Z"/><path stroke="#894927" fill="#c57940" d="M322.4 103.6L324.1 103.9L324.4 99.4L322.7 99Z"/><path stroke="#37433b" fill="#42554d" d="M319.8 102.9L321.4 103.3L322.7 102.5L321.1 102.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M321.4 170.7L322.7 169.8L322.7 102.5L321.4 103.3Z"/><path stroke="#37433b" fill="#547066" d="M319.8 170.3L321.4 170.7L321.4 103.3L319.8 102.9Z"/><path stroke="#31463c" fill="#47574c" d="M277.1 104.4L320.4 100.4L321.6 99.6L278.4 103.6Z"/><path stroke="#31463c" fill="#324b47" d="M321.2 103.4L322.5 102.5L321.6 99.6L320.4 100.4Z"/><path stroke="#31463c" fill="#5b6758" d="M278 107.3L321.2 103.4L320.4 100.4L277.1 104.4Z"/><path stroke="#37433b" fill="#42554d" d="M318.9 103L322.1 103.7L323.6 102.7L320.4 102.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M322.1 104.3L323.6 103.4L323.6 102.7L322.1 103.7Z"/><path stroke="#37433b" fill="#547066" d="M318.9 103.7L322.1 104.3L322.1 103.7L318.9 103Z"/><path stroke="#31463c" fill="#47574c" d="M320.3 100.4L329.1 101.3L330.3 100.5L321.6 99.6Z"/><path stroke="#31463c" fill="#324b47" d="M329.4 104.2L330.7 103.4L330.3 100.5L329.1 101.3Z"/><path stroke="#31463c" fill="#5b6758" d="M320.6 103.3L329.4 104.2L329.1 101.3L320.3 100.4Z"/></g><path d="M56 128l242 52M73 145l179 38" fill="none" stroke="#9f7a4f" stroke-width=".8" opacity=".4"/></svg></div>
- <div class="feature"><h2>犀牛模型台</h2><p>拖动参数，看看一片片木格栅怎样形成屋面。导出 3DM 后再拖回来，继续改长度、起伏和木色。</p><div class="open">打开模型台 <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
-</a>
-</div>
-<details><summary>试一次真实的文件往返 <small>附四个 3DM 样例</small></summary>
+      <div class="modelCopy">
+        <div class="modelTags"><span>通用 · PDF</span><small>PDF</small></div>
+        <h3 id="model-study">课件研读<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>把整本课件按页读成提纲，核对扫描页，挑一节做自测。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./study/index.html">打开工具</a><button type="button" data-instructions="study" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#e1ede4;--hue:#116050">通用 · PDF　/　PDF</div>
+      <h2 id="howTitle">课件研读</h2>
+      <ol><li>打开自带的 52 页建筑声学样例，或选一份自己的 PDF。</li><li>在提纲里点页码，对照原图检查公式和识别文字。</li><li>导出 Word 或离线自测卡。想练图表，可以在原页选「拿这页练习」。</li></ol>
+      <p class="finePrint">普通 PowerPoint 课件可先另存为 PDF。需要继续上次的校订，请打开同一份 PDF 和已保存的进度。</p>
+      
+      <p>打开后点「试读示例」，用 52 页课堂样例试一次。</p>
+      
+      <a href="./study/index.html" class="launchModel">打开课件研读<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="circuit" data-major="power" data-accept="cir ms14" data-words="spice netlist 模电 rc rlc 电阻 电容 扫频 高通 低通 电气" data-transfer="" aria-labelledby="model-circuit" style="--wash:#e3eaf5;--hue:#385e89">
+    <a id="circuit" class="enterModel" href="./studio/index.html#power/filter" aria-label="打开滤波电路">
+      <div class="modelArt"><svg aria-hidden="true" viewBox="0 0 460 200" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M92 79V54H151L158 44L169 64L180 44L191 64L202 44L213 64L219 54H357M279 54V91M256 91H302M256 105H302M279 105V146H92V120M178 146V158M164 158h28m-23 7h18m-12 7h6" stroke="#396890" stroke-width="3.8" fill="none"/><path d="M72 99a20 20 0 1 0 40 0a20 20 0 1 0 -40 0" stroke="#396890" stroke-width="3.4" fill="#FFFFFB"/><path d="M79 99q6-16 13 0t13 0" stroke="#BF6337" stroke-width="2.7" fill="none"/><circle cx="279" cy="54" r="5" fill="#396890"/><circle cx="357" cy="54" r="6" fill="#BF6337"/><text x="185" y="33" text-anchor="middle" font-size="16" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#396890">1 kΩ</text><text x="337" y="103" text-anchor="middle" font-size="15" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#396890">100 nF</text><text x="357" y="39" text-anchor="middle" font-size="13" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#BF6337">OUT</text><path d="M320 150q10-29 20 0t20 0t20 0t20 0" stroke="#BF6337" stroke-width="2.4" fill="none"/></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>电气 · Multisim</span><small>MS14 · CIR</small></div>
+        <h3 id="model-circuit">滤波电路<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>选低通、高通或带通，调元件看波形。下载工程或读回网表。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./studio/index.html#power/filter">打开工具</a><button type="button" data-instructions="circuit" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#e3eaf5;--hue:#385e89">电气 · Multisim　/　MS14 · CIR</div>
+      <h2 id="howTitle">滤波电路</h2>
+      <ol><li>点「工程与接线」取一份 .ms14，用 Multisim 打开初始电路。</li><li>在网页改 R、C 或信号频率，点「下载 .cir 网表」保存当前值。</li><li>点「读回 .cir / 初始工程」预览参数差别。仿真软件导出的扫频表请用「对照扫频」选列。</li></ol>
+      <p class="finePrint">只识别本站三个未改动的 MS14 样例和指定接线的 CIR 网表。不读取任意 Multisim 工程，也不执行网表指令。</p>
+      <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="filter.cir" data-content="KiBDbGFzc3Jvb20gbG93LXBhc3MgZmlsdGVyIHwgbm9kZSBvdXQgdG8gZ3JvdW5kCiogQUMgbWFnbml0dWRlIDEgZm9yIGdhaW4uIFRyYW5zaWVudCBzaW5lIGFtcGxpdHVkZSBpcyBwZWFrIHZvbHRzLgpWMSBpbiAwIEFDIDEgU0lOKDAgMiAxMDAwKQpSMSBpbiBvdXQgMTAwMApDMSBvdXQgMCAxLjAwMDAwMDAwMDAwMDAwMDFlLTcKLmFjIGRlYyA4MCAxMCAxNTkxNTQuOTQzMDkxODk1MzQKLnRyYW4gMC4wMDAwMDgzMzMzMzMzMzMzMzMzMzQgMC4wMDYKLmVuZAo="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>filter.cir</button></div>
+      
+      <nav aria-label="相关练习" class="alsoTry"><a href="./studio/index.html#power/scope">示波器读数<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a href="./studio/index.html#power/spectrum">频谱分析<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></nav>
+      <a href="./studio/index.html#power/filter" class="launchModel">打开滤波电路<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="molecule" data-major="chem" data-accept="xyz mol sdf" data-words="avogadro 化学 三维 结构 分子 原子 键长 键角 v2000" data-transfer="" aria-labelledby="model-molecule" style="--wash:#e0efe7;--hue:#136251">
+    <a id="molecule" class="enterModel" href="./studio/index.html#chem/mol" aria-label="打开分子结构与键角">
+      <div class="modelArt"><svg aria-hidden="true" viewBox="0 0 460 200" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M230 120L150.93 58.78" fill="none" stroke="#74A194" stroke-width="12"/><path d="M230 120L309.07 58.78" fill="none" stroke="#74A194" stroke-width="12"/><path d="M181 82.04A62 62 0 0 1 279 82.04" stroke="#347769" stroke-width="2" fill="none"/><text x="230" y="41" text-anchor="middle" font-size="18" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="currentColor">104.5°</text><circle cx="234" cy="126" r="39" fill="#18483620"/><circle cx="230" cy="120" r="39" fill="#BF6337"/><circle cx="219.86" cy="107.13" r="8.97" fill="#ffffff47"/><text x="230" y="126" text-anchor="middle" font-size="19" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#FFFFFB">O</text><circle cx="154.93" cy="64.78" r="24" fill="#18483620"/><circle cx="150.93" cy="58.78" r="24" fill="#FFFFFB"/><circle cx="144.69" cy="50.86" r="5.5200000000000005" fill="#ffffff47"/><text x="150.93" y="64.78" text-anchor="middle" font-size="19" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#196657">H</text><circle cx="313.07" cy="64.78" r="24" fill="#18483620"/><circle cx="309.07" cy="58.78" r="24" fill="#FFFFFB"/><circle cx="302.83" cy="50.86" r="5.5200000000000005" fill="#ffffff47"/><text x="309.07" y="64.78" text-anchor="middle" font-size="19" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#196657">H</text><path d="M120 96q-70 63 90 67m-13-6 13 6-16 5" stroke="#72A999" stroke-width="2" fill="none"/></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>化学 · Avogadro</span><small>MOL · SDF · XYZ</small></div>
+        <h3 id="model-molecule">分子结构与键角<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>拖动三维结构，选三点量夹角。调整角度再导出坐标。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./studio/index.html#chem/mol">打开工具</a><button type="button" data-instructions="molecule" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#e0efe7;--hue:#136251">化学 · Avogadro　/　MOL · SDF · XYZ</div>
+      <h2 id="howTitle">分子结构与键角</h2>
+      <ol><li>先用水分子练手。点「打开结构」可以换成自己的单个分子。</li><li>依次选择三个原子，第二个点是角的顶点。旋转视角不会改变测量值。</li><li>点「调整夹角」，拖动滑块并应用。导出 MOL 或 XYZ，再到分子编辑器打开。</li></ol>
+      <p class="finePrint">支持单个小分子的 XYZ 或 V2000 MOL / SDF。只移动第三个原子演示几何变化，不做结构优化。二维文件仅作平面测量，XYZ 连线仅作示意。</p>
+      <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="water.mol" data-content="Q2xhc3Nyb29tIG1vZGVsCiAgQ2FtcHVzICAgICAgICAgICAgM0QKSWxsdXN0cmF0aW9uIGZvciBzdHVkeQogIDMgIDIgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDA5OTkgVjIwMDAKICAgIDAuMDAwMCAgICAwLjAwMDAgICAgMC4wMDAwIE8gICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwICAwCiAgIC0wLjc1NjggICAtMC41ODYwICAgIDAuMDAwMCBIICAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMCAgMAogICAgMC43NTY4ICAgLTAuNTg2MCAgICAwLjAwMDAgSCAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAgIDAKICAxICAyICAxICAwCiAgMSAgMyAgMSAgMApNICBFTkQK"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>water.mol</button><button type="button" class="getSample" data-filename="water.xyz" data-content="MwpDbGFzc3Jvb20gY29vcmRpbmF0ZXMgaW4gYW5nc3Ryb20KTyAwIDAgMApIIC0wLjc1Njg0ODA1OTk4NzYwNjggLTAuNTg2MDE0MzgwNDQ4OTc0OSAwCkggMC43NTY4NDgwNTk5ODc2MDY4IC0wLjU4NjAxNDM4MDQ0ODk3NDkgMAo="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>water.xyz</button></div>
+      
+      
+      <a href="./studio/index.html#chem/mol" class="launchModel">打开分子结构与键角<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="model" data-major="space" data-accept="3dm" data-words="rhino 犀牛 建筑 三维 曲面 廊架 参数 3d" data-transfer="" aria-labelledby="model-model" style="--wash:#f4e8d9;--hue:#925022">
+    <a id="model" class="enterModel" href="./model/index.html" aria-label="打开犀牛模型台">
+      <div class="modelArt"><svg viewBox="0 0 460 200" aria-hidden="true"><g stroke-width=".54" stroke-linejoin="round"><path stroke="#37433b" fill="#42554d" d="M144.2 99.7L147.3 100.3L149.3 99L146.2 98.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M147.3 101.4L149.3 100.1L149.3 99L147.3 100.3Z"/><path stroke="#37433b" fill="#547066" d="M144.2 100.7L147.3 101.4L147.3 100.3L144.2 99.7Z"/><path stroke="#37433b" fill="#42554d" d="M145.3 37.5L146.9 37.9L148.2 37L146.6 36.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M146.9 99.9L148.2 99.1L148.2 37L146.9 37.9Z"/><path stroke="#37433b" fill="#547066" d="M145.3 99.6L146.9 99.9L146.9 37.9L145.3 37.5Z"/><path stroke="#37433b" fill="#42554d" d="M187.1 108.7L190.2 109.4L192.3 108L189.1 107.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M190.2 110.4L192.3 109.1L192.3 108L190.2 109.4Z"/><path stroke="#37433b" fill="#547066" d="M187.1 109.8L190.2 110.4L190.2 109.4L187.1 108.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M85.5 127.9L105.6 132.2L160.6 97L140.5 92.8Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M105.6 133.7L160.6 98.5L160.6 97L105.6 132.2Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M85.5 129.5L105.6 133.7L105.6 132.2L85.5 127.9Z"/><path stroke="#31463c" fill="#47574c" d="M137.9 30.8L146.7 35.3L147.9 34.5L139.2 30Z"/><path stroke="#31463c" fill="#324b47" d="M145.9 37.8L147.1 37L147.9 34.5L146.7 35.3Z"/><path stroke="#31463c" fill="#5b6758" d="M137.1 33.4L145.9 37.8L146.7 35.3L137.9 30.8Z"/><path stroke="#37433b" fill="#42554d" d="M144.4 37.5L147.6 38.2L149.1 37.3L145.9 36.6Z"/><path stroke="#37433b" fill="#2f4b44" d="M147.6 38.9L149.1 38L149.1 37.3L147.6 38.2Z"/><path stroke="#37433b" fill="#547066" d="M144.4 38.2L147.6 38.9L147.6 38.2L144.4 37.5Z"/><path stroke="#37433b" fill="#42554d" d="M188.2 61.6L189.8 61.9L191.1 61.1L189.5 60.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M189.8 109L191.1 108.1L191.1 61.1L189.8 61.9Z"/><path stroke="#37433b" fill="#547066" d="M188.2 108.6L189.8 109L189.8 61.9L188.2 61.6Z"/><path stroke="#726a5f" fill="#e5ddce" d="M105.7 132.2L125.8 136.4L180.8 101.2L160.7 97Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M125.8 138L180.8 102.8L180.8 101.2L125.8 136.4Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M105.7 133.7L125.8 138L125.8 136.4L105.7 132.2Z"/><path stroke="#31463c" fill="#47574c" d="M146.5 35.2L189.7 59.4L190.9 58.6L147.7 34.4Z"/><path stroke="#31463c" fill="#324b47" d="M188.7 61.9L190 61.1L190.9 58.6L189.7 59.4Z"/><path stroke="#31463c" fill="#5b6758" d="M145.5 37.7L188.7 61.9L189.7 59.4L146.5 35.2Z"/><path stroke="#726a5f" fill="#e5ddce" d="M220.2 112.2L301.2 129.3L304.2 127.4L223.1 110.3Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M301.2 131.3L304.2 129.4L304.2 127.4L301.2 129.3Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M220.2 114.3L301.2 131.3L301.2 129.3L220.2 112.2Z"/><path stroke="#37433b" fill="#42554d" d="M187.3 61.6L190.6 62.3L192 61.4L188.8 60.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M190.6 63L192 62.1L192 61.4L190.6 62.3Z"/><path stroke="#37433b" fill="#547066" d="M187.3 62.3L190.6 63L190.6 62.3L187.3 61.6Z"/><path stroke="#37433b" fill="#42554d" d="M230 117.7L233.1 118.4L235.2 117.1L232 116.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M233.1 119.4L235.2 118.1L235.2 117.1L233.1 118.4Z"/><path stroke="#37433b" fill="#547066" d="M230 118.8L233.1 119.4L233.1 118.4L230 117.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M125.8 136.4L145.9 140.7L201 105.5L180.9 101.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M145.9 142.2L201 107L201 105.5L145.9 140.7Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M125.8 138L145.9 142.2L145.9 140.7L125.8 136.4Z"/><path stroke="#37433b" fill="#42554d" d="M231.1 74.1L232.8 74.4L234.1 73.6L232.4 73.3Z"/><path stroke="#37433b" fill="#2f4b44" d="M232.8 118L234.1 117.1L234.1 73.6L232.8 74.4Z"/><path stroke="#37433b" fill="#547066" d="M231.1 117.6L232.8 118L232.8 74.4L231.1 74.1Z"/><path stroke="#31463c" fill="#47574c" d="M189 59L232.2 71.6L233.5 70.8L190.3 58.2Z"/><path stroke="#31463c" fill="#324b47" d="M232 74.4L233.2 73.6L233.5 70.8L232.2 71.6Z"/><path stroke="#31463c" fill="#5b6758" d="M188.8 61.8L232 74.4L232.2 71.6L189 59Z"/><path stroke="#37433b" fill="#42554d" d="M104.1 125.3L107.2 126L109.3 124.6L106.1 124Z"/><path stroke="#37433b" fill="#2f4b44" d="M107.2 127L109.3 125.7L109.3 124.6L107.2 126Z"/><path stroke="#37433b" fill="#547066" d="M104.1 126.4L107.2 127L107.2 126L104.1 125.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M91.1 53.7L92.7 54L145.5 22.4L143.8 22Z"/><path stroke="#894927" fill="#975327" d="M92.7 58.4L145.4 26.8L145.5 22.4L92.7 54Z"/><path stroke="#894927" fill="#c57940" d="M91 58.1L92.7 58.4L92.7 54L91.1 53.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M146 140.7L166.1 144.9L221.2 109.7L201.1 105.5Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M166.1 146.4L221.2 111.3L221.2 109.7L166.1 144.9Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M146 142.2L166.1 146.4L166.1 144.9L146 140.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M95.7 53.4L97.4 53.8L150.1 25L148.5 24.7Z"/><path stroke="#894927" fill="#975327" d="M97.3 58.3L150 29.5L150.1 25L97.4 53.8Z"/><path stroke="#894927" fill="#c57940" d="M95.6 57.9L97.3 58.3L97.4 53.8L95.7 53.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M100.4 53.5L102.1 53.8L154.8 27.7L153.1 27.4Z"/><path stroke="#894927" fill="#975327" d="M101.9 58.4L154.6 32.2L154.8 27.7L102.1 53.8Z"/><path stroke="#894927" fill="#c57940" d="M100.2 58L101.9 58.4L102.1 53.8L100.4 53.5Z"/><path stroke="#894927" fill="#f2bb7c" d="M105 54.7L106.7 55L159.5 30.5L157.8 30.1Z"/><path stroke="#894927" fill="#975327" d="M106.5 59.6L159.2 35L159.5 30.5L106.7 55Z"/><path stroke="#894927" fill="#c57940" d="M104.8 59.2L106.5 59.6L106.7 55L105 54.7Z"/><path stroke="#37433b" fill="#42554d" d="M230.3 74.1L233.5 74.8L234.9 73.9L231.7 73.2Z"/><path stroke="#37433b" fill="#2f4b44" d="M233.5 75.5L234.9 74.6L234.9 73.9L233.5 74.8Z"/><path stroke="#37433b" fill="#547066" d="M230.3 74.8L233.5 75.5L233.5 74.8L230.3 74.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M109.7 55.9L111.4 56.2L164.1 33.3L162.4 32.9Z"/><path stroke="#894927" fill="#975327" d="M111.1 60.8L163.8 37.8L164.1 33.3L111.4 56.2Z"/><path stroke="#894927" fill="#c57940" d="M109.4 60.4L111.1 60.8L111.4 56.2L109.7 55.9Z"/><path stroke="#726a5f" fill="#e5ddce" d="M142.5 124.4L145.9 125.1L149.4 122.9L146 122.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M145.9 130.5L149.4 128.3L149.4 122.9L145.9 125.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M142.5 129.8L145.9 130.5L145.9 125.1L142.5 124.4Z"/><path stroke="#37433b" fill="#42554d" d="M272.9 126.7L276 127.4L278.1 126.1L275 125.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M276 128.5L278.1 127.2L278.1 126.1L276 127.4Z"/><path stroke="#37433b" fill="#547066" d="M272.9 127.8L276 128.5L276 127.4L272.9 126.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M114.4 57.1L116 57.4L168.8 36L167.1 35.7Z"/><path stroke="#894927" fill="#975327" d="M115.7 62L168.4 40.6L168.8 36L116 57.4Z"/><path stroke="#894927" fill="#c57940" d="M114 61.6L115.7 62L116 57.4L114.4 57.1Z"/><path stroke="#726a5f" fill="#e5ddce" d="M166.2 144.9L186.3 149.1L241.3 113.9L221.2 109.7Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M186.3 150.7L241.3 115.5L241.3 113.9L186.3 149.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M166.2 146.5L186.3 150.7L186.3 149.1L166.2 144.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M119 58.3L120.7 58.6L173.4 38.8L171.7 38.4Z"/><path stroke="#894927" fill="#975327" d="M120.3 63.2L173 43.4L173.4 38.8L120.7 58.6Z"/><path stroke="#894927" fill="#c57940" d="M118.6 62.9L120.3 63.2L120.7 58.6L119 58.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M123.7 59.5L125.3 59.8L178.1 41.6L176.4 41.2Z"/><path stroke="#894927" fill="#975327" d="M124.9 64.4L177.6 46.2L178.1 41.6L125.3 59.8Z"/><path stroke="#894927" fill="#c57940" d="M123.2 64.1L124.9 64.4L125.3 59.8L123.7 59.5Z"/><path stroke="#37433b" fill="#42554d" d="M105.2 57.6L106.8 57.9L108.1 57.1L106.5 56.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M106.8 125.6L108.1 124.7L108.1 57.1L106.8 57.9Z"/><path stroke="#37433b" fill="#547066" d="M105.2 125.2L106.8 125.6L106.8 57.9L105.2 57.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M128.3 60.7L130 61L182.7 44.3L181.1 44Z"/><path stroke="#894927" fill="#975327" d="M129.5 65.6L182.3 49L182.7 44.3L130 61Z"/><path stroke="#894927" fill="#c57940" d="M127.8 65.3L129.5 65.6L130 61L128.3 60.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M133 61.9L134.6 62.2L187.4 47.1L185.7 46.8Z"/><path stroke="#894927" fill="#975327" d="M134.1 66.8L186.9 51.7L187.4 47.1L134.6 62.2Z"/><path stroke="#894927" fill="#c57940" d="M132.4 66.5L134.1 66.8L134.6 62.2L133 61.9Z"/><path stroke="#904325" fill="#d88948" d="M139.6 120.5L192.2 131.6L193.1 131L140.5 119.9Z"/><path stroke="#904325" fill="#904325" d="M192.2 132.5L193.1 132L193.1 131L192.2 131.6Z"/><path stroke="#904325" fill="#ae5c34" d="M139.6 121.5L192.2 132.5L192.2 131.6L139.6 120.5Z"/><path stroke="#904325" fill="#d88948" d="M138.6 121.1L191.3 132.2L192.1 131.6L139.5 120.5Z"/><path stroke="#904325" fill="#904325" d="M191.3 133.2L192.1 132.6L192.1 131.6L191.3 132.2Z"/><path stroke="#904325" fill="#ae5c34" d="M138.6 122.1L191.3 133.2L191.3 132.2L138.6 121.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M137.6 63.1L139.3 63.4L192 49.9L190.4 49.5Z"/><path stroke="#894927" fill="#975327" d="M138.7 68.1L191.5 54.5L192 49.9L139.3 63.4Z"/><path stroke="#894927" fill="#c57940" d="M137.1 67.7L138.7 68.1L139.3 63.4L137.6 63.1Z"/><path stroke="#904325" fill="#d88948" d="M137.7 121.7L190.3 132.8L191.2 132.2L138.6 121.2Z"/><path stroke="#904325" fill="#904325" d="M190.3 133.8L191.2 133.2L191.2 132.2L190.3 132.8Z"/><path stroke="#904325" fill="#ae5c34" d="M137.7 122.7L190.3 133.8L190.3 132.8L137.7 121.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M186.3 149.1L206.4 153.4L261.5 118.2L241.4 114Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M206.4 154.9L261.5 119.7L261.5 118.2L206.4 153.4Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M186.3 150.7L206.4 154.9L206.4 153.4L186.3 149.1Z"/><path stroke="#37433b" fill="#42554d" d="M147 134.3L150.1 135L152.2 133.7L149 133Z"/><path stroke="#37433b" fill="#2f4b44" d="M150.1 136L152.2 134.7L152.2 133.7L150.1 135Z"/><path stroke="#37433b" fill="#547066" d="M147 135.4L150.1 136L150.1 135L147 134.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M142.3 64.3L143.9 64.6L196.7 52.7L195 52.3Z"/><path stroke="#894927" fill="#975327" d="M143.3 69.3L196.1 57.3L196.7 52.7L143.9 64.6Z"/><path stroke="#894927" fill="#c57940" d="M141.7 68.9L143.3 69.3L143.9 64.6L142.3 64.3Z"/><path stroke="#904325" fill="#d88948" d="M136.7 122.3L189.3 133.4L190.2 132.8L137.6 121.8Z"/><path stroke="#904325" fill="#904325" d="M189.3 134.4L190.2 133.8L190.2 132.8L189.3 133.4Z"/><path stroke="#904325" fill="#ae5c34" d="M136.7 123.3L189.3 134.4L189.3 133.4L136.7 122.3Z"/><path stroke="#31463c" fill="#47574c" d="M231.4 71.6L274.6 67.8L275.9 67L232.6 70.8Z"/><path stroke="#31463c" fill="#324b47" d="M275.4 70.7L276.7 69.9L275.9 67L274.6 67.8Z"/><path stroke="#31463c" fill="#5b6758" d="M232.2 74.5L275.4 70.7L274.6 67.8L231.4 71.6Z"/><path stroke="#37433b" fill="#42554d" d="M274 70.3L275.7 70.6L277 69.8L275.3 69.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M275.7 127L277 126.2L277 69.8L275.7 70.6Z"/><path stroke="#37433b" fill="#547066" d="M274 126.7L275.7 127L275.7 70.6L274 70.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M146.9 66.9L148.6 67.3L201.3 54L199.6 53.6Z"/><path stroke="#894927" fill="#975327" d="M148 71.9L200.7 58.6L201.3 54L148.6 67.3Z"/><path stroke="#894927" fill="#c57940" d="M146.3 71.6L148 71.9L148.6 67.3L146.9 66.9Z"/><path stroke="#726a5f" fill="#e5ddce" d="M88.1 129.3L326.5 179.5L379.9 145.3L141.5 95.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M326.5 182L379.9 147.9L379.9 145.3L326.5 179.5Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M88.1 131.9L326.5 182L326.5 179.5L88.1 129.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M151.5 69.7L153.2 70.1L205.9 55.1L204.2 54.8Z"/><path stroke="#894927" fill="#975327" d="M152.6 74.7L205.4 59.8L205.9 55.1L153.2 70.1Z"/><path stroke="#894927" fill="#c57940" d="M151 74.4L152.6 74.7L153.2 70.1L151.5 69.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M280.7 130L284.1 130.7L287.6 128.5L284.2 127.8Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M284.1 136.1L287.6 133.8L287.6 128.5L284.1 130.7Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M280.7 135.3L284.1 136.1L284.1 130.7L280.7 130Z"/><path stroke="#894927" fill="#f2bb7c" d="M156.1 72.5L157.8 72.9L210.5 56.3L208.8 56Z"/><path stroke="#894927" fill="#975327" d="M157.3 77.5L210 60.9L210.5 56.3L157.8 72.9Z"/><path stroke="#894927" fill="#c57940" d="M155.6 77.2L157.3 77.5L157.8 72.9L156.1 72.5Z"/><path stroke="#726a5f" fill="#e5ddce" d="M180.4 132.4L183.8 133.1L187.3 130.9L183.9 130.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M183.8 138.4L187.3 136.2L187.3 130.9L183.8 133.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M180.4 137.7L183.8 138.4L183.8 133.1L180.4 132.4Z"/><path stroke="#31463c" fill="#47574c" d="M97.2 54.7L105.9 55L107.2 54.2L98.4 53.9Z"/><path stroke="#31463c" fill="#324b47" d="M106.4 58L107.7 57.2L107.2 54.2L105.9 55Z"/><path stroke="#31463c" fill="#5b6758" d="M97.7 57.6L106.4 58L105.9 55L97.2 54.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M160.7 75.3L162.4 75.7L215.1 57.5L213.4 57.1Z"/><path stroke="#894927" fill="#975327" d="M161.9 80.3L214.7 62.1L215.1 57.5L162.4 75.7Z"/><path stroke="#894927" fill="#c57940" d="M160.3 80L161.9 80.3L162.4 75.7L160.7 75.3Z"/><path stroke="#37433b" fill="#42554d" d="M104.3 57.6L107.6 58.3L109 57.4L105.8 56.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M107.6 59L109 58L109 57.4L107.6 58.3Z"/><path stroke="#37433b" fill="#547066" d="M104.3 58.3L107.6 59L107.6 58.3L104.3 57.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M165.3 78.2L167 78.5L219.7 58.7L218.1 58.3Z"/><path stroke="#894927" fill="#975327" d="M166.6 83.1L219.3 63.2L219.7 58.7L167 78.5Z"/><path stroke="#894927" fill="#c57940" d="M164.9 82.8L166.6 83.1L167 78.5L165.3 78.2Z"/><path stroke="#726a5f" fill="#e5ddce" d="M206.5 153.4L226.6 157.6L281.7 122.4L261.6 118.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M226.6 159.2L281.7 124L281.7 122.4L226.6 157.6Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M206.5 154.9L226.6 159.2L226.6 157.6L206.5 153.4Z"/><path stroke="#37433b" fill="#42554d" d="M315.8 135.8L319 136.4L321 135.1L317.9 134.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M319 137.5L321 136.2L321 135.1L319 136.4Z"/><path stroke="#37433b" fill="#547066" d="M315.8 136.8L319 137.5L319 136.4L315.8 135.8Z"/><path stroke="#894927" fill="#f2bb7c" d="M169.9 81L171.6 81.3L224.3 59.8L222.7 59.5Z"/><path stroke="#894927" fill="#975327" d="M171.3 85.9L224 64.4L224.3 59.8L171.6 81.3Z"/><path stroke="#894927" fill="#c57940" d="M169.6 85.5L171.3 85.9L171.6 81.3L169.9 81Z"/><path stroke="#894927" fill="#f2bb7c" d="M174.5 83.8L176.2 84.1L228.9 61L227.3 60.6Z"/><path stroke="#894927" fill="#975327" d="M175.9 88.7L228.6 65.5L228.9 61L176.2 84.1Z"/><path stroke="#894927" fill="#c57940" d="M174.2 88.3L175.9 88.7L176.2 84.1L174.5 83.8Z"/><path stroke="#37433b" fill="#42554d" d="M273.2 70.3L276.4 71L277.8 70.1L274.6 69.4Z"/><path stroke="#37433b" fill="#2f4b44" d="M276.4 71.7L277.8 70.8L277.8 70.1L276.4 71Z"/><path stroke="#37433b" fill="#547066" d="M273.2 71L276.4 71.7L276.4 71L273.2 70.3Z"/><path stroke="#904325" fill="#d88948" d="M277.8 126.1L330.4 137.1L331.3 136.6L278.7 125.5Z"/><path stroke="#904325" fill="#904325" d="M330.4 138.1L331.3 137.5L331.3 136.6L330.4 137.1Z"/><path stroke="#904325" fill="#ae5c34" d="M277.8 127.1L330.4 138.1L330.4 137.1L277.8 126.1Z"/><path stroke="#37433b" fill="#42554d" d="M148.1 70.6L149.8 70.9L151.1 70.1L149.4 69.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M149.8 134.6L151.1 133.7L151.1 70.1L149.8 70.9Z"/><path stroke="#37433b" fill="#547066" d="M148.1 134.2L149.8 134.6L149.8 70.9L148.1 70.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M179.1 86.6L180.8 87L233.6 62.2L231.9 61.8Z"/><path stroke="#894927" fill="#975327" d="M180.6 91.5L233.3 66.7L233.6 62.2L180.8 87Z"/><path stroke="#894927" fill="#c57940" d="M178.9 91.1L180.6 91.5L180.8 87L179.1 86.6Z"/><path stroke="#904325" fill="#d88948" d="M276.8 126.7L329.4 137.7L330.3 137.2L277.7 126.1Z"/><path stroke="#904325" fill="#904325" d="M329.4 138.7L330.3 138.2L330.3 137.2L329.4 137.7Z"/><path stroke="#904325" fill="#ae5c34" d="M276.8 127.7L329.4 138.7L329.4 137.7L276.8 126.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M183.7 89.4L185.4 89.8L238.2 63.3L236.5 63Z"/><path stroke="#894927" fill="#975327" d="M185.2 94.3L238 67.8L238.2 63.3L185.4 89.8Z"/><path stroke="#894927" fill="#c57940" d="M183.5 93.9L185.2 94.3L185.4 89.8L183.7 89.4Z"/><path stroke="#904325" fill="#d88948" d="M275.9 127.3L328.5 138.4L329.4 137.8L276.7 126.7Z"/><path stroke="#904325" fill="#904325" d="M328.5 139.3L329.4 138.8L329.4 137.8L328.5 138.4Z"/><path stroke="#904325" fill="#ae5c34" d="M275.9 128.3L328.5 139.3L328.5 138.4L275.9 127.3Z"/><path stroke="#904325" fill="#d88948" d="M274.9 127.9L327.5 139L328.4 138.4L275.8 127.3Z"/><path stroke="#904325" fill="#904325" d="M327.5 140L328.4 139.4L328.4 138.4L327.5 139Z"/><path stroke="#904325" fill="#ae5c34" d="M274.9 128.9L327.5 140L327.5 139L274.9 127.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M188.3 91.7L190 92L242.8 63.3L241.1 63Z"/><path stroke="#894927" fill="#975327" d="M189.9 96.5L242.6 67.8L242.8 63.3L190 92Z"/><path stroke="#894927" fill="#c57940" d="M188.2 96.1L189.9 96.5L190 92L188.3 91.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M226.7 157.6L246.8 161.9L301.8 126.7L281.7 122.4Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M246.8 163.4L301.8 128.2L301.8 126.7L246.8 161.9Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M226.7 159.2L246.8 163.4L246.8 161.9L226.7 157.6Z"/><path stroke="#31463c" fill="#47574c" d="M106 55L149.2 68.1L150.5 67.3L107.3 54.2Z"/><path stroke="#31463c" fill="#324b47" d="M149 70.9L150.2 70.1L150.5 67.3L149.2 68.1Z"/><path stroke="#31463c" fill="#5b6758" d="M105.7 57.8L149 70.9L149.2 68.1L106 55Z"/><path stroke="#37433b" fill="#42554d" d="M189.9 143.3L193 144L195.1 142.7L192 142Z"/><path stroke="#37433b" fill="#2f4b44" d="M193 145.1L195.1 143.8L195.1 142.7L193 144Z"/><path stroke="#37433b" fill="#547066" d="M189.9 144.4L193 145.1L193 144L189.9 143.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M192.9 93.6L194.6 93.9L247.4 62.6L245.7 62.2Z"/><path stroke="#894927" fill="#975327" d="M194.5 98.4L247.3 67L247.4 62.6L194.6 93.9Z"/><path stroke="#894927" fill="#c57940" d="M192.9 98L194.5 98.4L194.6 93.9L192.9 93.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M197.5 95.5L199.2 95.9L251.9 61.9L250.3 61.5Z"/><path stroke="#894927" fill="#975327" d="M199.2 100.3L252 66.3L251.9 61.9L199.2 95.9Z"/><path stroke="#894927" fill="#c57940" d="M197.5 99.9L199.2 100.3L199.2 95.9L197.5 95.5Z"/><path stroke="#726a5f" fill="#e5ddce" d="M318.6 138L322 138.7L325.5 136.5L322.1 135.7Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M322 144L325.5 141.8L325.5 136.5L322 138.7Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M318.6 143.3L322 144L322 138.7L318.6 138Z"/><path stroke="#37433b" fill="#42554d" d="M316.9 67.7L318.6 68L319.9 67.2L318.2 66.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M318.6 136L319.9 135.2L319.9 67.2L318.6 68Z"/><path stroke="#37433b" fill="#547066" d="M316.9 135.7L318.6 136L318.6 68L316.9 67.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M202.1 97.4L203.8 97.8L256.5 61.2L254.9 60.8Z"/><path stroke="#894927" fill="#975327" d="M203.9 102.1L256.6 65.5L256.5 61.2L203.8 97.8Z"/><path stroke="#894927" fill="#c57940" d="M202.2 101.8L203.9 102.1L203.8 97.8L202.1 97.4Z"/><path stroke="#31463c" fill="#47574c" d="M274.3 67.8L317.6 65.1L318.8 64.3L275.6 67Z"/><path stroke="#31463c" fill="#324b47" d="M318.3 68.1L319.6 67.3L318.8 64.3L317.6 65.1Z"/><path stroke="#31463c" fill="#5b6758" d="M275.1 70.7L318.3 68.1L317.6 65.1L274.3 67.8Z"/><path stroke="#37433b" fill="#42554d" d="M147.3 70.6L150.5 71.3L151.9 70.3L148.7 69.7Z"/><path stroke="#37433b" fill="#2f4b44" d="M150.5 71.9L151.9 71L151.9 70.3L150.5 71.3Z"/><path stroke="#37433b" fill="#547066" d="M147.3 71.3L150.5 71.9L150.5 71.3L147.3 70.6Z"/><path stroke="#894927" fill="#f2bb7c" d="M206.7 99.4L208.4 99.7L261.1 60.5L259.5 60.1Z"/><path stroke="#894927" fill="#975327" d="M208.5 104L261.3 64.8L261.1 60.5L208.4 99.7Z"/><path stroke="#894927" fill="#c57940" d="M206.9 103.6L208.5 104L208.4 99.7L206.7 99.4Z"/><path stroke="#726a5f" fill="#e5ddce" d="M246.8 161.9L266.9 166.1L322 130.9L301.9 126.7Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M266.9 167.6L322 132.5L322 130.9L266.9 166.1Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M246.8 163.4L266.9 167.6L266.9 166.1L246.8 161.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M211.3 101.3L213 101.6L265.7 59.8L264 59.4Z"/><path stroke="#894927" fill="#975327" d="M213.2 105.9L266 64L265.7 59.8L213 101.6Z"/><path stroke="#894927" fill="#c57940" d="M211.5 105.5L213.2 105.9L213 101.6L211.3 101.3Z"/><path stroke="#37433b" fill="#42554d" d="M358.7 144.8L361.9 145.4L363.9 144.1L360.8 143.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M361.9 146.5L363.9 145.2L363.9 144.1L361.9 145.4Z"/><path stroke="#37433b" fill="#547066" d="M358.7 145.9L361.9 146.5L361.9 145.4L358.7 144.8Z"/><path stroke="#37433b" fill="#42554d" d="M191 94.7L192.7 95L194 94.2L192.3 93.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M192.7 143.6L194 142.8L194 94.2L192.7 95Z"/><path stroke="#37433b" fill="#547066" d="M191 143.3L192.7 143.6L192.7 95L191 94.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M215.9 103.2L217.6 103.6L270.3 59.1L268.6 58.7Z"/><path stroke="#894927" fill="#975327" d="M217.9 107.7L270.6 63.3L270.3 59.1L217.6 103.6Z"/><path stroke="#894927" fill="#c57940" d="M216.2 107.4L217.9 107.7L217.6 103.6L215.9 103.2Z"/><path stroke="#894927" fill="#f2bb7c" d="M220.5 105.1L222.2 105.5L274.9 58.4L273.2 58Z"/><path stroke="#894927" fill="#975327" d="M222.5 109.6L275.3 62.5L274.9 58.4L222.2 105.5Z"/><path stroke="#894927" fill="#c57940" d="M220.9 109.2L222.5 109.6L222.2 105.5L220.5 105.1Z"/><path stroke="#31463c" fill="#47574c" d="M149.3 68.2L192.5 92.5L193.8 91.7L150.5 67.4Z"/><path stroke="#31463c" fill="#324b47" d="M191.5 95L192.8 94.2L193.8 91.7L192.5 92.5Z"/><path stroke="#31463c" fill="#5b6758" d="M148.3 70.7L191.5 95L192.5 92.5L149.3 68.2Z"/><path stroke="#894927" fill="#f2bb7c" d="M225.1 107.1L226.8 107.4L279.5 57.7L277.8 57.3Z"/><path stroke="#894927" fill="#975327" d="M227.2 111.4L280 61.7L279.5 57.7L226.8 107.4Z"/><path stroke="#894927" fill="#c57940" d="M225.5 111.1L227.2 111.4L226.8 107.4L225.1 107.1Z"/><path stroke="#726a5f" fill="#e5ddce" d="M267 166.1L287.1 170.3L342.2 135.1L322.1 130.9Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M287.1 171.9L342.2 136.7L342.2 135.1L287.1 170.3Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M267 167.7L287.1 171.9L287.1 170.3L267 166.1Z"/><path stroke="#37433b" fill="#42554d" d="M316.1 67.7L319.3 68.4L320.7 67.4L317.5 66.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M319.3 69L320.7 68.1L320.7 67.4L319.3 68.4Z"/><path stroke="#37433b" fill="#547066" d="M316.1 68.4L319.3 69L319.3 68.4L316.1 67.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M163.8 148.3L244.9 165.3L247.8 163.4L166.8 146.4Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M244.9 167.4L247.8 165.5L247.8 163.4L244.9 165.3Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M163.8 150.3L244.9 167.4L244.9 165.3L163.8 148.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M229.7 108.2L231.4 108.5L284.1 57.1L282.4 56.8Z"/><path stroke="#894927" fill="#975327" d="M231.9 112.5L284.6 61.1L284.1 57.1L231.4 108.5Z"/><path stroke="#894927" fill="#c57940" d="M230.2 112.2L231.9 112.5L231.4 108.5L229.7 108.2Z"/><path stroke="#37433b" fill="#42554d" d="M232.8 152.4L236 153L238 151.7L234.9 151.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M236 154.1L238 152.8L238 151.7L236 153Z"/><path stroke="#37433b" fill="#547066" d="M232.8 153.4L236 154.1L236 153L232.8 152.4Z"/><path stroke="#37433b" fill="#42554d" d="M190.2 94.7L193.4 95.4L194.8 94.5L191.6 93.8Z"/><path stroke="#37433b" fill="#2f4b44" d="M193.4 96L194.8 95.1L194.8 94.5L193.4 95.4Z"/><path stroke="#37433b" fill="#547066" d="M190.2 95.4L193.4 96L193.4 95.4L190.2 94.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M234.3 107.9L236 108.3L288.7 56.9L287.1 56.5Z"/><path stroke="#894927" fill="#975327" d="M236.5 112.3L289.2 60.8L288.7 56.9L236 108.3Z"/><path stroke="#894927" fill="#c57940" d="M234.8 111.9L236.5 112.3L236 108.3L234.3 107.9Z"/><path stroke="#37433b" fill="#42554d" d="M359.9 82.1L361.5 82.4L362.8 81.6L361.2 81.2Z"/><path stroke="#37433b" fill="#2f4b44" d="M361.5 145L362.8 144.2L362.8 81.6L361.5 82.4Z"/><path stroke="#37433b" fill="#547066" d="M359.9 144.7L361.5 145L361.5 82.4L359.9 82.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M239 107.7L240.6 108L293.4 56.6L291.7 56.2Z"/><path stroke="#894927" fill="#975327" d="M241.1 112L293.9 60.6L293.4 56.6L240.6 108Z"/><path stroke="#894927" fill="#c57940" d="M239.5 111.7L241.1 112L240.6 108L239 107.7Z"/><path stroke="#726a5f" fill="#e5ddce" d="M287.2 170.3L307.3 174.6L362.3 139.4L342.2 135.2Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M307.3 176.1L362.3 140.9L362.3 139.4L307.3 174.6Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M287.2 171.9L307.3 176.1L307.3 174.6L287.2 170.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M243.6 107.4L245.3 107.8L298 56.3L296.3 55.9Z"/><path stroke="#894927" fill="#975327" d="M245.8 111.7L298.5 60.3L298 56.3L245.3 107.8Z"/><path stroke="#894927" fill="#c57940" d="M244.1 111.4L245.8 111.7L245.3 107.8L243.6 107.4Z"/><path stroke="#31463c" fill="#47574c" d="M317.8 65.1L361 79.6L362.3 78.8L319.1 64.3Z"/><path stroke="#31463c" fill="#324b47" d="M360.7 82.4L361.9 81.6L362.3 78.8L361 79.6Z"/><path stroke="#31463c" fill="#5b6758" d="M317.5 67.9L360.7 82.4L361 79.6L317.8 65.1Z"/><path stroke="#37433b" fill="#42554d" d="M233.9 109.4L235.6 109.7L236.9 108.9L235.2 108.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M235.6 152.6L236.9 151.8L236.9 108.9L235.6 109.7Z"/><path stroke="#37433b" fill="#547066" d="M233.9 152.3L235.6 152.6L235.6 109.7L233.9 109.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M248.2 107.1L249.9 107.5L302.6 56L301 55.6Z"/><path stroke="#894927" fill="#975327" d="M250.4 111.5L303.1 60L302.6 56L249.9 107.5Z"/><path stroke="#894927" fill="#c57940" d="M248.7 111.1L250.4 111.5L249.9 107.5L248.2 107.1Z"/><path stroke="#31463c" fill="#47574c" d="M191.9 92.1L235.1 106.9L236.4 106.1L193.2 91.3Z"/><path stroke="#31463c" fill="#324b47" d="M234.8 109.7L236 108.9L236.4 106.1L235.1 106.9Z"/><path stroke="#31463c" fill="#5b6758" d="M191.5 94.9L234.8 109.7L235.1 106.9L191.9 92.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M252.8 106.9L254.5 107.2L307.3 55.7L305.6 55.3Z"/><path stroke="#894927" fill="#975327" d="M255 111.2L307.8 59.7L307.3 55.7L254.5 107.2Z"/><path stroke="#894927" fill="#c57940" d="M253.3 110.9L255 111.2L254.5 107.2L252.8 106.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M257.5 106.6L259.2 107L311.9 55.4L310.2 55.1Z"/><path stroke="#894927" fill="#975327" d="M259.7 111L312.4 59.4L311.9 55.4L259.2 107Z"/><path stroke="#894927" fill="#c57940" d="M258 110.6L259.7 111L259.2 107L257.5 106.6Z"/><path stroke="#726a5f" fill="#e5ddce" d="M307.4 174.6L327.5 178.8L382.5 143.6L362.4 139.4Z"/><path stroke="#726a5f" fill="#b6ac9c" d="M327.5 180.4L382.5 145.2L382.5 143.6L327.5 178.8Z"/><path stroke="#726a5f" fill="#c9b8a2" d="M307.4 176.1L327.5 180.4L327.5 178.8L307.4 174.6Z"/><path stroke="#37433b" fill="#42554d" d="M359 82.1L362.2 82.8L363.7 81.9L360.4 81.2Z"/><path stroke="#37433b" fill="#2f4b44" d="M362.2 83.4L363.7 82.5L363.7 81.9L362.2 82.8Z"/><path stroke="#37433b" fill="#547066" d="M359 82.8L362.2 83.4L362.2 82.8L359 82.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M262.1 106.4L263.8 106.7L316.5 55.1L314.8 54.8Z"/><path stroke="#894927" fill="#975327" d="M264.3 110.7L317 59.1L316.5 55.1L263.8 106.7Z"/><path stroke="#894927" fill="#c57940" d="M262.6 110.3L264.3 110.7L263.8 106.7L262.1 106.4Z"/><path stroke="#37433b" fill="#42554d" d="M233.1 109.4L236.3 110.1L237.7 109.1L234.5 108.5Z"/><path stroke="#37433b" fill="#2f4b44" d="M236.3 110.7L237.7 109.8L237.7 109.1L236.3 110.1Z"/><path stroke="#37433b" fill="#547066" d="M233.1 110.1L236.3 110.7L236.3 110.1L233.1 109.4Z"/><path stroke="#31463c" fill="#47574c" d="M361 79.7L369.8 84.5L371 83.7L362.3 78.9Z"/><path stroke="#31463c" fill="#324b47" d="M368.9 87L370.1 86.2L371 83.7L369.8 84.5Z"/><path stroke="#31463c" fill="#5b6758" d="M360.1 82.2L368.9 87L369.8 84.5L361 79.7Z"/><path stroke="#37433b" fill="#42554d" d="M275.7 161.4L278.9 162L280.9 160.7L277.8 160.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M278.9 163.1L280.9 161.8L280.9 160.7L278.9 162Z"/><path stroke="#37433b" fill="#547066" d="M275.7 162.5L278.9 163.1L278.9 162L275.7 161.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M266.7 106.1L268.4 106.5L321.2 54.8L319.5 54.5Z"/><path stroke="#894927" fill="#975327" d="M268.9 110.4L321.7 58.8L321.2 54.8L268.4 106.5Z"/><path stroke="#894927" fill="#c57940" d="M267.2 110.1L268.9 110.4L268.4 106.5L266.7 106.1Z"/><path stroke="#894927" fill="#f2bb7c" d="M271.4 105.8L273 106.1L325.8 54.7L324.1 54.4Z"/><path stroke="#894927" fill="#975327" d="M273.5 110.1L326.3 58.7L325.8 54.7L273 106.1Z"/><path stroke="#894927" fill="#c57940" d="M271.9 109.8L273.5 110.1L273 106.1L271.4 105.8Z"/><path stroke="#894927" fill="#f2bb7c" d="M276 105L277.7 105.4L330.5 56.6L328.8 56.2Z"/><path stroke="#894927" fill="#975327" d="M278.1 109.4L330.9 60.7L330.5 56.6L277.7 105.4Z"/><path stroke="#894927" fill="#c57940" d="M276.5 109.1L278.1 109.4L277.7 105.4L276 105Z"/><path stroke="#894927" fill="#f2bb7c" d="M280.7 104.3L282.4 104.6L335.1 58.4L333.4 58.1Z"/><path stroke="#894927" fill="#975327" d="M282.7 108.7L335.5 62.6L335.1 58.4L282.4 104.6Z"/><path stroke="#894927" fill="#c57940" d="M281.1 108.4L282.7 108.7L282.4 104.6L280.7 104.3Z"/><path stroke="#894927" fill="#f2bb7c" d="M285.4 103.5L287 103.9L339.8 60.3L338.1 59.9Z"/><path stroke="#894927" fill="#975327" d="M287.3 108L340.1 64.5L339.8 60.3L287 103.9Z"/><path stroke="#894927" fill="#c57940" d="M285.6 107.7L287.3 108L287 103.9L285.4 103.5Z"/><path stroke="#31463c" fill="#47574c" d="M234.3 106.8L277.5 104.4L278.7 103.6L235.5 106Z"/><path stroke="#31463c" fill="#324b47" d="M278.2 107.3L279.5 106.5L278.7 103.6L277.5 104.4Z"/><path stroke="#31463c" fill="#5b6758" d="M235 109.8L278.2 107.3L277.5 104.4L234.3 106.8Z"/><path stroke="#37433b" fill="#42554d" d="M276.9 106.9L278.5 107.3L279.8 106.4L278.2 106.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M278.5 161.6L279.8 160.8L279.8 106.4L278.5 107.3Z"/><path stroke="#37433b" fill="#547066" d="M276.9 161.3L278.5 161.6L278.5 107.3L276.9 106.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M290 102.7L291.7 103.1L344.5 62.1L342.8 61.8Z"/><path stroke="#894927" fill="#975327" d="M291.9 107.3L344.7 66.4L344.5 62.1L291.7 103.1Z"/><path stroke="#894927" fill="#c57940" d="M290.2 107L291.9 107.3L291.7 103.1L290 102.7Z"/><path stroke="#894927" fill="#f2bb7c" d="M294.7 102L296.4 102.3L349.1 64L347.4 63.6Z"/><path stroke="#894927" fill="#975327" d="M296.5 106.6L349.3 68.3L349.1 64L296.4 102.3Z"/><path stroke="#894927" fill="#c57940" d="M294.8 106.3L296.5 106.6L296.4 102.3L294.7 102Z"/><path stroke="#894927" fill="#f2bb7c" d="M299.4 101.2L301 101.6L353.8 65.8L352.1 65.5Z"/><path stroke="#894927" fill="#975327" d="M301.1 105.9L353.9 70.2L353.8 65.8L301 101.6Z"/><path stroke="#894927" fill="#c57940" d="M299.4 105.6L301.1 105.9L301 101.6L299.4 101.2Z"/><path stroke="#894927" fill="#f2bb7c" d="M304 100.4L305.7 100.8L358.5 67.7L356.8 67.3Z"/><path stroke="#894927" fill="#975327" d="M305.7 105.2L358.4 72.1L358.5 67.7L305.7 100.8Z"/><path stroke="#894927" fill="#c57940" d="M304 104.8L305.7 105.2L305.7 100.8L304 100.4Z"/><path stroke="#37433b" fill="#42554d" d="M318.7 170.4L321.8 171.1L323.8 169.8L320.7 169.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M321.8 172.1L323.8 170.8L323.8 169.8L321.8 171.1Z"/><path stroke="#37433b" fill="#547066" d="M318.7 171.5L321.8 172.1L321.8 171.1L318.7 170.4Z"/><path stroke="#894927" fill="#f2bb7c" d="M308.7 99.7L310.4 100L363.1 69.5L361.4 69.1Z"/><path stroke="#894927" fill="#975327" d="M310.3 104.5L363 73.9L363.1 69.5L310.4 100Z"/><path stroke="#894927" fill="#c57940" d="M308.6 104.1L310.3 104.5L310.4 100L308.7 99.7Z"/><path stroke="#37433b" fill="#42554d" d="M276 106.9L279.2 107.6L280.7 106.7L277.4 106Z"/><path stroke="#37433b" fill="#2f4b44" d="M279.2 108.3L280.7 107.4L280.7 106.7L279.2 107.6Z"/><path stroke="#37433b" fill="#547066" d="M276 107.6L279.2 108.3L279.2 107.6L276 106.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M313.4 98.9L315.1 99.3L367.8 71.3L366.1 71Z"/><path stroke="#894927" fill="#975327" d="M314.9 103.8L367.6 75.8L367.8 71.3L315.1 99.3Z"/><path stroke="#894927" fill="#c57940" d="M313.2 103.4L314.9 103.8L315.1 99.3L313.4 98.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M318 98.9L319.7 99.2L372.5 74L370.8 73.6Z"/><path stroke="#894927" fill="#975327" d="M319.5 103.8L372.2 78.5L372.5 74L319.7 99.2Z"/><path stroke="#894927" fill="#c57940" d="M317.8 103.4L319.5 103.8L319.7 99.2L318 98.9Z"/><path stroke="#894927" fill="#f2bb7c" d="M322.7 99L324.4 99.4L377.1 76.8L375.5 76.5Z"/><path stroke="#894927" fill="#975327" d="M324.1 103.9L376.8 81.4L377.1 76.8L324.4 99.4Z"/><path stroke="#894927" fill="#c57940" d="M322.4 103.6L324.1 103.9L324.4 99.4L322.7 99Z"/><path stroke="#37433b" fill="#42554d" d="M319.8 102.9L321.4 103.3L322.7 102.5L321.1 102.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M321.4 170.7L322.7 169.8L322.7 102.5L321.4 103.3Z"/><path stroke="#37433b" fill="#547066" d="M319.8 170.3L321.4 170.7L321.4 103.3L319.8 102.9Z"/><path stroke="#31463c" fill="#47574c" d="M277.1 104.4L320.4 100.4L321.6 99.6L278.4 103.6Z"/><path stroke="#31463c" fill="#324b47" d="M321.2 103.4L322.5 102.5L321.6 99.6L320.4 100.4Z"/><path stroke="#31463c" fill="#5b6758" d="M278 107.3L321.2 103.4L320.4 100.4L277.1 104.4Z"/><path stroke="#37433b" fill="#42554d" d="M318.9 103L322.1 103.7L323.6 102.7L320.4 102.1Z"/><path stroke="#37433b" fill="#2f4b44" d="M322.1 104.3L323.6 103.4L323.6 102.7L322.1 103.7Z"/><path stroke="#37433b" fill="#547066" d="M318.9 103.7L322.1 104.3L322.1 103.7L318.9 103Z"/><path stroke="#31463c" fill="#47574c" d="M320.3 100.4L329.1 101.3L330.3 100.5L321.6 99.6Z"/><path stroke="#31463c" fill="#324b47" d="M329.4 104.2L330.7 103.4L330.3 100.5L329.1 101.3Z"/><path stroke="#31463c" fill="#5b6758" d="M320.6 103.3L329.4 104.2L329.1 101.3L320.3 100.4Z"/></g><path d="M56 128l242 52M73 145l179 38" fill="none" stroke="#9f7a4f" stroke-width=".8" opacity=".4"/></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>建筑 · Rhino</span><small>3DM</small></div>
+        <h3 id="model-model">犀牛模型台<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>转动廊架，改长度、起伏和木色。另存 3DM，再打开对比。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./model/index.html">打开工具</a><button type="button" data-instructions="model" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#f4e8d9;--hue:#925022">建筑 · Rhino　/　3DM</div>
+      <h2 id="howTitle">犀牛模型台</h2>
+      <ol><li>先打开廊架原案，把长度从 16.40 米改成 18.60 米。</li><li>拖动屋面起伏和格栅数量，旋转模型看看转折处。</li><li>导出 3DM 后用 Rhino 打开，或重新拖回本页继续改。下方还有四个文件可供对照。</li></ol>
+      <p class="finePrint">自带模板支持继续调参数。外部 3DM 以预览、图层查看和改色为主，复杂几何请回 Rhino 检查。</p>
+      
+      <p>下方的模型样例可以直接下载。</p>
+      <nav aria-label="相关练习" class="alsoTry"><a href="./studio/index.html#space/views">3DM 轴测与剖线<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a href="./studio/index.html#space/shade">日影对照<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></nav>
+      <a href="./model/index.html" class="launchModel">打开犀牛模型台<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="curve" data-major="pharm" data-accept="xlsx csv tsv txt" data-words="药动学 药时 曲线 药学 浓度 峰值 auc nca 剂型" data-transfer="" aria-labelledby="model-curve" style="--wash:#e0eff1;--hue:#236575">
+    <a id="curve" class="enterModel" href="./studio/index.html#pharm/curve" aria-label="打开药时曲线复算">
+      <div class="modelArt"><svg aria-hidden="true" viewBox="0 0 460 200" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M77 35L77 168" fill="none" stroke="currentColor" stroke-width="2"/><path d="M77 168L389 168" fill="none" stroke="currentColor" stroke-width="2"/><path d="M77 136h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 104h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 72h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 168L77 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M138 168L138 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M199 168L199 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M260 168L260 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M321 168L321 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M101.5 76.14L126 43.8L150.5 57.66V167H101Z" stroke="none" stroke-width="0" fill="#E6AD6CA6"/><path d="M77 167L89.25 117.72L101.5 76.14L126 43.8L150.5 57.66L175 74.29L224 101.7L273 120.8L322 134.35L371 143.9" stroke="#196657" stroke-width="3.4" fill="none"/><path d="M126 44L126 167" fill="none" stroke="#BF6337" stroke-width="1.35"/><circle cx="77" cy="167" r="5" fill="#FFFFFB"/><circle cx="77" cy="167" r="3.4" fill="#196657"/><circle cx="89.25" cy="117.72" r="5" fill="#FFFFFB"/><circle cx="89.25" cy="117.72" r="3.4" fill="#196657"/><circle cx="101.5" cy="76.13999999999999" r="5" fill="#FFFFFB"/><circle cx="101.5" cy="76.13999999999999" r="3.4" fill="#196657"/><circle cx="126" cy="43.8" r="8" fill="#FFFFFB"/><circle cx="126" cy="43.8" r="6" fill="#BF6337"/><circle cx="150.5" cy="57.66" r="5" fill="#FFFFFB"/><circle cx="150.5" cy="57.66" r="3.4" fill="#196657"/><circle cx="175" cy="74.292" r="5" fill="#FFFFFB"/><circle cx="175" cy="74.292" r="3.4" fill="#196657"/><circle cx="224" cy="101.704" r="5" fill="#FFFFFB"/><circle cx="224" cy="101.704" r="3.4" fill="#196657"/><circle cx="273" cy="120.8" r="5" fill="#FFFFFB"/><circle cx="273" cy="120.8" r="3.4" fill="#196657"/><circle cx="322" cy="134.352" r="5" fill="#FFFFFB"/><circle cx="322" cy="134.352" r="3.4" fill="#196657"/><circle cx="371" cy="143.9" r="5" fill="#FFFFFB"/><circle cx="371" cy="143.9" r="3.4" fill="#196657"/><rect x="137" y="28" rx="8" width="57" height="25" fill="#FFFFFB"/><text x="165" y="45" text-anchor="middle" font-size="15" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#BF6337">2 h</text></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>药学 · Excel / WPS</span><small>XLSX · CSV</small></div>
+        <h3 id="model-curve">药时曲线复算<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>改一组浓度，看峰值和梯形面积。公式工作簿还可以读回来。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./studio/index.html#pharm/curve">打开工具</a><button type="button" data-instructions="curve" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#e0eff1;--hue:#236575">药学 · Excel / WPS　/　XLSX · CSV</div>
+      <h2 id="howTitle">药时曲线复算</h2>
+      <ol><li>下载公式工作簿，在「输入数据」把第 2 小时的浓度从 8 改为 11。</li><li>看「曲线与指标」和「分段复算」。示例区间面积会从 50.375 变到 53.375。</li><li>保存为 XLSX 后拖回工作台，选本题。普通两列表也能用「换成我的数据」导入。</li></ol>
+      <p class="finePrint">公式版需保持表名、单位和行数。只用于课堂虚构数据，请勿使用个人资料或用于诊疗。</p>
+      <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="药时曲线-示例.csv" data-content="77u/5pe26Ze0IChoKSzmtZPluqYgKG1nL0wpDQowLDANCjAuNSwzLjINCjEsNS45DQoyLDgNCjMsNy4xDQo0LDYuMDINCjYsNC4yNA0KOCwzDQoxMCwyLjEyDQoxMiwxLjUNCg=="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>药时曲线-示例.csv</button></div>
+      
+      <nav aria-label="相关练习" class="alsoTry"><a href="./studio/index.html#pharm/release">溶出曲线<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a href="./studio/index.html#pharm/standard">标准曲线<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></nav>
+      <a href="./studio/index.html#pharm/curve" class="launchModel">打开药时曲线复算<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="slide" data-major="clinic" data-accept="pptx png jpeg jpg" data-words="识图 临床 教学 切片 图片 解剖 标注 教学图 标记 题目" data-transfer="" aria-labelledby="model-slide" style="--wash:#eeebf7;--hue:#665083">
+    <a id="slide" class="enterModel" href="./studio/index.html#clinic/slide" aria-label="打开识图自测课件">
+      <div class="modelArt"><svg aria-hidden="true" viewBox="0 0 460 200" fill="none" stroke-linejoin="round" stroke-linecap="round"><rect x="109" y="38" rx="7" width="256" height="132" fill="#B9CDBF"/><rect x="101" y="30" rx="7" width="256" height="132" fill="#FFFFFB"/><rect x="101" y="30" rx="5" width="256" height="16" fill="#196657"/><path d="M121 87h53v41h53V83h43" stroke="#396890" stroke-width="3" fill="none"/><path d="M228 87V63H277v34h55" stroke="#BF6337" stroke-width="3" fill="none"/><circle cx="140" cy="86" r="17" fill="#DBEAF6"/><text x="140" y="92" text-anchor="middle" font-size="17" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#396890">1</text><circle cx="194" cy="128" r="17" fill="#DBEAF6"/><text x="194" y="134" text-anchor="middle" font-size="17" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#396890">2</text><circle cx="252" cy="64" r="17" fill="#FAE4CE"/><text x="252" y="70" text-anchor="middle" font-size="17" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#BF6337">3</text><circle cx="308" cy="97" r="17" fill="#FAE4CE"/><text x="308" y="103" text-anchor="middle" font-size="17" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#BF6337">4</text><rect x="167" y="151" rx="2" width="122" height="4" fill="#DEEBE3"/></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>临床 · PowerPoint</span><small>PPTX · JPG · PNG</small></div>
+        <h3 id="model-slide">识图自测课件<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>用教学图做编号练习，题目和答案分开。改过的答案页能读回。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./studio/index.html#clinic/slide">打开工具</a><button type="button" data-instructions="slide" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#eeebf7;--hue:#665083">临床 · PowerPoint　/　PPTX · JPG · PNG</div>
+      <h2 id="howTitle">识图自测课件</h2>
+      <ol><li>先用内置示意图，或换成不含个人信息的教学图，点想考的位置写名称。</li><li>导出识图 PPTX。在 PowerPoint 的答案页移动编号或修改名称和提示。</li><li>保留底图和形状名称。保存后点「读回识图 PPTX」，确认标记再开始自测。</li></ol>
+      <p class="finePrint">只读回本站导出的识图 PPTX。普通课件请先另存 PDF。禁止使用真实病历、患者照片或医学影像，工具不作诊断。</p>
+      
+      <p>打开内置示意图，点「导出识图 PPTX」即可拿到可编辑的两页课件。</p>
+      
+      <a href="./studio/index.html#clinic/slide" class="launchModel">打开识图自测课件<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="step" data-major="power" data-accept="csv xlsx txt tsv" data-words="二阶 阶跃 自动控制 mworks syslab julia .jl matlab 仿真 阻尼 控制系统" data-transfer="" aria-labelledby="model-step" style="--wash:#e9edf6;--hue:#385e88">
+    <a id="step" class="enterModel" href="./studio/index.html#power/syslab" aria-label="打开阶跃响应对照">
+      <div class="modelArt"><svg aria-hidden="true" viewBox="0 0 460 200" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M77 35L77 168" fill="none" stroke="currentColor" stroke-width="2"/><path d="M77 168L389 168" fill="none" stroke="currentColor" stroke-width="2"/><path d="M77 136h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 104h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 72h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 168L77 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M138 168L138 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M199 168L199 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M260 168L260 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M321 168L321 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M77 168V78H380" stroke="#BF6337" stroke-width="2" fill="none"/><path d="M77 168L78.68 167.75L80.36 167L82.04 165.77L83.72 164.09L85.4 161.97L87.08 159.45L88.76 156.55L90.44 153.29L92.12 149.7L93.8 145.82L95.48 141.68L97.16 137.3L98.84 132.72L100.52 127.97L102.2 123.08L103.88 118.08L105.56 113.01L107.24 107.89L108.92 102.75L110.6 97.63L112.28 92.55L113.96 87.54L115.64 82.63L117.32 77.84L119 73.19L120.68 68.7L122.36 64.4L124.04 60.31L125.72 56.43L127.4 52.79L129.08 49.4L130.76 46.28L132.44 43.42L134.12 40.84L135.8 38.55L137.48 36.55L139.16 34.84L140.84 33.42L142.52 32.29L144.2 31.46L145.88 30.91L147.56 30.64L149.24 30.64L150.92 30.91L152.6 31.43L154.28 32.21L155.96 33.21L157.64 34.44L159.32 35.87L161 37.5L162.68 39.3L164.36 41.27L166.04 43.39L167.72 45.64L169.4 48L171.08 50.46L172.76 53.01L174.44 55.61L176.12 58.27L177.8 60.95L179.48 63.65L181.16 66.36L182.84 69.04L184.52 71.7L186.2 74.32L187.88 76.87L189.56 79.36L191.24 81.76L192.92 84.08L194.6 86.29L196.28 88.39L197.96 90.36L199.64 92.21L201.32 93.93L203 95.5L204.68 96.93L206.36 98.21L208.04 99.34L209.72 100.31L211.4 101.14L213.08 101.8L214.76 102.32L216.44 102.68L218.12 102.89L219.8 102.96L221.48 102.88L223.16 102.67L224.84 102.33L226.52 101.86L228.2 101.27L229.88 100.57L231.56 99.76L233.24 98.85L234.92 97.85L236.6 96.77L238.28 95.62L239.96 94.41L241.64 93.14L243.32 91.82L245 90.46L246.68 89.07L248.36 87.66L250.04 86.24L251.72 84.82L253.4 83.4L255.08 81.99L256.76 80.6L258.44 79.24L260.12 77.91L261.8 76.63L263.48 75.38L265.16 74.19L266.84 73.06L268.52 71.99L270.2 70.98L271.88 70.04L273.56 69.18L275.24 68.39L276.92 67.67L278.6 67.04L280.28 66.49L281.96 66.02L283.64 65.63L285.32 65.32L287 65.09L288.68 64.94L290.36 64.86L292.04 64.87L293.72 64.94L295.4 65.09L297.08 65.31L298.76 65.59L300.44 65.93L302.12 66.33L303.8 66.78L305.48 67.28L307.16 67.83L308.84 68.42L310.52 69.05L312.2 69.7L313.88 70.38L315.56 71.09L317.24 71.81L318.92 72.55L320.6 73.3L322.28 74.05L323.96 74.79L325.64 75.54L327.32 76.28L329 77L330.68 77.71L332.36 78.4L334.04 79.06L335.72 79.7L337.4 80.32L339.08 80.9L340.76 81.44L342.44 81.96L344.12 82.43L345.8 82.87L347.48 83.26L349.16 83.61L350.84 83.93L352.52 84.2L354.2 84.42L355.88 84.61L357.56 84.75L359.24 84.85L360.92 84.9L362.6 84.92L364.28 84.9L365.96 84.84L367.64 84.74L369.32 84.61L371 84.45L372.68 84.25L374.36 84.03L376.04 83.77L377.72 83.5L379.4 83.2" stroke="#396890" stroke-width="3.1" fill="none"/><path d="M77 168L78.68 167.75L80.36 167.05L82.04 165.94L83.72 164.48L85.4 162.71L87.08 160.67L88.76 158.41L90.44 155.95L92.12 153.34L93.8 150.6L95.48 147.77L97.16 144.86L98.84 141.9L100.52 138.92L102.2 135.93L103.88 132.94L105.56 129.98L107.24 127.06L108.92 124.18L110.6 121.37L112.28 118.62L113.96 115.95L115.64 113.36L117.32 110.86L119 108.44L120.68 106.12L122.36 103.9L124.04 101.78L125.72 99.76L127.4 97.83L129.08 96.01L130.76 94.28L132.44 92.65L134.12 91.12L135.8 89.68L137.48 88.33L139.16 87.07L140.84 85.89L142.52 84.8L144.2 83.79L145.88 82.86L147.56 82L149.24 81.21L150.92 80.49L152.6 79.83L154.28 79.23L155.96 78.69L157.64 78.2L159.32 77.77L161 77.38L162.68 77.04L164.36 76.74L166.04 76.48L167.72 76.25L169.4 76.06L171.08 75.9L172.76 75.76L174.44 75.66L176.12 75.58L177.8 75.52L179.48 75.48L181.16 75.45L182.84 75.45L184.52 75.45L186.2 75.47L187.88 75.51L189.56 75.55L191.24 75.6L192.92 75.66L194.6 75.72L196.28 75.79L197.96 75.87L199.64 75.95L201.32 76.03L203 76.11L204.68 76.19L206.36 76.28L208.04 76.36L209.72 76.45L211.4 76.53L213.08 76.61L214.76 76.69L216.44 76.77L218.12 76.85L219.8 76.93L221.48 77L223.16 77.07L224.84 77.14L226.52 77.21L228.2 77.27L229.88 77.33L231.56 77.39L233.24 77.44L234.92 77.49L236.6 77.54L238.28 77.59L239.96 77.63L241.64 77.67L243.32 77.71L245 77.74L246.68 77.78L248.36 77.81L250.04 77.84L251.72 77.86L253.4 77.89L255.08 77.91L256.76 77.93L258.44 77.95L260.12 77.97L261.8 77.98L263.48 78L265.16 78.01L266.84 78.02L268.52 78.03L270.2 78.04L271.88 78.04L273.56 78.05L275.24 78.06L276.92 78.06L278.6 78.06L280.28 78.07L281.96 78.07L283.64 78.07L285.32 78.07L287 78.07L288.68 78.07L290.36 78.07L292.04 78.07L293.72 78.07L295.4 78.07L297.08 78.07L298.76 78.07L300.44 78.06L302.12 78.06L303.8 78.06L305.48 78.06L307.16 78.06L308.84 78.05L310.52 78.05L312.2 78.05L313.88 78.05L315.56 78.04L317.24 78.04L318.92 78.04L320.6 78.04L322.28 78.03L323.96 78.03L325.64 78.03L327.32 78.03L329 78.03L330.68 78.02L332.36 78.02L334.04 78.02L335.72 78.02L337.4 78.02L339.08 78.02L340.76 78.01L342.44 78.01L344.12 78.01L345.8 78.01L347.48 78.01L349.16 78.01L350.84 78.01L352.52 78.01L354.2 78.01L355.88 78L357.56 78L359.24 78L360.92 78L362.6 78L364.28 78L365.96 78L367.64 78L369.32 78L371 78L372.68 78L374.36 78L376.04 78L377.72 78L379.4 78" stroke="#196657" stroke-width="3.2" fill="none"/><circle cx="148" cy="30" r="5" fill="#396890"/></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>电气 · MWORKS.Syslab</span><small>JL · CSV</small></div>
+        <h3 id="model-step">阶跃响应对照<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>拖动阻尼看超调，把脚本带到机房，再把仿真数据叠回来。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./studio/index.html#power/syslab">打开工具</a><button type="button" data-instructions="step" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#e9edf6;--hue:#385e88">电气 · MWORKS.Syslab　/　JL · CSV</div>
+      <h2 id="howTitle">阶跃响应对照</h2>
+      <ol><li>改动阻尼比和固有角频率，点「下载 .jl 脚本」。</li><li>在 MWORKS.Syslab 里运行脚本，根据脚本末尾的提示保存两列数。</li><li>把时间（秒）和输出两列数据导回本页，与原曲线叠加。</li></ol>
+      <p class="finePrint">网页可导出 JL，不运行脚本。读回的是 CSV、TSV 或 XLSX 数值表。</p>
+      <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="class_step.jl" data-content="IyBNV09SS1MuU3lzbGFiIHwgSnVsaWEgc2NyaXB0IHwgU2Vjb25kLW9yZGVyIHVuaXQgc3RlcCwgemVybyBpbml0aWFsIHN0YXRlCiMgRyhzKSA9IEsqd25eMi8oc14yICsgMip6ZXRhKnduKnMgKyB3bl4yKQojIEVkaXQgdGhlIHBhcmFtZXRlcnMgYmVsb3cuIFRpbWVzIGFyZSBpbiBzZWNvbmRzLgp6ZXRhID0gRmxvYXQ2NCgwLjMyKQp3biA9IEZsb2F0NjQoNSkKSyA9IEZsb2F0NjQoMSkKdF9lbmQgPSBGbG9hdDY0KDMuNzUpCm4gPSAxMDAxCkBhc3NlcnQgemV0YSA+PSAwICYmIHduID4gMCAmJiBLID4gMCAmJiB0X2VuZCA+IDAKCmZ1bmN0aW9uIGNsYXNzcm9vbV95KHQsIHosIHcsIGspCiAgICB1ID0gdyp0CiAgICBpZiB6ID09IDEKICAgICAgICByZXR1cm4gayooMSAtICgxICsgdSkqZXhwKC11KSkKICAgIGVsc2VpZiB6IDwgMQogICAgICAgIGQgPSBzcXJ0KDEgLSB6XjIpCiAgICAgICAgcmV0dXJuIGsqKDEgLSBleHAoLXoqdSkqKGNvcyhkKnUpICsgeipzaW4oZCp1KS9kKSkKICAgIGVsc2UKICAgICAgICBkID0gc3FydCh6XjIgLSAxKQogICAgICAgIGEsIGIgPSAxLyh6ICsgZCksIHogKyBkCiAgICAgICAgcmV0dXJuIGsqKDEgLSAoYipleHAoLWEqdSkgLSBhKmV4cCgtYip1KSkvKGIgLSBhKSkKICAgIGVuZAplbmQKCnQgPSBjb2xsZWN0KHJhbmdlKDAuMCwgc3RvcD10X2VuZCwgbGVuZ3RoPW4pKQp5ID0gW2NsYXNzcm9vbV95KHgsIHpldGEsIHduLCBLKSBmb3IgeCBpbiB0XQpwcmludGxuKCJ0aW1lIChzKSAgICBvdXRwdXQiKQpmb3IgaSBpbiAxOmRpdihuLTEsMTApOm4KICAgIHByaW50bG4odFtpXSwgIiAgICAiLCB5W2ldKQplbmQKcHJpbnRsbigiU2FtcGxlIHBlYWsgPSAiLCBtYXhpbXVtKHkpKQojIE9wdGlvbmFsOiB1bmNvbW1lbnQgYm90aCBsaW5lcyBiZWxvdyBmb3IgVHlQbG90LgojIHVzaW5nIFR5UGxvdAojIHBsb3QodCwgeSkKIyBPcHRpb25hbDogcmVtb3ZlIHRoZSBsZWFkaW5nICMgZnJvbSB0aGlzIGJsb2NrIHRvIHdyaXRlIGEgTkVXIENTViB0byB0aGUgY3VycmVudCBmb2xkZXIuCiMgcGF0aCA9IHRlbXBuYW1lKHB3ZCgpKSAqICIuY3N2IgojIG9wZW4ocGF0aCwgInciKSBkbyBpbwojICAgICBwcmludGxuKGlvLCAidGltZV9zLG91dHB1dCIpCiMgICAgIGZvciBpIGluIGVhY2hpbmRleCh0KQojICAgICAgICAgcHJpbnRsbihpbywgdFtpXSwgIiwiLCB5W2ldKQojICAgICBlbmQKIyBlbmQKIyBwcmludGxuKCJDU1Y6ICIsIHBhdGgpCg=="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>class_step.jl</button><button type="button" class="getSample" data-filename="class_step.csv" data-content="77u/dGltZV9zLG91dHB1dA0KMCwwDQowLjAwMzc1LDAuMDAwMTc1MDc1MTA0MTg2NDYxNzcNCjAuMDA3NSwwLjAwMDY5NzQ1MTk4MTI5ODc4MDENCjAuMDExMjUsMC4wMDE1NjI4MDUzNzA3ODcxMjM3DQowLjAxNSwwLjAwMjc2Njc0MTc1MTQ2NDQwNzcNCjAuMDE4NzUsMC4wMDQzMDQ4MDE2OTEwNTg2MjQNCjAuMDIyNSwwLjAwNjE3MjQ2MjE5MDc3NTQ5Ng0KMC4wMjYyNSwwLjAwODM2NTEzOTAyNDEwNDk2Mg0KMC4wMywwLjAxMDg3ODE4OTA2OTEyNjYzMQ0KMC4wMzM3NSwwLjAxMzcwNjkxMjYzMzU3NjU5Ng0KMC4wMzc1LDAuMDE2ODQ2NTU1NzcxOTQ5MDQ2DQowLjA0MTI1LDAuMDIwMjkyMzEyNTkzOTE0NjINCjAuMDQ1LDAuMDI0MDM5MzI3NTYzMzYwOTEzDQowLjA0ODc1LDAuMDI4MDgyNjk3Nzg3MzUyMjg0DQowLjA1MjUsMC4wMzI0MTc0NzUyOTQzMzkyNQ0KMC4wNTYyNSwwLjAzNzAzODY2OTMwMDk0NDY4DQowLjA2LDAuMDQxOTQxMjQ4NDY2NjcwMDINCjAuMDYzNzUsMC4wNDcxMjAxNDMxMzU4ODIyDQowLjA2NzUsMC4wNTI1NzAyNDc1NjY0NDM1Nw0KMC4wNzEyNSwwLjA1ODI4NjQyMjE0NDM3MTYzDQowLjA3NSwwLjA2NDI2MzQ5NTU4MzkxNjk3DQowLjA3ODc1LDAuMDcwNDk2MjY3MTEyNDY0OTMNCjAuMDgyNSwwLjA3Njk3OTUwODYzOTY4MDQNCjAuMDg2MjUsMC4wODM3MDc5NjY5MTAzMjQ3OA0KMC4wOSwwLjA5MDY3NjM2NTY0MDE4Nw0KMC4wOTM3NSwwLjA5Nzg3OTQwNzYzNDU4MzE0DQowLjA5NzUsMC4xMDUzMTE3NzY4ODg4OTUzNw0KMC4xMDEyNSwwLjExMjk2ODE0MDY3MDYyNjMzDQowLjEwNSwwLjEyMDg0MzE1MTU4MjQ2NDM5DQowLjEwODc1LDAuMTI4OTMxNDQ5NjA1ODY0OQ0KMC4xMTI1LDAuMTM3MjI3NjY0MTI0NjY1NTgNCjAuMTE2MjUsMC4xNDU3MjY0MTU5MjgyNjU2Mw0KMC4xMiwwLjE1NDQyMjMxOTE5MzkxNTcNCjAuMTIzNzUsMC4xNjMzMDk5ODM0NDc2NzI2Nw0KMC4xMjc1LDAuMTcyMzg0MDE1NTAzNTg3NQ0KMC4xMzEyNSwwLjE4MTYzOTAyMTM4MDcxMTUzDQowLjEzNSwwLjE5MTA2OTYwODE5NzUxMjMNCjAuMTM4NzUsMC4yMDA2NzAzODYwNDMzMDk0NQ0KMC4xNDI1LDAuMjEwNDM1OTY5ODI2MzQ4NQ0KMC4xNDYyNSwwLjIyMDM2MDk4MTA5ODE0NzE3DQowLjE1LDAuMjMwNDQwMDQ5ODUzNzU3NTQNCjAuMTUzNzUsMC4yNDA2Njc4MTYzMDc2MDUxNA0KMC4xNTc1LDAuMjUxMDM4OTMyNjQ0NTcyNTUNCjAuMTYxMjUsMC4yNjE1NDgwNjQ3NDYwMTQxDQowLjE2NSwwLjI3MjE4OTg5Mzg5MDM5NDUNCjAuMTY4NzUsMC4yODI5NTkxMTg0MjgyNjI1DQowLjE3MjUsMC4yOTM4NTA0NTU0MzEyNzcyDQowLjE3NjI1LDAuMzA0ODU4NjQyMzE1MDI1MjQNCjAuMTgsMC4zMTU5Nzg0Mzg0MzUzNjc5DQowLjE4Mzc1LDAuMzI3MjA0NjI2NjU4MDgyMTQNCjAuMTg3NSwwLjMzODUzMjAxNDkwMTU2MTQNCjAuMTkxMjUsMC4zNDk5NTU0Mzc2NTIzNjA2DQowLjE5NSwwLjM2MTQ2OTc1NzQ1MzM3OTMNCjAuMTk4NzUsMC4zNzMwNjk4NjYzNjQ0ODc2DQowLjIwMjUsMC4zODQ3NTA2ODczOTU0MTY2DQowLjIwNjI1LDAuMzk2NTA3MTc1OTEwNzM5Nw0KMC4yMSwwLjQwODMzNDMyMTAwNjc5DQowLjIxMzc1LDAuNDIwMjI3MTQ2ODYwMzYzNDQNCjAuMjE3NSwwLjQzMjE4MDcxNDA0OTA3ODY1DQowLjIyMTI1LDAuNDQ0MTkwMTIwODQzMjY0MTUNCjAuMjI1LDAuNDU2MjUwNTA0NDY5MjY0ODUNCjAuMjI4NzUsMC40NjgzNTcwNDIzNDQwNjUxNw0KMC4yMzI1LDAuNDgwNTA0OTUzMjgxMTQzMg0KMC4yMzYyNSwwLjQ5MjY4OTQ5ODY2NzQ3MTkNCjAuMjQsMC41MDQ5MDU5ODM2MTE2MDU0DQowLjI0Mzc1LDAuNTE3MTQ5NzU4MDYyNzkxMw0KMC4yNDc1LDAuNTI5NDE2MjE3OTAxMDYzMg0KMC4yNTEyNSwwLjU0MTcwMDgwNTk5ODI4MjQNCjAuMjU1LDAuNTUzOTk5MDEzMjUwMDk5OA0KMC4yNTg3NSwwLjU2NjMwNjM3OTU3ODgyNTkNCjAuMjYyNSwwLjU3ODYxODQ5NDkwNzIwNzENCjAuMjY2MjUsMC41OTA5MzEwMDAxMDMxMTM4DQowLjI3LDAuNjAzMjM5NTg3ODk1MTU2NQ0KMC4yNzM3NSwwLjYxNTU0MDAwMzc1OTI1NzENCjAuMjc3NSwwLjYyNzgyODA0Njc3NjIxMzcNCjAuMjgxMjUsMC42NDAwOTk1NzA0NjAzMDE5DQowLjI4NSwwLjY1MjM1MDQ4MzU1ODk3MTgNCjAuMjg4NzUsMC42NjQ1NzY3NTA4MjM3MDU3DQowLjI5MjUsMC42NzY3NzQzOTM3NTIxMDYxDQowLjI5NjI1LDAuNjg4OTM5NDkxMzAxMzA3DQowLjMsMC43MDEwNjgxODA1NzI3OTIxDQowLjMwMzc1LDAuNzEzMTU2NjU3NDY4NzI4DQowLjMwNzUsMC43MjUyMDExNzczMTk5MTk0DQowLjMxMTI1LDAuNzM3MTk4MDU1NDg1NTA2OQ0KMC4zMTUsMC43NDkxNDM2Njc5MjQ1MzM2DQowLjMxODc1LDAuNzYxMDM0NDUxNzM5NTE5NA0KMC4zMjI1LDAuNzcyODY2OTA1NjkyMTgyDQowLjMyNjI1LDAuNzg0NjM3NTkwNjkxNDYNCjAuMzMsMC43OTYzNDMxMzAyNTQwMDAzDQowLjMzMzc1LDAuODA3OTgwMjEwOTM3MjY4NQ0KMC4zMzc1LDAuODE5NTQ1NTgyNzQ1NDcwMQ0KMC4zNDEyNSwwLjgzMTAzNjA1OTUwODQ1MTgNCjAuMzQ1LDAuODQyNDQ4NTE5MjMzNzg0NQ0KMC4zNDg3NSwwLjg1Mzc3OTkwNDQzMjIxNjINCjAuMzUyNSwwLjg2NTAyNzIyMjQxNjcwMzMNCjAuMzU2MjUsMC44NzYxODc1NDU1NzUyMjk3DQowLjM2LDAuODg3MjU4MDExNjE3NjMxDQowLjM2Mzc1LDAuODk4MjM1ODIzNzk2NjQ3OQ0KMC4zNjc1LDAuOTA5MTE4MjUxMTAzNDM4NA0KMC4zNzEyNSwwLjkxOTkwMjYyODQzNzc4NTMNCjAuMzc1LDAuOTMwNTg2MzU2NzUzMjQyNQ0KMC4zNzg3NSwwLjk0MTE2NjkwMzE3NzQ2Nw0KMC4zODI1LDAuOTUxNjQxODAxMTA3OTg5OQ0KMC4zODYyNSwwLjk2MjAwODY1MDI4MzY4ODMNCjAuMzksMC45NzIyNjUxMTY4MzIyMjEzDQowLjM5Mzc1LDAuOTgyNDA4OTMzMjkzNjk4OA0KMC4zOTc1LDAuOTkyNDM3ODk4NjIwODY0MQ0KMC40MDEyNSwxLjAwMjM0OTg3ODE1NjA2MTENCjAuNDA1LDEuMDEyMTQyODAzNTg1MjgxDQowLjQwODc1LDEuMDIxODE0NjcyODY5NTY5OA0KMC40MTI1LDEuMDMxMzYzNTUwMTU0MDk2OA0KMC40MTYyNSwxLjA0MDc4NzU2NTY1NTE3NjYNCjAuNDIsMS4wNTAwODQ5MTU1MjU1NTQzDQowLjQyMzc1LDEuMDU5MjUzODYxNjk4MjUwOA0KMC40Mjc1LDEuMDY4MjkyNzMxNzA5Mjg5Ng0KMC40MzEyNSwxLjA3NzE5OTkxODQ5OTYwNjYNCjAuNDM1LDEuMDg1OTczODgwMTk2NDc0DQowLjQzODc1LDEuMDk0NjEzMTM5ODc0NzQ1NA0KMC40NDI1LDEuMTAzMTE2Mjg1Mjk4MjU4DQowLjQ0NjI1LDEuMTExNDgxOTY4NjQxNzA5Mg0KMC40NSwxLjExOTcwODkwNjE5MzM0NzYNCjAuNDUzNzUsMS4xMjc3OTU4NzgwMzg4MDA3DQowLjQ1NzUsMS4xMzU3NDE3Mjc3MjYzODI2DQowLjQ2MTI1LDEuMTQzNTQ1MzYxOTE0MjE3Mw0KMC40NjUsMS4xNTEyMDU3NDk5OTk1MTUNCjAuNDY4NzUsMS4xNTg3MjE5MjM3MzAzNDkNCjAuNDcyNSwxLjE2NjA5Mjk3NjgwMDI3MzINCjAuNDc2MjUsMS4xNzMzMTgwNjQ0MjYxMjg1DQowLjQ4LDEuMTgwMzk2NDAyOTA5Mzg1NA0KMC40ODM3NSwxLjE4NzMyNzI2OTE4MTM3NDgNCjAuNDg3NSwxLjE5NDExMDAwMDMzMjc1MzYNCjAuNDkxMjUsMS4yMDA3NDM5OTMxMjc1NjMNCjAuNDk1LDEuMjA3MjI4NzAzNTAyMjI2DQowLjQ5ODc1LDEuMjEzNTYzNjQ2MDQ5ODUNCjAuNTAyNSwxLjIxOTc0ODM5MzQ5MDE3NTINCjAuNTA2MjUsMS4yMjU3ODI1NzYxMjU1NDAzDQowLjUxLDEuMjMxNjY1ODgxMjgzMjA5DQowLjUxMzc1LDEuMjM3Mzk4MDUyNzQ0NDI3Nw0KMC41MTc1LDEuMjQyOTc4ODkwMTYwNTU4NQ0KMC41MjEyNSwxLjI0ODQwODI0ODQ1NjY1OQ0KMC41MjUsMS4yNTM2ODYwMzcyMjI4NTc1DQowLjUyODc1LDEuMjU4ODEyMjIwMDkzODg2Nw0KMC41MzI1LDEuMjYzNzg2ODE0MTE3MTMxMw0KMC41MzYyNSwxLjI2ODYwOTg4OTEwOTU1DQowLjU0LDEuMjczMjgxNTY3MDAzODI3DQowLjU0Mzc1LDEuMjc3ODAyMDIxMTg0MTEwOA0KMC41NDc1LDEuMjgyMTcxNDc1ODExNjk3DQowLjU1MTI1LDEuMjg2MzkwMjA1MTQxMDExOQ0KMC41NTUsMS4yOTA0NTg1MzI4MjYyNDYzDQowLjU1ODc1LDEuMjk0Mzc2ODMxMjE5MDAyDQowLjU2MjUsMS4yOTgxNDU1MjA2NTcyOTQNCjAuNTY2MjUsMS4zMDE3NjUwNjg3NDYyNjk0DQowLjU3LDEuMzA1MjM1OTg5NjMwOTg0DQowLjU3Mzc1LDEuMzA4NTU4ODQzMjYxNTk0Mg0KMC41Nzc1LDEuMzExNzM0MjM0NjUxMzA0Ng0KMC41ODEyNSwxLjMxNDc2MjgxMzEyNzQxOTINCjAuNTg1LDEuMzE3NjQ1MjcxNTc1ODQzOA0KMC41ODg3NSwxLjMyMDM4MjM0NTY3OTM3Ng0KMC41OTI1LDEuMzIyOTc0ODEzMTUwMTI0NA0KMC41OTYyNSwxLjMyNTQyMzQ5Mjk1NjQwMTcNCjAuNiwxLjMyNzcyOTI0NDU0NDQxNjkNCjAuNjAzNzUsMS4zMjk4OTI5NjcwNTUxMDg1DQowLjYwNzUsMS4zMzE5MTU1OTg1MzY0NTEzDQowLjYxMTI1LDEuMzMzNzk4MTE1MTUxNTU2DQowLjYxNSwxLjMzNTU0MTUzMDM4MjkwMw0KMC42MTg3NSwxLjMzNzE0Njg5NDIzMzAyMQ0KMC42MjI1LDEuMzM4NjE1MjkyNDIxOTQxNw0KMC42MjYyNSwxLjMzOTk0Nzg0NTU4MTc0NTUNCjAuNjMsMS4zNDExNDU3MDg0NDg1MTIzDQowLjYzMzc1LDEuMzQyMjEwMDY5MDUxOTk3OA0KMC42Mzc1LDEuMzQzMTQyMTQ3OTAzMzM1Ng0KMC42NDEyNSwxLjM0Mzk0MzE5NzE4MTA4Mw0KMC42NDUsMS4zNDQ2MTQ0OTk5MTU5MDY2DQowLjY0ODc1LDEuMzQ1MTU3MzY5MTc0MjEyNw0KMC42NTI1LDEuMzQ1NTczMTQ3MjQxMDE5NQ0KMC42NTYyNSwxLjM0NTg2MzIwNDgwMjM2NjQNCjAuNjYsMS4zNDYwMjg5NDAxMjc1NQ0KMC42NjM3NSwxLjM0NjA3MTc3ODI1MTQ3NjINCjAuNjY3NSwxLjM0NTk5MzE3MDE1NzQxMg0KMC42NzEyNSwxLjM0NTc5NDU5MTk2MDQxOA0KMC42NzUsMS4zNDU0Nzc1NDQwOTE3Mzg2DQowLjY3ODc1LDEuMzQ1MDQzNTUwNDg0NDI1DQowLjY4MjUsMS4zNDQ0OTQxNTc3NjA0NTY4DQowLjY4NjI1LDEuMzQzODMwOTM0NDE5NjM0Mg0KMC42OSwxLjM0MzA1NTQ3MDAzMDQ5ODQNCjAuNjkzNzUsMS4zNDIxNjkzNzQ0MjM1NDAzDQowLjY5NzUsMS4zNDExNzQyNzY4ODY5NTQxDQowLjcwMTI1LDEuMzQwMDcxODI1MzY1MTgxOA0KMC43MDUsMS4zMzg4NjM2ODU2NjA1MDENCjAuNzA4NzUsMS4zMzc1NTE1NDA2Mzc4OTM1DQowLjcxMjUsMS4zMzYxMzcwODk0MzM0MzkNCjAuNzE2MjUsMS4zMzQ2MjIwNDY2NjY0NjE2DQowLjcyLDEuMzMzMDA4MTQxNjU1NjY1OA0KMC43MjM3NSwxLjMzMTI5NzExNzYzOTQ4Ng0KMC43Mjc1LDEuMzI5NDkwNzMxMDAwODcwNg0KMC43MzEyNSwxLjMyNzU5MDc1MDQ5NjcyMDINCjAuNzM1LDEuMzI1NTk4OTU2NDkyMTkyNA0KMC43Mzg3NSwxLjMyMzUxNzE0MDIwMDA4NjUNCjAuNzQyNSwxLjMyMTM0NzEwMjkyNTUwNDgNCjAuNzQ2MjUsMS4zMTkwOTA2NTUzMTYwMDM4DQowLjc1LDEuMzE2NzQ5NjE2NjE3NDE4Mg0KMC43NTM3NSwxLjMxNDMyNTgxMzkzNTU2Mw0KMC43NTc1LDEuMzExODIxMDgxNTAzOTkxNw0KMC43NjEyNSwxLjMwOTIzNzI1OTk1Nzk5OTYNCjAuNzY1LDEuMzA2NTc2MTk1NjE1MDQ5Mg0KMC43Njg3NSwxLjMwMzgzOTczOTc2MTc5NA0KMC43NzI1LDEuMzAxMDI5NzQ3OTQ3ODY5OQ0KMC43NzYyNSwxLjI5ODE0ODA3OTI4NjYyMTENCjAuNzgsMS4yOTUxOTY1OTU3NjI5MjEyDQowLjc4Mzc1LDEuMjkyMTc3MTYxNTQ4MjQ4Nw0KMC43ODc1LDEuMjg5MDkxNjQyMzIzMTY1Mw0KMC43OTEyNSwxLjI4NTk0MTkwNDYwNzM1MzUNCjAuNzk1LDEuMjgyNzI5ODE1MDk3MzQ3DQowLjc5ODc1LDEuMjc5NDU3MjQwMDEyMTAzMQ0KMC44MDI1LDEuMjc2MTI2MDQ0NDQ2NTQ2NQ0KMC44MDYyNSwxLjI3MjczODA5MTczMzIxNzQNCjAuODEsMS4yNjkyOTUyNDI4MTIxNDg0DQowLjgxMzc1LDEuMjY1Nzk5MzU1NjA5MDk3Ng0KMC44MTc1LDEuMjYyMjUyMjg0NDIyMjQ2NA0KMC44MjEyNSwxLjI1ODY1NTg3OTMxNzQ4NTYNCjAuODI1LDEuMjU1MDExOTg1NTMyMzg5OA0KMC44Mjg3NSwxLjI1MTMyMjQ0Mjg4ODk5MTcNCjAuODMyNSwxLjI0NzU4OTA4NTIxNTQ1MTINCjAuODM2MjUsMS4yNDM4MTM3Mzk3NzY3MTgNCjAuODQsMS4yMzk5OTgyMjY3MTQyODA2DQowLjg0Mzc1LDEuMjM2MTQ0MzU4NDk1MDg1Mw0KMC44NDc1LDEuMjMyMjUzOTM5MzY5NzExNA0KMC44NTEyNSwxLjIyODMyODc2NDgzOTg4MDgNCjAuODU1LDEuMjI0MzcwNjIxMTM1Mzc3DQowLjg1ODc1LDEuMjIwMzgxMjg0NzAwNDQyNw0KMC44NjI1LDEuMjE2MzYyNTIxNjg5NzIyNw0KMC44NjYyNSwxLjIxMjMxNjA4NzQ3MzgxODgNCjAuODcsMS4yMDgyNDM3MjYxNTQ1MDU0DQowLjg3Mzc1LDEuMjA0MTQ3MTcwMDg5NjcwNg0KMC44Nzc1LDEuMjAwMDI4MTM5NDI4MDI2OA0KMC44ODEyNSwxLjE5NTg4ODM0MTY1MzYzMw0KMC44ODUsMS4xOTE3Mjk0NzExNDAyODQ2DQowLjg4ODc1LDEuMTg3NTUzMjA4NzE1NzkyNQ0KMC44OTI1LDEuMTgzMzYxMjIxMjM2MTk4DQowLjg5NjI1LDEuMTc5MTU1MTYxMTY5OTQzMw0KMC45LDEuMTc0OTM2NjY2MTkyMDM5DQowLjkwMzc1LDEuMTcwNzA3MzU4Nzg4MjMyMg0KMC45MDc1LDEuMTY2NDY4ODQ1ODY5MjExNA0KMC45MTEyNSwxLjE2MjIyMjcxODM5NDg1MQ0KMC45MTUsMS4xNTc5NzA1NTEwMDg1MTcyDQowLjkxODc1LDEuMTUzNzEzOTAxNjgxNDMxNQ0KMC45MjI1LDEuMTQ5NDU0MzExMzY3MTA4Mw0KMC45MjYyNSwxLjE0NTE5MzMwMzY2NTg1NzMNCjAuOTMsMS4xNDA5MzIzODQ0OTkzNTQyDQowLjkzMzc1LDEuMTM2NjczMDQxNzk1MjcNCjAuOTM3NSwxLjEzMjQxNjc0NTE4MTk1DQowLjk0MTI1LDEuMTI4MTY0OTQ1NjkzMTMwNg0KMC45NDUsMS4xMjM5MTkwNzU0ODI2NzUzDQowLjk0ODc1LDEuMTE5NjgwNTQ3NTQ5MzEwMw0KMC45NTI1LDEuMTE1NDUwNzU1NDcxMzQNCjAuOTU2MjUsMS4xMTEyMzEwNzMxNTEzMDk4DQowLjk2LDEuMTA3MDIyODU0NTcwNTkzMQ0KMC45NjM3NSwxLjEwMjgyNzQzMzU1Mzg2NjgNCjAuOTY3NSwxLjA5ODY0NjEyMzU0MzQzOA0KMC45NzEyNSwxLjA5NDQ4MDIxNzM4MzM4NzYNCjAuOTc1LDEuMDkwMzMwOTg3MTEzNDg1DQowLjk3ODc1LDEuMDg2MTk5NjgzNzcyODMzNA0KMC45ODI1LDEuMDgyMDg3NTM3MjEzMTkzMw0KMC45ODYyNSwxLjA3Nzk5NTc1NTkyMTkzODQNCjAuOTksMS4wNzM5MjU1MjY4NTQ1ODc1DQowLjk5Mzc1LDEuMDY5ODc4MDE1Mjc2ODYxOQ0KMC45OTc1LDEuMDY1ODU0MzY0NjE2MjAxNQ0KMS4wMDEyNSwxLjA2MTg1NTY5NjMyMjY4OA0KMS4wMDUsMS4wNTc4ODMxMDk3MzkzMDI3DQoxLjAwODc1LDEuMDUzOTM3NjgxOTgxNDYwOA0KMS4wMTI1LDEuMDUwMDIwNDY3ODI1NzQ5NA0KMS4wMTYyNSwxLjA0NjEzMjQ5OTYwNzc5NzQNCjEuMDIsMS4wNDIyNzQ3ODcxMjkyMDcNCjEuMDIzNzUsMS4wMzg0NDgzMTc1NzM0Njg3DQoxLjAyNzUsMS4wMzQ2NTQwNTU0MzA3ODU3DQoxLjAzMTI1LDEuMDMwODkyOTQyNDMxNzIyOA0KMS4wMzUsMS4wMjcxNjU4OTc0ODk2MDA3DQoxLjAzODc1LDEuMDIzNDczODE2NjUxNTUxNg0KMS4wNDI1LDEuMDE5ODE3NTczMDU4MTQ4DQoxLjA0NjI1LDEuMDE2MTk4MDE2OTExNTIwMQ0KMS4wNSwxLjAxMjYxNTk3NTQ1MTg2Ng0KMS4wNTM3NSwxLjAwOTA3MjI1Mjk0MjI3DQoxLjA1NzUsMS4wMDU1Njc2MzA2NjE3Mjg1DQoxLjA2MTI1LDEuMDAyMTAyODY2OTA2MjkxDQoxLjA2NSwwLjk5ODY3ODY5Njk5ODIyMTYNCjEuMDY4NzUsMC45OTUyOTU4MzMzMDMwNzU2DQoxLjA3MjUsMC45OTE5NTQ5NjUyNTQ1OTg1DQoxLjA3NjI1LDAuOTg4NjU2NzU5Mzg3MzM4Nw0KMS4wOCwwLjk4NTQwMTg1OTM3Njg3MzUNCjEuMDgzNzUsMC45ODIxOTA4ODYwODc1NDY3DQoxLjA4NzUsMC45NzkwMjQ0Mzc2Mjc2MDI5DQoxLjA5MTI1LDAuOTc1OTAzMDg5NDExNjIxMg0KMS4wOTUsMC45NzI4MjczOTQyMzAxMzENCjEuMDk4NzUsMC45Njk3OTc4ODIzMjYzMDUxDQoxLjEwMjUsMC45NjY4MTUwNjE0Nzk2MTc4DQoxLjEwNjI1LDAuOTYzODc5NDE3MDk2MzUzMg0KMS4xMSwwLjk2MDk5MTQxMjMwNjg1MzENCjEuMTEzNzUsMC45NTgxNTE0ODgwNjkzOTAyDQoxLjExNzUsMC45NTUzNjAwNjMyODA1NDgzDQoxLjEyMTI1LDAuOTUyNjE3NTM0ODkxOTk3NQ0KMS4xMjUsMC45NDk5MjQyNzgwMzM1NDQxDQoxLjEyODc1LDAuOTQ3MjgwNjQ2MTQyMzM3NQ0KMS4xMzI1LDAuOTQ0Njg2OTcxMDk4MTE4Mg0KMS4xMzYyNSwwLjk0MjE0MzU2MzM2NDM4NTENCjEuMTQsMC45Mzk2NTA3MTIxMzUzNjIzDQoxLjE0Mzc1LDAuOTM3MjA4Njg1NDg4NjQ1Mw0KMS4xNDc1LDAuOTM0ODE3NzMwNTQzNDA3OQ0KMS4xNTEyNSwwLjkzMjQ3ODA3MzYyNDA0MTYNCjEuMTU1LDAuOTMwMTg5OTIwNDI5MTE0Nw0KMS4xNTg3NSwwLjkyNzk1MzQ1NjIwNTUyMDcNCjEuMTYyNSwwLjkyNTc2ODg0NTkyNzY5NTgNCjEuMTY2MjUsMC45MjM2MzYyMzQ0ODE3ODYxDQoxLjE3LDAuOTIxNTU1NzQ2ODU0NjMzOQ0KMS4xNzM3NSwwLjkxOTUyNzQ4ODMyNzQ2NjcNCjEuMTc3NSwwLjkxNzU1MTU0NDY3NDE2MDcNCjEuMTgxMjUsMC45MTU2Mjc5ODIzNjM5NTU3DQoxLjE4NSwwLjkxMzc1Njg0ODc2ODQ5OQ0KMS4xODg3NSwwLjkxMTkzODE3MjM3MzA5Mw0KMS4xOTI1LDAuOTEwMTcxOTYyOTkyMDIyMg0KMS4xOTYyNSwwLjkwODQ1ODIxMTk4NzgzNzINCjEuMiwwLjkwNjc5Njg5MjQ5NDQ3MDgNCjEuMjAzNzUsMC45MDUxODc5NTk2NDQwNjI2DQoxLjIwNzUsMC45MDM2MzEzNTA3OTczNjc5DQoxLjIxMTI1LDAuOTAyMTI2OTg1Nzc3NjMwMg0KMS4yMTUsMC45MDA2NzQ3NjcxMDc3OTA5DQoxLjIxODc1LDAuODk5Mjc0NTgwMjUwOTE2Nw0KMS4yMjI1LDAuODk3OTI2MjkzODUzNzE4DQoxLjIyNjI1LDAuODk2NjI5NzU5OTkzMDQyNg0KMS4yMywwLjg5NTM4NDgxNDQyNTIxNzINCjEuMjMzNzUsMC44OTQxOTEyNzY4MzgxMTc3DQoxLjIzNzUsMC44OTMwNDg5NTExMDU4NDk0DQoxLjI0MTI1LDAuODkxOTU3NjI1NTQ1OTE0MQ0KMS4yNDUsMC44OTA5MTcwNzMxNzg3NDcxDQoxLjI0ODc1LDAuODg5OTI3MDUxOTg5NTAzDQoxLjI1MjUsMC44ODg5ODczMDUxOTE5NzI3DQoxLjI1NjI1LDAuODg4MDk3NTYxNDk0NTE1Nw0KMS4yNiwwLjg4NzI1NzUzNTM2Nzg4NzQNCjEuMjYzNzUsMC44ODY0NjY5MjczMTQ4NDg4DQoxLjI2NzUsMC44ODU3MjU0MjQxNDE0Mzk0DQoxLjI3MTI1LDAuODg1MDMyNjk5MjI5ODAyNw0KMS4yNzUsMC44ODQzODg0MTI4MTI0NDY0DQoxLjI3ODc1LDAuODgzNzkyMjEyMjQ3ODI3OA0KMS4yODI1LDAuODgzMjQzNzMyMjk3MTUwMw0KMS4yODYyNSwwLjg4Mjc0MjU5NTQwMjI1OTYNCjEuMjksMC44ODIyODg0MTE5NjQ1MzEzDQoxLjI5Mzc1LDAuODgxODgwNzgwNjI0NjM4OQ0KMS4yOTc1LDAuODgxNTE5Mjg4NTQzMDkzNg0KMS4zMDEyNSwwLjg4MTIwMzUxMTY4MTQ1MTINCjEuMzA1LDAuODgwOTMzMDE1MDg0MDc2Nw0KMS4zMDg3NSwwLjg4MDcwNzM1MzE2MDM2MzYNCjEuMzEyNSwwLjg4MDUyNjA2OTk2NzMwMzENCjEuMzE2MjUsMC44ODAzODg2OTk0OTIzMDA2DQoxLjMyLDAuODgwMjk0NzY1OTM2MTM3DQoxLjMyMzc1LDAuODgwMjQzNzgzOTk1OTc1Mg0KMS4zMjc1LDAuODgwMjM1MjU5MTQ4MzExOQ0KMS4zMzEyNSwwLjg4MDI2ODY4NzkzMTc3NTYNCjEuMzM1LDAuODgwMzQzNTU4MjI5Njc2MQ0KMS4zMzg3NSwwLjg4MDQ1OTM0OTU1MjIwNjgNCjEuMzQyNSwwLjg4MDYxNTUzMzMxODIwNzcNCjEuMzQ2MjUsMC44ODA4MTE1NzMxMzYzOTUyDQoxLjM1LDAuODgxMDQ2OTI1MDg1OTY1NA0KMS4zNTM3NSwwLjg4MTMyMTAzNzk5NjQ4MjMNCjEuMzU3NSwwLjg4MTYzMzM1MzcyNjk2MTYNCjEuMzYxMjUsMC44ODE5ODMzMDc0NDQwNTkzDQoxLjM2NSwwLjg4MjM3MDMyNzg5OTI4MjYNCjEuMzY4NzUsMC44ODI3OTM4Mzc3MDUxMzUxDQoxLjM3MjUsMC44ODMyNTMyNTM2MTAxMTMNCjEuMzc2MjUsMC44ODM3NDc5ODY3NzI0NzENCjEuMzgsMC44ODQyNzc0NDMwMzI2NzU5DQoxLjM4Mzc1LDAuODg0ODQxMDIzMTg0NDY4MQ0KMS4zODc1LDAuODg1NDM4MTIzMjQ0NDU0NA0KMS4zOTEyNSwwLjg4NjA2ODEzNDcyMDE1MjkNCjEuMzk1LDAuODg2NzMwNDQ0ODc2NDE4NA0KMS4zOTg3NSwwLjg4NzQyNDQzNzAwMDE3MDINCjEuNDAyNSwwLjg4ODE0OTQ5MDY2MzM1MzgNCjEuNDA2MjUsMC44ODg5MDQ5ODE5ODQwNjMyDQoxLjQxLDAuODg5NjkwMjgzODg1NzU2DQoxLjQxMzc1LDAuODkwNTA0NzY2MzU0NDkyNw0KMS40MTc1LDAuODkxMzQ3Nzk2Njk0MTMzOA0KMS40MjEyNSwwLjg5MjIxODczOTc3OTQzMDMNCjEuNDI1LDAuODkzMTE2OTU4MzA2OTQ0Nw0KMS40Mjg3NSwwLjg5NDA0MTgxMzA0MzczODkNCjEuNDMyNSwwLjg5NDk5MjY2MzA3Mzc3MDgNCjEuNDM2MjUsMC44OTU5Njg4NjYwNDE5NDAxDQoxLjQ0LDAuODk2OTY5Nzc4Mzk1NzI1NA0KMS40NDM3NSwwLjg5Nzk5NDc1NTYyNDM1NzYNCjEuNDQ3NSwwLjg5OTA0MzE1MjQ5NTQ3NTINCjEuNDUxMjUsMC45MDAxMTQzMjMyODkyMDk0DQoxLjQ1NSwwLjkwMTIwNzYyMjAyOTY0NjENCjEuNDU4NzUsMC45MDIzMjI0MDI3MTM2MTgxDQoxLjQ2MjUsMC45MDM0NTgwMTk1MzY3NzYyDQoxLjQ2NjI1LDAuOTA0NjEzODI3MTE2ODk1MQ0KMS40NywwLjkwNTc4OTE4MDcxNDM2NzUNCjEuNDczNzUsMC45MDY5ODM0MzY0NDk4NDQ0DQoxLjQ3NzUsMC45MDgxOTU5NTE1MTg5Nzc3DQoxLjQ4MTI1LDAuOTA5NDI2MDg0NDA0MjI2Mw0KMS40ODUsMC45MTA2NzMxOTUwODM2ODU5DQoxLjQ4ODc1LDAuOTExOTM2NjQ1MjM2OTA0OA0KMS40OTI1LDAuOTEzMjE1Nzk4NDQ3NjUwNw0KMS40OTYyNSwwLjkxNDUxMDAyMDQwMzU5MzINCjEuNSwwLjkxNTgxODY3OTA5Mjg2ODYNCjEuNTAzNzUsMC45MTcxNDExNDQ5OTc0OTcyDQoxLjUwNzUsMC45MTg0NzY3OTEyODM2MjENCjEuNTExMjUsMC45MTk4MjQ5OTM5ODg1MzUNCjEuNTE1LDAuOTIxMTg1MTMyMjA0NDgzNA0KMS41MTg3NSwwLjkyMjU1NjU4ODI1OTE5NjgNCjEuNTIyNSwwLjkyMzkzODc0Nzg5MzE0NDYNCjEuNTI2MjUsMC45MjUzMzEwMDA0MzM0OA0KMS41MywwLjkyNjczMjczODk2NDY1ODgNCjEuNTMzNzUsMC45MjgxNDMzNjA0OTU3MDcyDQoxLjUzNzUsMC45Mjk1NjIyNjYxMjQxMjU2DQoxLjU0MTI1LDAuOTMwOTg4ODYxMTk2NDA2Mw0KMS41NDUsMC45MzI0MjI1NTU0NjUxNTM2DQoxLjU0ODc1LDAuOTMzODYyNzYzMjQyNzg4Ng0KMS41NTI1LDAuOTM1MzA4OTAzNTUxODI3OA0KMS41NTYyNSwwLjkzNjc2MDQwMDI3MTcyMzQNCjEuNTYsMC45MzgyMTY2ODIyODIyNTQNCjEuNTYzNzUsMC45Mzk2NzcxODM2MDM0NTc4DQoxLjU2NzUsMC45NDExNDEzNDM1MzIxMDE5DQoxLjU3MTI1LDAuOTQyNjA4NjA2Nzc0Njc2Ng0KMS41NzUsMC45NDQwNzg0MjM1NzY5MTU3DQoxLjU3ODc1LDAuOTQ1NTUwMjQ5ODQ5ODM1Mw0KMS41ODI1LDAuOTQ3MDIzNTQ3MjkyMjg4Mw0KMS41ODYyNSwwLjk0ODQ5Nzc4MzUxMDAzNzINCjEuNTksMC45NDk5NzI0MzIxMzEzMzg2DQoxLjU5Mzc1LDAuOTUxNDQ2OTcyOTE5MDQ4MQ0KMS41OTc1LDAuOTUyOTIwODkxODc5MjQxMw0KMS42MDEyNSwwLjk1NDM5MzY4MTM2NjM2MDINCjEuNjA1LDAuOTU1ODY0ODQwMTg0ODgzOA0KMS42MDg3NSwwLjk1NzMzMzg3MzY4NzUzNDgNCjEuNjEyNSwwLjk1ODgwMDI5Mzg3MDAyNTENCjEuNjE2MjUsMC45NjAyNjM2MTk0NjIzNQ0KMS42MiwwLjk2MTcyMzM3NjAxNjY0DQoxLjYyMzc1LDAuOTYzMTc5MDk1OTkxNTgwOQ0KMS42Mjc1LDAuOTY0NjMwMzE4ODMzNDEzOQ0KMS42MzEyNSwwLjk2NjA3NjU5MTA1MzUyNjUNCjEuNjM1LDAuOTY3NTE3NDY2MzAyNjQ5Mw0KMS42Mzg3NSwwLjk2ODk1MjUwNTQ0MTY3NDMNCjEuNjQyNSwwLjk3MDM4MTI3NjYwOTEwNw0KMS42NDYyNSwwLjk3MTgwMzM1NTI4NTE3MTMNCjEuNjUsMC45NzMyMTgzMjQzNTI1ODUNCjEuNjUzNzUsMC45NzQ2MjU3NzQxNTQwMjI2DQoxLjY1NzUsMC45NzYwMjUzMDI1NDYyODU3DQoxLjY2MTI1LDAuOTc3NDE2NTE0OTUxMjAyNg0KMS42NjUsMC45Nzg3OTkwMjQ0MDMyNzU5DQoxLjY2ODc1LDAuOTgwMTcyNDUxNTk0MTAxNw0KMS42NzI1LDAuOTgxNTM2NDI0OTEzNTgzNw0KMS42NzYyNSwwLjk4Mjg5MDU4MDQ4Nzk2NTENCjEuNjgsMC45ODQyMzQ1NjIyMTQ3MDM4DQoxLjY4Mzc1LDAuOTg1NTY4MDIxNzk0MjE1Mw0KMS42ODc1LDAuOTg2ODkwNjE4NzU4NTENCjEuNjkxMjUsMC45ODgyMDIwMjA0OTY3NTQxDQoxLjY5NSwwLjk4OTUwMTkwMjI3Nzc3NzMNCjEuNjk4NzUsMC45OTA3ODk5NDcyNjk1NTk3DQoxLjcwMjUsMC45OTIwNjU4NDY1NTU3MjYyDQoxLjcwNjI1LDAuOTkzMzI5Mjk5MTQ5MDc3Ng0KMS43MSwwLjk5NDU4MDAxMjAwMjE4OTcNCjEuNzEzNzUsMC45OTU4MTc3MDAwMTUxMTAzDQoxLjcxNzUsMC45OTcwNDIwODYwNDAxODkxDQoxLjcyMTI1LDAuOTk4MjUyOTAwODg0MDY5MQ0KMS43MjUsMC45OTk0NDk4ODMzMDY4NzY2DQoxLjcyODc1LDEuMDAwNjMyNzgwMDE4NjM4NQ0KMS43MzI1LDEuMDAxODAxMzQ1NjcyOTY4NA0KMS43MzYyNSwxLjAwMjk1NTM0Mjg1ODA0NzgNCjEuNzQsMS4wMDQwOTQ1NDIwODQ5NDU2DQoxLjc0Mzc1LDEuMDA1MjE4NzIxNzczMzA2DQoxLjc0NzUsMS4wMDYzMjc2NjgyMzQ0NDQ2DQoxLjc1MTI1LDEuMDA3NDIxMTc1NjUxODg4Mw0KMS43NTUsMS4wMDg0OTkwNDYwNTkzOTUyDQoxLjc1ODc1LDEuMDA5NTYxMDg5MzE2NDk2MQ0KMS43NjI1LDEuMDEwNjA3MTIzMDgxNTg5NA0KMS43NjYyNSwxLjAxMTYzNjk3Mjc4MjYzNA0KMS43NywxLjAxMjY1MDQ3MTU4NTQ3NzINCjEuNzczNzUsMS4wMTM2NDc0NjAzNTk4NTQyDQoxLjc3NzUsMS4wMTQ2Mjc3ODc2NDMxMDI3DQoxLjc4MTI1LDEuMDE1NTkxMzA5NjAxNjI5OA0KMS43ODUsMS4wMTY1Mzc4ODk5OTAxNzQ1DQoxLjc4ODc1LDEuMDE3NDY3NDAwMTA4OTAxMg0KMS43OTI1LDEuMDE4Mzc5NzE4NzU4MzcxMg0KMS43OTYyNSwxLjAxOTI3NDczMjE5MjQyODcNCjEuOCwxLjAyMDE1MjMzNDA2OTA0NQ0KMS44MDM3NSwxLjAyMTAxMjQyNTM5OTE2MDQNCjEuODA3NSwxLjAyMTg1NDkxNDQ5MzU2OQ0KMS44MTEyNSwxLjAyMjY3OTcxNjkwNzg4MzQNCjEuODE1LDEuMDIzNDg2NzU1Mzg1NjI3NQ0KMS44MTg3NSwxLjAyNDI3NTk1OTc5OTQ5MjYNCjEuODIyNSwxLjAyNTA0NzI2NzA5MDgwNTcNCjEuODI2MjUsMS4wMjU4MDA2MjEyMDcyNDg2DQoxLjgzLDEuMDI2NTM1OTczMDM4ODcxNQ0KMS44MzM3NSwxLjAyNzI1MzI4MDM1MjQ0MzINCjEuODM3NSwxLjAyNzk1MjUwNzcyNDE4NDQNCjEuODQxMjUsMS4wMjg2MzM2MjY0NzA5MTg4DQoxLjg0NSwxLjAyOTI5NjYxNDU3OTY5NDINCjEuODQ4NzUsMS4wMjk5NDE0NTY2MzU5MTAyDQoxLjg1MjUsMS4wMzA1NjgxNDM3NDk5OTc2DQoxLjg1NjI1LDEuMDMxMTc2NjczNDgyNjkzDQoxLjg2LDEuMDMxNzY3MDQ5NzY4OTQ5Nw0KMS44NjM3NSwxLjAzMjMzOTI4Mjg0MDUyOQ0KMS44Njc1LDEuMDMyODkzMzg5MTQ3MzE0NA0KMS44NzEyNSwxLjAzMzQyOTM5MTI3NzM5MzMNCjEuODc1LDEuMDMzOTQ3MzE3ODc1OTQyMg0KMS44Nzg3NSwxLjAzNDQ0NzIwMzU2Mjk2OTMNCjEuODgyNSwxLjAzNDkyOTA4ODg0OTk0NA0KMS44ODYyNSwxLjAzNTM5MzAyMDA1NTM2NzYNCjEuODksMS4wMzU4MzkwNDkyMTkzMTc1DQoxLjg5Mzc1LDEuMDM2MjY3MjM0MDE3MDEzNg0KMS44OTc1LDEuMDM2Njc3NjM3NjcxNDQ3DQoxLjkwMTI1LDEuMDM3MDcwMzI4ODY1MTA5NQ0KMS45MDUsMS4wMzc0NDUzODE2NTA4NzE1DQoxLjkwODc1LDEuMDM3ODAyODc1MzYyMDQzOQ0KMS45MTI1LDEuMDM4MTQyODk0NTIxNjY4DQoxLjkxNjI1LDEuMDM4NDY1NTI4NzUxMDc1OA0KMS45MiwxLjAzODc3MDg3MjY3Nzc1NTYNCjEuOTIzNzUsMS4wMzkwNTkwMjU4NDI1NzE0DQoxLjkyNzUsMS4wMzkzMzAwOTI2MDYzNjg5DQoxLjkzMTI1LDEuMDM5NTg0MTgyMDU2MDEyOA0KMS45MzUsMS4wMzk4MjE0MDc5MDk4OTI5DQoxLjkzODc1LDEuMDQwMDQxODg4NDIyOTM5DQoxLjk0MjUsMS4wNDAyNDU3NDYyOTExODI3DQoxLjk0NjI1LDEuMDQwNDMzMTA4NTU1OTA3Mw0KMS45NSwxLjA0MDYwNDEwNjUwNzQyMTYNCjEuOTUzNzUsMS4wNDA3NTg4NzU1ODg0OTU4DQoxLjk1NzUsMS4wNDA4OTc1NTUyOTc1DQoxLjk2MTI1LDEuMDQxMDIwMjg5MDkxMjc5Ng0KMS45NjUsMS4wNDExMjcyMjQyODc4MDY1DQoxLjk2ODc1LDEuMDQxMjE4NTExOTY4NjQxNQ0KMS45NzI1LDEuMDQxMjk0MzA2ODgxMjQ2NA0KMS45NzYyNSwxLjA0MTM1NDc2NzM0MTE3ODMNCjEuOTgsMS4wNDE0MDAwNTUxMzQyMDU1DQoxLjk4Mzc1LDEuMDQxNDMwMzM1NDE4Mzc3Ng0KMS45ODc1LDEuMDQxNDQ1Nzc2NjI2MDg0Nw0KMS45OTEyNSwxLjA0MTQ0NjU1MDM2NjE0MTQNCjEuOTk1LDEuMDQxNDMyODMxMzI1OTI5Mw0KMS45OTg3NSwxLjA0MTQwNDc5NzE3MzYyOTMNCjIuMDAyNSwxLjA0MTM2MjYyODQ2MDU3OTUNCjIuMDA2MjUsMS4wNDEzMDY1MDg1MjM3OTENCjIuMDEsMS4wNDEyMzY2MjMzODg2NTA4DQoyLjAxMzc1LDEuMDQxMTUzMTYxNjcxODQ4OA0KMi4wMTc1LDEuMDQxMDU2MzE0NDg0NTU1Mw0KMi4wMjEyNSwxLjA0MDk0NjI3NTMzNTg4MDUNCjIuMDI1LDEuMDQwODIzMjQwMDM2NjUxNQ0KMi4wMjg3NSwxLjA0MDY4NzQwNjYwMzUyOQ0KMi4wMzI1LDEuMDQwNTM4OTc1MTYzNDk4Ng0KMi4wMzYyNSwxLjA0MDM3ODE0Nzg1ODc2MzUNCjIuMDQsMS4wNDAyMDUxMjg3NTIwNjgNCjIuMDQzNzUsMS4wNDAwMjAxMjM3MzI0NzgNCjIuMDQ3NSwxLjAzOTgyMzM0MDQyMTY0ODgNCjIuMDUxMjUsMS4wMzk2MTQ5ODgwODA2MDM4DQoyLjA1NSwxLjAzOTM5NTI3NzUxNzA1MzkNCjIuMDU4NzUsMS4wMzkxNjQ0MjA5OTMyOA0KMi4wNjI1LDEuMDM4OTIyNjMyMTM0NjA4Mw0KMi4wNjYyNSwxLjAzODY3MDEyNTgzODQ5OTgNCjIuMDcsMS4wMzg0MDcxMTgxODQyNzg0DQoyLjA3Mzc1LDEuMDM4MTMzODI2MzQzNTI1Ng0KMi4wNzc1LDEuMDM3ODUwNDY4NDkxMTYwMg0KMi4wODEyNSwxLjAzNzU1NzI2MzcxNzIyOQ0KMi4wODUsMS4wMzcyNTQ0MzE5Mzk0Mjg2DQoyLjA4ODc1LDEuMDM2OTQyMTkzODE2MzgzOQ0KMi4wOTI1LDEuMDM2NjIwNzcwNjYxNjk5Nw0KMi4wOTYyNSwxLjAzNjI5MDM4NDM1ODgwOTYNCjIuMSwxLjAzNTk1MTI1NzI3NjY0Mg0KMi4xMDM3NSwxLjAzNTYwMzYxMjE4NjEyMTQNCjIuMTA3NSwxLjAzNTI0NzY3MjE3NzUyNTcNCjIuMTExMjUsMS4wMzQ4ODM2NjA1Nzg3MTgyDQoyLjExNSwxLjAzNDUxMTgwMDg3NDI3MDYNCjIuMTE4NzUsMS4wMzQxMzIzMTY2MjU0OTc0DQoyLjEyMjUsMS4wMzM3NDU0MzEzOTE0MTYzDQoyLjEyNjI1LDEuMDMzMzUxMzY4NjUwNjUyOA0KMi4xMywxLjAzMjk1MDM1MTcyNDMwNDYNCjIuMTMzNzUsMS4wMzI1NDI2MDM2OTk3Nzk4DQoyLjEzNzUsMS4wMzIxMjgzNDczNTU2MjczDQoyLjE0MTI1LDEuMDMxNzA3ODA1MDg3MzcNCjIuMTQ1LDEuMDMxMjgxMTk4ODM0MzU3OA0KMi4xNDg3NSwxLjAzMDg0ODc1MDAwNzY1MQ0KMi4xNTI1LDEuMDMwNDEwNjc5NDE4OTUxNA0KMi4xNTYyNSwxLjAyOTk2NzIwNzIxMDU4NTkNCjIuMTYsMS4wMjk1MTg1NTI3ODY1NjQ1DQoyLjE2Mzc1LDEuMDI5MDY0OTM0NzQ0NzE1DQoyLjE2NzUsMS4wMjg2MDY1NzA4MDk5MTAxDQoyLjE3MTI1LDEuMDI4MTQzNjc3NzY4Mzk2NQ0KMi4xNzUsMS4wMjc2NzY0NzE0MDMyMzQzDQoyLjE3ODc1LDEuMDI3MjA1MTY2NDMwODU3Mg0KMi4xODI1LDEuMDI2NzI5OTc2NDM4NzY0Nw0KMi4xODYyNSwxLjAyNjI1MTExMzgyNDM0Nw0KMi4xOSwxLjAyNTc2ODc4OTczNDg2MQ0KMi4xOTM3NSwxLjAyNTI4MzIxNDAwODU1NDYNCjIuMTk3NSwxLjAyNDc5NDU5NTExNjk1NDENCjIuMjAxMjUsMS4wMjQzMDMxNDAxMDgzMTU2DQoyLjIwNSwxLjAyMzgwOTA1NDU1MjI0ODINCjIuMjA4NzUsMS4wMjMzMTI1NDI0ODU1MTcyDQoyLjIxMjUsMS4wMjI4MTM4MDYzNTkwMjQ5DQoyLjIxNjI1LDEuMDIyMzEzMDQ2OTg1OTgyMg0KMi4yMiwxLjAyMTgxMDQ2MzQ5MTI2ODYNCjIuMjIzNzUsMS4wMjEzMDYyNTMyNjE5ODYzDQoyLjIyNzUsMS4wMjA4MDA2MTE4OTkyMTINCjIuMjMxMjUsMS4wMjAyOTM3MzMxNzA5NDgNCjIuMjM1LDEuMDE5Nzg1ODA4OTY2Mjc1Nw0KMi4yMzg3NSwxLjAxOTI3NzAyOTI1MDcxMDcNCjIuMjQyNSwxLjAxODc2NzU4MjAyMjc2NTMNCjIuMjQ2MjUsMS4wMTgyNTc2NTMyNzE3MTUNCjIuMjUsMS4wMTc3NDc0MjY5MzY1Njk2DQoyLjI1Mzc1LDEuMDE3MjM3MDg0ODY2MjU0DQoyLjI1NzUsMS4wMTY3MjY4MDY3ODA5ODk2DQoyLjI2MTI1LDEuMDE2MjE2NzcwMjM0ODg0Mw0KMi4yNjUsMS4wMTU3MDcxNTA1Nzk3MjM1DQoyLjI2ODc1LDEuMDE1MTk4MTIwOTI5OTYzDQoyLjI3MjUsMS4wMTQ2ODk4NTIxMjg5MjEyDQoyLjI3NjI1LDEuMDE0MTgyNTEyNzE2MTY5Mg0KMi4yOCwxLjAxMzY3NjI2ODg5NjExMzQNCjIuMjgzNzUsMS4wMTMxNzEyODQ1MDc3NzA1DQoyLjI4NzUsMS4wMTI2Njc3MjA5OTU3Mjc1DQoyLjI5MTI1LDEuMDEyMTY1NzM3MzgyMjg4DQoyLjI5NSwxLjAxMTY2NTQ5MDI0MDc5MzYNCjIuMjk4NzUsMS4wMTExNjcxMzM2NzAxMjE2DQoyLjMwMjUsMS4wMTA2NzA4MTkyNzAzNTE1DQoyLjMwNjI1LDEuMDEwMTc2Njk2MTE5NTk0Ng0KMi4zMSwxLjAwOTY4NDkxMDc1MTk4MDMNCjIuMzEzNzUsMS4wMDkxOTU2MDcxMzY3OTU2DQoyLjMxNzUsMS4wMDg3MDg5MjY2NTg3NjkyDQoyLjMyMTI1LDEuMDA4MjI1MDA4MDk5NDkzMg0KMi4zMjUsMS4wMDc3NDM5ODc2MTk5NzY3DQoyLjMyODc1LDEuMDA3MjY1OTk4NzQ0MzI0DQoyLjMzMjUsMS4wMDY3OTExNzIzNDQ1MjcNCjIuMzM2MjUsMS4wMDYzMTk2MzY2MjYzNjg1DQoyLjM0LDEuMDA1ODUxNTE3MTE2NDIyDQoyLjM0Mzc1LDEuMDA1Mzg2OTM2NjUwMTQ2DQoyLjM0NzUsMS4wMDQ5MjYwMTUzNjEwNTkzDQoyLjM1MTI1LDEuMDA0NDY4ODcwNjcwOTg4Ng0KMi4zNTUsMS4wMDQwMTU2MTcyODEzODIzDQoyLjM1ODc1LDEuMDAzNTY2MzY3MTY1Njc3Ng0KMi4zNjI1LDEuMDAzMTIxMjI5NTYyNzA5OQ0KMi4zNjYyNSwxLjAwMjY4MDMxMDk3MTE2MDQNCjIuMzcsMS4wMDIyNDM3MTUxNDUwMjQNCjIuMzczNzUsMS4wMDE4MTE1NDMwOTAwOTI3DQoyLjM3NzUsMS4wMDEzODM4OTMwNjE0MzkyDQoyLjM4MTI1LDEuMDAwOTYwODYwNTYxODkzNA0KMi4zODUsMS4wMDA1NDI1MzgzNDE0OTk0DQoyLjM4ODc1LDEuMDAwMTI5MDE2Mzk3OTM4Mg0KMi4zOTI1LDAuOTk5NzIwMzgxOTc3OTA5Ng0KMi4zOTYyNSwwLjk5OTMxNjcxOTU3OTQ1ODgNCjIuNCwwLjk5ODkxODExMDk1NTIzNDINCjIuNDAzNzUsMC45OTg1MjQ2MzUxMTY2Njc2DQoyLjQwNzUsMC45OTgxMzYzNjgzMzkwNjA1DQoyLjQxMTI1LDAuOTk3NzUzMzg0MTY3NTY4Mw0KMi40MTUsMC45OTczNzU3NTM0MjQwNjQ1DQoyLjQxODc1LDAuOTk3MDAzNTQ0MjE0ODc2OA0KMi40MjI1LDAuOTk2NjM2ODIxOTM5Mzc5Mg0KMi40MjYyNSwwLjk5NjI3NTY0OTI5OTQyNjUNCjIuNDMsMC45OTU5MjAwODYzMDk2MjA4DQoyLjQzMzc1LDAuOTk1NTcwMTkwMzA4MzkzMg0KMi40Mzc1LDAuOTk1MjI2MDE1OTY5ODg4OQ0KMi40NDEyNSwwLjk5NDg4NzYxNTMxNjY0MTcNCjIuNDQ1LDAuOTk0NTU1MDM3NzMzMDI0Mg0KMi40NDg3NSwwLjk5NDIyODMyOTk3OTQ1ODQNCjIuNDUyNSwwLjk5MzkwNzUzNjIwNzM3NDkNCjIuNDU2MjUsMC45OTM1OTI2OTc5NzQ5MDUNCjIuNDYsMC45OTMyODM4NTQyNjMyOTE0DQoyLjQ2Mzc1LDAuOTkyOTgxMDQxNDk0MDA0NQ0KMi40Njc1LDAuOTkyNjg0MjkzNTQ2NTQ4MQ0KMi40NzEyNSwwLjk5MjM5MzY0MTc3Njk0MTgNCjIuNDc1LDAuOTkyMTA5MTE1MDM2ODY0Mg0KMi40Nzg3NSwwLjk5MTgzMDczOTY5MzQ0MzQNCjIuNDgyNSwwLjk5MTU1ODUzOTY0OTY3OTINCjIuNDg2MjUsMC45OTEyOTI1MzYzNjU0ODMyDQoyLjQ5LDAuOTkxMDMyNzQ4ODc5MzIxDQoyLjQ5Mzc1LDAuOTkwNzc5MTkzODMwNDQzNQ0KMi40OTc1LDAuOTkwNTMxODg1NDgxNjkwNw0KMi41MDEyNSwwLjk5MDI5MDgzNTc0Mjg1MzMNCjIuNTA1LDAuOTkwMDU2MDU0MTk0NTc5OA0KMi41MDg3NSwwLjk4OTgyNzU0ODExMjgxMDMNCjIuNTEyNSwwLjk4OTYwNTMyMjQ5MzcyNTYNCjIuNTE2MjUsMC45ODkzODkzODAwNzkxOTQ3DQoyLjUyLDAuOTg5MTc5NzIxMzgyNzA2OQ0KMi41MjM3NSwwLjk4ODk3NjM0NDcxNTc3Mw0KMi41Mjc1LDAuOTg4Nzc5MjQ2MjE0NzgxMg0KMi41MzEyNSwwLjk4ODU4ODQxOTg2ODI5MjcNCjIuNTM1LDAuOTg4NDAzODU3NTQ0NzYyMQ0KMi41Mzg3NSwwLjk4ODIyNTU0OTAyMDY2OTENCjIuNTQyNSwwLjk4ODA1MzQ4MjAwOTA0MzMNCjIuNTQ2MjUsMC45ODc4ODc2NDIxODgzNzI4DQoyLjU1LDAuOTg3NzI4MDEzMjMxODc2NQ0KMi41NTM3NSwwLjk4NzU3NDU3NjgzNzEyOTYNCjIuNTU3NSwwLjk4NzQyNzMxMjc1NjAyNDcNCjIuNTYxMjUsMC45ODcyODYxOTg4MjUwNTcxDQoyLjU2NSwwLjk4NzE1MTIxMDk5NTkxNjMNCjIuNTY4NzUsMC45ODcwMjIzMjMzNjYzNzMxDQoyLjU3MjUsMC45ODY4OTk1MDgyMTE0NDQ2DQoyLjU3NjI1LDAuOTg2NzgyNzM2MDE0ODI1NQ0KMi41OCwwLjk4NjY3MTk3NTUwMDU2OTcNCjIuNTgzNzUsMC45ODY1NjcxOTM2NjUwMDk0DQoyLjU4NzUsMC45ODY0NjgzNTU4MDg4OTcxDQoyLjU5MTI1LDAuOTg2Mzc1NDI1NTY5NzU2Mw0KMi41OTUsMC45ODYyODgzNjQ5NTQ0MjgzDQoyLjU5ODc1LDAuOTg2MjA3MTM0MzcxODAwMQ0KMi42MDI1LDAuOTg2MTMxNjkyNjY1NzAwMQ0KMi42MDYyNSwwLjk4NjA2MTk5NzE0Nzk0OTMNCjIuNjEsMC45ODU5OTgwMDM2MzE1NTIxDQoyLjYxMzc1LDAuOTg1OTM5NjY2NDY0MDE2OA0KMi42MTc1LDAuOTg1ODg2OTM4NTYwNzg4Nw0KMi42MjEyNSwwLjk4NTgzOTc3MTQzODc4NzENCjIuNjI1LDAuOTg1Nzk4MTE1MjUwMDI4OA0KMi42Mjg3NSwwLjk4NTc2MTkxODgxNTMyODkNCjIuNjMyNSwwLjk4NTczMTEyOTY1ODA2NDQNCjIuNjM2MjUsMC45ODU3MDU2OTQwMzc5ODg2DQoyLjY0LDAuOTg1Njg1NTU2OTg1MDgzDQoyLjY0Mzc1LDAuOTg1NjcwNjYyMzMzNDM2Mw0KMi42NDc1LDAuOTg1NjYwOTUyNzU1MTM2NA0KMi42NTEyNSwwLjk4NTY1NjM2OTc5NDE2NDQNCjIuNjU1LDAuOTg1NjU2ODUzOTAwMjc4NA0KMi42NTg3NSwwLjk4NTY2MjM0NDQ2Mjg3NTYNCjIuNjYyNSwwLjk4NTY3Mjc3OTg0NDgyMTUNCjIuNjY2MjUsMC45ODU2ODgwOTc0MTYyMzMyDQoyLjY3LDAuOTg1NzA4MjMzNTg4MjA3Ng0KMi42NzM3NSwwLjk4NTczMzEyMzg0NjQ4MjINCjIuNjc3NSwwLjk4NTc2MjcwMjc4NTAxNzMNCjIuNjgxMjUsMC45ODU3OTY5MDQxMzk0OTAyDQoyLjY4NSwwLjk4NTgzNTY2MDgyMDY4ODQNCjIuNjg4NzUsMC45ODU4Nzg5MDQ5NDc3OTQyDQoyLjY5MjUsMC45ODU5MjY1Njc4ODE1NDc4DQoyLjY5NjI1LDAuOTg1OTc4NTgwMjU3MjgwNQ0KMi43LDAuOTg2MDM0ODcyMDE3ODA3NA0KMi43MDM3NSwwLjk4NjA5NTM3MjQ0NjE2OQ0KMi43MDc1LDAuOTg2MTYwMDEwMTk4MjEzNQ0KMi43MTEyNSwwLjk4NjIyODcxMzMzNTAwOTcNCjIuNzE1LDAuOTg2MzAxNDA5MzU1MDgwNQ0KMi43MTg3NSwwLjk4NjM3ODAyNTIyNjQ0ODkNCjIuNzIyNSwwLjk4NjQ1ODQ4NzQxODQ4NzUNCjIuNzI2MjUsMC45ODY1NDI3MjE5MzM1NjEzDQoyLjczLDAuOTg2NjMwNjU0MzM4NDU3Mg0KMi43MzM3NSwwLjk4NjcyMjIwOTc5NTU5MDYNCjIuNzM3NSwwLjk4NjgxNzMxMzA5Mzk4MDINCjIuNzQxMjUsMC45ODY5MTU4ODg2Nzk5ODYxDQoyLjc0NSwwLjk4NzAxNzg2MDY4Nzc5NzgNCjIuNzQ4NzUsMC45ODcxMjMxNTI5Njk2NzAxDQoyLjc1MjUsMC45ODcyMzE2ODkxMjU4OTU5DQoyLjc1NjI1LDAuOTg3MzQzMzkyNTM0NTA5OA0KMi43NiwwLjk4NzQ1ODE4NjM4MDcxNDQNCjIuNzYzNzUsMC45ODc1NzU5OTM2ODYwMjQyDQoyLjc2NzUsMC45ODc2OTY3MzczMzcxMTc3DQoyLjc3MTI1LDAuOTg3ODIwMzQwMTE0MzkzNw0KMi43NzUsMC45ODc5NDY3MjQ3MjAyMjI3DQoyLjc3ODc1LDAuOTg4MDc1ODEzODA2ODkwNg0KMi43ODI1LDAuOTg4MjA3NTMwMDA0MjI0DQoyLjc4NjI1LDAuOTg4MzQxNzk1OTQ2ODk2NQ0KMi43OSwwLjk4ODQ3ODUzNDMwMTQwNTMNCjIuNzkzNzUsMC45ODg2MTc2Njc3OTI3MTY1DQoyLjc5NzUsMC45ODg3NTkxMTkyMzA1NzE0DQoyLjgwMTI1LDAuOTg4OTAyODExNTM1NDQ5DQoyLjgwNSwwLjk4OTA0ODY2Nzc2NDE4MTgNCjIuODA4NzUsMC45ODkxOTY2MTExMzUyMTU2DQoyLjgxMjUsMC45ODkzNDY1NjUwNTM1MTQ5DQoyLjgxNjI1LDAuOTg5NDk4NDUzMTM1MTAzDQoyLjgyLDAuOTg5NjUyMTk5MjMxMjM3DQoyLjgyMzc1LDAuOTg5ODA3NzI3NDUyMjEzMw0KMi44Mjc1LDAuOTg5OTY0OTYyMTkwNzk2DQoyLjgzMTI1LDAuOTkwMTIzODI4MTQ1MjY5Mw0KMi44MzUsMC45OTAyODQyNTAzNDIxMDc1DQoyLjgzODc1LDAuOTkwNDQ2MTU0MTU4MjU5OQ0KMi44NDI1LDAuOTkwNjA5NDY1MzQzMDQ2Ng0KMi44NDYyNSwwLjk5MDc3NDExMDAzOTY2NTENCjIuODUsMC45OTA5NDAwMTQ4MDYzDQoyLjg1Mzc1LDAuOTkxMTA3MTA2NjM2ODM4Mg0KMi44NTc1LDAuOTkxMjc1MzEyOTgxMTgzMg0KMi44NjEyNSwwLjk5MTQ0NDU2MTc2NTE2ODgNCjIuODY1LDAuOTkxNjE0NzgxNDEwMDY4Mg0KMi44Njg3NSwwLjk5MTc4NTkwMDg1MTY5NzUNCjIuODcyNSwwLjk5MTk1Nzg0OTU1OTExMTgNCjIuODc2MjUsMC45OTIxMzA1NTc1NTI4OTE1DQoyLjg4LDAuOTkyMzAzOTU1NDIzMDE3OQ0KMi44ODM3NSwwLjk5MjQ3Nzk3NDM0NjMzNw0KMi44ODc1LDAuOTkyNjUyNTQ2MTAzNjA5DQoyLjg5MTI1LDAuOTkyODI3NjAzMDk2MTQ0NA0KMi44OTUsMC45OTMwMDMwNzgzNjIwMjQyDQoyLjg5ODc1LDAuOTkzMTc4OTA1NTkxOTA0MQ0KMi45MDI1LDAuOTkzMzU1MDE5MTQ0NDAyNg0KMi45MDYyNSwwLjk5MzUzMTM1NDA2MTA3MTYNCjIuOTEsMC45OTM3MDc4NDYwODA5NQ0KMi45MTM3NSwwLjk5Mzg4NDQzMTY1NDY5OTkNCjIuOTE3NSwwLjk5NDA2MTA0Nzk1ODMyNTUNCjIuOTIxMjUsMC45OTQyMzc2MzI5MDY0NzU1DQoyLjkyNSwwLjk5NDQxNDEyNTE2NTMyNzMNCjIuOTI4NzUsMC45OTQ1OTA0NjQxNjUwNTY1DQoyLjkzMjUsMC45OTQ3NjY1OTAxMTE4ODkxDQoyLjkzNjI1LDAuOTk0OTQyNDQzOTk5NzQwMw0KMi45NCwwLjk5NTExNzk2NzYyMTQzODQNCjIuOTQzNzUsMC45OTUyOTMxMDM1Nzk1MzUNCjIuOTQ3NSwwLjk5NTQ2Nzc5NTI5NjcwNDkNCjIuOTUxMjUsMC45OTU2NDE5ODcwMjU3MzM4DQoyLjk1NSwwLjk5NTgxNTYyMzg1OTA5NzkNCjIuOTU4NzUsMC45OTU5ODg2NTE3MzgxMzQ5DQoyLjk2MjUsMC45OTYxNjEwMTc0NjE4MDk3DQoyLjk2NjI1LDAuOTk2MzMyNjY4Njk1MDc1Ng0KMi45NywwLjk5NjUwMzU1Mzk3NjgzMjkNCjIuOTczNzUsMC45OTY2NzM2MjI3Mjc0ODcyDQoyLjk3NzUsMC45OTY4NDI4MjUyNTYxMTAyDQoyLjk4MTI1LDAuOTk3MDExMTEyNzY3MjAzNw0KMi45ODUsMC45OTcxNzg0MzczNjcwNjk4DQoyLjk4ODc1LDAuOTk3MzQ0NzUyMDY5NzkxNg0KMi45OTI1LDAuOTk3NTEwMDEwODAyODIzDQoyLjk5NjI1LDAuOTk3Njc0MTY4NDEyMTk0OA0KMywwLjk5NzgzNzE4MDY2NzMzNjUNCjMuMDAzNzUsMC45OTc5OTkwMDQyNjU1MTc2DQozLjAwNzUsMC45OTgxNTk1OTY4MzU5MTMyDQozLjAxMTI1LDAuOTk4MzE4OTE2OTQzMjkzNw0KMy4wMTUsMC45OTg0NzY5MjQwOTEzNDQ3DQozLjAxODc1LDAuOTk4NjMzNTc4NzI1NjE5Mg0KMy4wMjI1LDAuOTk4Nzg4ODQyMjM2MTI0Mg0KMy4wMjYyNSwwLjk5ODk0MjY3Njk1OTU0OA0KMy4wMywwLjk5OTA5NTA0NjE4MTEyOTENCjMuMDMzNzUsMC45OTkyNDU5MTQxMzYxNzIxDQozLjAzNzUsMC45OTkzOTUyNDYwMTEyMTIzDQozLjA0MTI1LDAuOTk5NTQzMDA3OTQ0ODM1Mg0KMy4wNDUsMC45OTk2ODkxNjcwMjgxNTMyDQozLjA0ODc1LDAuOTk5ODMzNjkxMzA0OTQzNQ0KMy4wNTI1LDAuOTk5OTc2NTQ5NzcxNDUxMw0KMy4wNTYyNSwxLjAwMDExNzcxMjM3NTg2MzMNCjMuMDYsMS4wMDAyNTcxNTAwMTc0NTQyDQozLjA2Mzc1LDEuMDAwMzk0ODM0NTQ1NDEwNg0KMy4wNjc1LDEuMDAwNTMwNzM4NzU3MzM4MQ0KMy4wNzEyNSwxLjAwMDY2NDgzNjM5NzQ1NA0KMy4wNzUsMS4wMDA3OTcxMDIxNTQ0NzE1DQozLjA3ODc1LDEuMDAwOTI3NTExNjU5MTc3DQozLjA4MjUsMS4wMDEwNTYwNDE0ODE3MTA1DQozLjA4NjI1LDEuMDAxMTgyNjY5MTI4NTQ3DQozLjA5LDEuMDAxMzA3MzczMDM5MTg5DQozLjA5Mzc1LDEuMDAxNDMwMTMyNTgyNTcwNQ0KMy4wOTc1LDEuMDAxNTUwOTI4MDUzMTgwNw0KMy4xMDEyNSwxLjAwMTY2OTc0MDY2NjkwODgNCjMuMTA1LDEuMDAxNzg2NTUyNTU2NjE5Ng0KMy4xMDg3NSwxLjAwMTkwMTM0Njc2NzQ1NjcNCjMuMTEyNSwxLjAwMjAxNDEwNzI1MTg4NjcNCjMuMTE2MjUsMS4wMDIxMjQ4MTg4NjQ0ODQ3DQozLjEyLDEuMDAyMjMzNDY3MzU2NDY1DQozLjEyMzc1LDEuMDAyMzQwMDM5MzY5OTY2NA0KMy4xMjc1LDEuMDAyNDQ0NTIyNDMyMDkxNw0KMy4xMzEyNSwxLjAwMjU0NjkwNDk0ODcxMQ0KMy4xMzUsMS4wMDI2NDcxNzYxOTgwMzA3DQozLjEzODc1LDEuMDAyNzQ1MzI2MzIzOTM1DQozLjE0MjUsMS4wMDI4NDEzNDYzMjkxMDQyDQozLjE0NjI1LDEuMDAyOTM1MjI4MDY3OTE0Mg0KMy4xNSwxLjAwMzAyNjk2NDIzOTEyNQ0KMy4xNTM3NSwxLjAwMzExNjU0ODM3ODM1ODINCjMuMTU3NSwxLjAwMzIwMzk3NDg1MDM3NTYNCjMuMTYxMjUsMS4wMDMyODkyMzg4NDExNTcyDQozLjE2NSwxLjAwMzM3MjMzNjM0OTc4NzMNCjMuMTY4NzUsMS4wMDM0NTMyNjQxODAxNTUyDQozLjE3MjUsMS4wMDM1MzIwMTk5MzI0NzA3DQozLjE3NjI1LDEuMDAzNjA4NjAxOTk0NjA0Mg0KMy4xOCwxLjAwMzY4MzAwOTUzMzI1NTQNCjMuMTgzNzUsMS4wMDM3NTUyNDI0ODQ5NTM4DQozLjE4NzUsMS4wMDM4MjUzMDE1NDY4OTgNCjMuMTkxMjUsMS4wMDM4OTMxODgxNjc2Mzk0DQozLjE5NSwxLjAwMzk1ODkwNDUzNzYxMg0KMy4xOTg3NSwxLjAwNDAyMjQ1MzU3OTUxOTcNCjMuMjAyNSwxLjAwNDA4MzgzODkzODU3ODcNCjMuMjA2MjUsMS4wMDQxNDMwNjQ5NzI2MjU1DQozLjIxLDEuMDA0MjAwMTM2NzQyMDk0NQ0KMy4yMTM3NSwxLjAwNDI1NTA1OTk5OTg2ODMNCjMuMjE3NSwxLjAwNDMwNzg0MTE4MTAwNzQNCjMuMjIxMjUsMS4wMDQzNTg0ODczOTIzNjQ4DQozLjIyNSwxLjAwNDQwNzAwNjQwMjA4ODUNCjMuMjI4NzUsMS4wMDQ0NTM0MDY2MjkwMTk0DQozLjIzMjUsMS4wMDQ0OTc2OTcxMzE5ODc3DQozLjIzNjI1LDEuMDA0NTM5ODg3NTk5MDEyNg0KMy4yNCwxLjAwNDU3OTk4ODMzNjQxMjQNCjMuMjQzNzUsMS4wMDQ2MTgwMTAyNTc4MjcNCjMuMjQ3NSwxLjAwNDY1Mzk2NDg3MzE2MTINCjMuMjUxMjUsMS4wMDQ2ODc4NjQyNzc0NDgNCjMuMjU1LDEuMDA0NzE5NzIxMTM5NjQ0DQozLjI1ODc1LDEuMDA0NzQ5NTQ4NjkxMzU2DQozLjI2MjUsMS4wMDQ3NzczNjA3MTU1MDU3DQozLjI2NjI1LDEuMDA0ODAzMTcxNTM0OTM2MQ0KMy4yNywxLjAwNDgyNjk5NjAwMDk2NzcNCjMuMjczNzUsMS4wMDQ4NDg4NDk0ODE5MDM3DQozLjI3NzUsMS4wMDQ4Njg3NDc4NTE0OTI2DQozLjI4MTI1LDEuMDA0ODg2NzA3NDc3MzUyOQ0KMy4yODUsMS4wMDQ5MDI3NDUyMDkzNjINCjMuMjg4NzUsMS4wMDQ5MTY4NzgzNjgwMTU0DQozLjI5MjUsMS4wMDQ5MjkxMjQ3MzI3Ng0KMy4yOTYyNSwxLjAwNDkzOTUwMjUzMDMwNzYNCjMuMywxLjAwNDk0ODAzMDQyMjkyOTINCjMuMzAzNzUsMS4wMDQ5NTQ3Mjc0OTY3MzkNCjMuMzA3NSwxLjAwNDk1OTYxMzI0OTk2OA0KMy4zMTEyNSwxLjAwNDk2MjcwNzU4MTIzNTcNCjMuMzE1LDEuMDA0OTY0MDMwNzc3ODE5NA0KMy4zMTg3NSwxLjAwNDk2MzYwMzUwMzkyOTMNCjMuMzIyNSwxLjAwNDk2MTQ0Njc4ODk5MTYNCjMuMzI2MjUsMS4wMDQ5NTc1ODIwMTU5NDINCjMuMzMsMS4wMDQ5NTIwMzA5MDk1Mzg2DQozLjMzMzc1LDEuMDA0OTQ0ODE1NTI0NjkxDQozLjMzNzUsMS4wMDQ5MzU5NTgyMzQ4MTU5DQozLjM0MTI1LDEuMDA0OTI1NDgxNzIwMjE5Ng0KMy4zNDUsMS4wMDQ5MTM0MDg5NTY1MTA4DQozLjM0ODc1LDEuMDA0ODk5NzYzMjAzMDUwNQ0KMy4zNTI1LDEuMDA0ODg0NTY3OTkxNDM4Mg0KMy4zNTYyNSwxLjAwNDg2Nzg0NzExNDA0MjINCjMuMzYsMS4wMDQ4NDk2MjQ2MTI1NzQ0DQozLjM2Mzc1LDEuMDA0ODI5OTI0NzY2NzE1DQozLjM2NzUsMS4wMDQ4MDg3NzIwODI3ODgNCjMuMzcxMjUsMS4wMDQ3ODYxOTEyODI0OTcNCjMuMzc1LDEuMDA0NzYyMjA3MjkxNzEzDQozLjM3ODc1LDEuMDA0NzM2ODQ1MjI5MzMyNg0KMy4zODI1LDEuMDA0NzEwMTMwMzk2MTk0Nw0KMy4zODYyNSwxLjAwNDY4MjA4ODI2NDA3MDgNCjMuMzksMS4wMDQ2NTI3NDQ0NjQ3MjM3DQozLjM5Mzc1LDEuMDA0NjIyMTI0Nzc5MDQyNg0KMy4zOTc1LDEuMDA0NTkwMjU1MTI2MjU1DQozLjQwMTI1LDEuMDA0NTU3MTYxNTUzMjE5Mg0KMy40MDUsMS4wMDQ1MjI4NzAyMjM3OTkNCjMuNDA4NzUsMS4wMDQ0ODc0MDc0MDgzMjY1DQozLjQxMjUsMS4wMDQ0NTA3OTk0NzMxNTA0DQozLjQxNjI1LDEuMDA0NDEzMDcyODcwMjc4DQozLjQyLDEuMDA0Mzc0MjU0MTI3MTA5Mg0KMy40MjM3NSwxLjAwNDMzNDM2OTgzNjI2NzQNCjMuNDI3NSwxLjAwNDI5MzQ0NjY0NTUyODINCjMuNDMxMjUsMS4wMDQyNTE1MTEyNDc4NQ0KMy40MzUsMS4wMDQyMDg1OTAzNzE1MDcyDQozLjQzODc1LDEuMDA0MTY0NzEwNzcwMzI4NA0KMy40NDI1LDEuMDA0MTE5ODk5MjE0MDQyDQozLjQ0NjI1LDEuMDA0MDc0MTgyNDc4NzMzMQ0KMy40NSwxLjAwNDAyNzU4NzMzNzQwOTQNCjMuNDUzNzUsMS4wMDM5ODAxNDA1NTA2ODI3DQozLjQ1NzUsMS4wMDM5MzE4Njg4NTc1NjUxDQozLjQ2MTI1LDEuMDAzODgyNzk4OTY2MzgyOA0KMy40NjUsMS4wMDM4MzI5NTc1NDU4MDg3DQozLjQ2ODc1LDEuMDAzNzgyMzcxMjE2MDE2Mw0KMy40NzI1LDEuMDAzNzMxMDY2NTM5OTU1Mw0KMy40NzYyNSwxLjAwMzY3OTA3MDAxNDc1MTgNCjMuNDgsMS4wMDM2MjY0MDgwNjMyMzQyDQozLjQ4Mzc1LDEuMDAzNTczMTA3MDI1NTg2NA0KMy40ODc1LDEuMDAzNTE5MTkzMTUxMTI3OA0KMy40OTEyNSwxLjAwMzQ2NDY5MjU5MDIyNTUNCjMuNDk1LDEuMDAzNDA5NjMxMzg2MzM1Nw0KMy40OTg3NSwxLjAwMzM1NDAzNTQ2ODE3OA0KMy41MDI1LDEuMDAzMjk3OTMwNjQyMDQzOA0KMy41MDYyNSwxLjAwMzI0MTM0MjU4NDIzNzcNCjMuNTEsMS4wMDMxODQyOTY4MzM2NTY0DQozLjUxMzc1LDEuMDAzMTI2ODE4Nzg0NTAyMg0KMy41MTc1LDEuMDAzMDY4OTMzNjc5MTM1Ng0KMy41MjEyNSwxLjAwMzAxMDY2NjYwMTA2NTQNCjMuNTI1LDEuMDAyOTUyMDQyNDY4MDc3OA0KMy41Mjg3NSwxLjAwMjg5MzA4NjAyNTUwNTYNCjMuNTMyNSwxLjAwMjgzMzgyMTgzOTYzODcNCjMuNTM2MjUsMS4wMDI3NzQyNzQyOTEyNzQNCjMuNTQsMS4wMDI3MTQ0Njc1Njk0MDg5DQozLjU0Mzc1LDEuMDAyNjU0NDI1NjY1MDc2DQozLjU0NzUsMS4wMDI1OTQxNzIzNjUzMjENCjMuNTUxMjUsMS4wMDI1MzM3MzEyNDczMjI4DQozLjU1NSwxLjAwMjQ3MzEyNTY3MjY1OQ0KMy41NTg3NSwxLjAwMjQxMjM3ODc4MTcxMg0KMy41NjI1LDEuMDAyMzUxNTEzNDg4MjIzNQ0KMy41NjYyNSwxLjAwMjI5MDU1MjQ3Mzk4OQ0KMy41NywxLjAwMjIyOTUxODE4MzY5ODINCjMuNTczNzUsMS4wMDIxNjg0MzI4MTk5MjEyDQozLjU3NzUsMS4wMDIxMDczMTgzMzgyMzcyDQozLjU4MTI1LDEuMDAyMDQ2MTk2NDQyNTA3Ng0KMy41ODUsMS4wMDE5ODUwODg1ODAyOTU0DQozLjU4ODc1LDEuMDAxOTI0MDE1OTM4NDI2Ng0KMy41OTI1LDEuMDAxODYyOTk5NDM4Njk2Nw0KMy41OTYyNSwxLjAwMTgwMjA1OTczMzcyMTQNCjMuNiwxLjAwMTc0MTIxNzIwMjkyOTYNCjMuNjAzNzUsMS4wMDE2ODA0OTE5NDg3MDINCjMuNjA3NSwxLjAwMTYxOTkwMzc5MjY0NzkNCjMuNjExMjUsMS4wMDE1NTk0NzIyNzIwMzE2DQozLjYxNSwxLjAwMTQ5OTIxNjYzNjMzNA0KMy42MTg3NSwxLjAwMTQzOTE1NTg0Mzk1ODgNCjMuNjIyNSwxLjAwMTM3OTMwODU1OTA4MTYNCjMuNjI2MjUsMS4wMDEzMTk2OTMxNDg2MzQ4DQozLjYzLDEuMDAxMjYwMzI3Njc5NDM2DQozLjYzMzc1LDEuMDAxMjAxMjI5OTE1NDU1DQozLjYzNzUsMS4wMDExNDI0MTczMTUyMTcyDQozLjY0MTI1LDEuMDAxMDgzOTA3MDI5MzQ3NA0KMy42NDUsMS4wMDEwMjU3MTU4OTgyNDgzDQozLjY0ODc1LDEuMDAwOTY3ODYwNDQ5OTE2NA0KMy42NTI1LDEuMDAwOTEwMzU2ODk3ODkzMg0KMy42NTYyNSwxLjAwMDg1MzIyMTEzOTM0OQ0KMy42NiwxLjAwMDc5NjQ2ODc1MzMwMjkNCjMuNjYzNzUsMS4wMDA3NDAxMTQ5OTg5NzI4DQozLjY2NzUsMS4wMDA2ODQxNzQ4MTQyNTc2DQozLjY3MTI1LDEuMDAwNjI4NjYyODE0MzUwNA0KMy42NzUsMS4wMDA1NzM1OTMyOTA0ODA1DQozLjY3ODc1LDEuMDAwNTE4OTgwMjA4NzgzMw0KMy42ODI1LDEuMDAwNDY0ODM3MjA5Mjk3Nw0KMy42ODYyNSwxLjAwMDQxMTE3NzYwNTA5DQozLjY5LDEuMDAwMzU4MDE0MzgxNTAwMw0KMy42OTM3NSwxLjAwMDMwNTM2MDE5NTUxNjMNCjMuNjk3NSwxLjAwMDI1MzIyNzM3NTI2NDUNCjMuNzAxMjUsMS4wMDAyMDE2Mjc5MTk2MjY5DQozLjcwNSwxLjAwMDE1MDU3MzQ5Nzk3MzYNCjMuNzA4NzUsMS4wMDAxMDAwNzU0NTAwMTcxDQozLjcxMjUsMS4wMDAwNTAxNDQ3ODU3ODA0DQozLjcxNjI1LDEuMDAwMDAwNzkyMTg1NjgzMw0KMy43MiwwLjk5OTk1MjAyODAwMDc0MDcNCjMuNzIzNzUsMC45OTk5MDM4NjIyNTI4NzU2DQozLjcyNzUsMC45OTk4NTYzMDQ2MzUzNDINCjMuNzMxMjUsMC45OTk4MDkzNjQ1MTMyNTc3DQozLjczNSwwLjk5OTc2MzA1MDkyNDI0NjcNCjMuNzM4NzUsMC45OTk3MTczNzI1NzkxODYNCjMuNzQyNSwwLjk5OTY3MjMzNzg2MzA2MDYNCjMuNzQ2MjUsMC45OTk2Mjc5NTQ4MzU5MTk4DQozLjc1LDAuOTk5NTg0MjMxMjMzOTM2OA0K"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>class_step.csv</button></div>
+      
+      
+      <a href="./studio/index.html#power/syslab" class="launchModel">打开阶跃响应对照<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="logic" data-major="power" data-accept="vcd csv" data-words="quartus 逻辑门 数电 verilog fpga 卡诺图 vcd testbench 计数器 .v" data-transfer="power/trace" aria-labelledby="model-logic" style="--wash:#e2efef;--hue:#245e6b">
+    <a id="logic" class="enterModel" href="./studio/index.html#power/logic" aria-label="打开数字逻辑与波形">
+      <div class="modelArt"><svg aria-hidden="true" viewBox="0 0 460 200" fill="none" stroke-linejoin="round" stroke-linecap="round"><rect x="54" y="36" rx="11" width="351" height="137" fill="#183B45"/><path d="M101 48L101 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M137 48L137 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M173 48L173 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M209 48L209 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M245 48L245 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M281 48L281 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M317 48L317 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M353 48L353 160" fill="none" stroke="#ffffff31" stroke-width="1"/><path d="M389 48L389 160" fill="none" stroke="#ffffff31" stroke-width="1"/><rect x="208" y="46" rx="3" width="36" height="115" fill="#f3b56624"/><text x="77" y="64" text-anchor="middle" font-size="14" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#E4F1EC">A</text><path d="M101 68V68h36V68h36V68h36V68h36V54h36V54h36V54h36V54h36" stroke="#94DAC4" stroke-width="2.55" fill="none"/><text x="77" y="91" text-anchor="middle" font-size="14" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#E4F1EC">B</text><path d="M101 95V95h36V95h36V81h36V81h36V95h36V95h36V81h36V81h36" stroke="#94DAC4" stroke-width="2.55" fill="none"/><text x="77" y="118" text-anchor="middle" font-size="14" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#E4F1EC">C</text><path d="M101 122V122h36V108h36V122h36V108h36V122h36V108h36V122h36V108h36" stroke="#94DAC4" stroke-width="2.55" fill="none"/><text x="77" y="145" text-anchor="middle" font-size="14" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#E4F1EC">Y</text><path d="M101 149V149h36V149h36V149h36V135h36V149h36V135h36V135h36V135h36" stroke="#FFC281" stroke-width="2.55" fill="none"/><path d="M226 42L226 166" fill="none" stroke="#F4BE80" stroke-width="1.6"/></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>电气 · Quartus</span><small>V · VCD · CSV</small></div>
+        <h3 id="model-logic">数字逻辑与波形<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>从真值表生成 Verilog，在仿真波形里找到第一处差异。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./studio/index.html#power/logic">打开工具</a><button type="button" data-instructions="logic" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#e2efef;--hue:#245e6b">电气 · Quartus　/　V · VCD · CSV</div>
+      <h2 id="howTitle">数字逻辑与波形</h2>
+      <ol><li>选择输入位数，修改真值表。下载 ZIP，其中有设计源码、测试文件和 expected.csv。</li><li>把设计 .v 放进 Quartus 工程，用测试文件在课程指定的仿真器里运行。</li><li>切到「仿真回读」，先打开同一次的 expected.csv，再导入 .vcd 核对采样值。</li></ol>
+      <p class="finePrint">仅回读课堂练习的信号和采样规则。不能在网页编译 Quartus 工程。</p>
+      <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="class_logic.v" data-content="YHRpbWVzY2FsZSAxbnMvMXBzCi8vIEEgaXMgdGhlIG1vc3Qgc2lnbmlmaWNhbnQgYml0LiBSb3dzIGFyZSAwIHRocm91Z2ggNy4KbW9kdWxlIGNsYXNzX2xvZ2ljKGlucHV0IHdpcmUgQSwgQiwgQywgb3V0cHV0IHdpcmUgWSk7CiAgYXNzaWduIFkgPSAoQiAmIEMpIHwgKEEgJiBDKSB8IChBICYgQik7CmVuZG1vZHVsZQo="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>class_logic.v</button><button type="button" class="getSample" data-filename="expected.csv" data-content="6KGMLEEsQixDLFkNCjAsMCwwLDAsMA0KMSwwLDAsMSwwDQoyLDAsMSwwLDANCjMsMCwxLDEsMQ0KNCwxLDAsMCwwDQo1LDEsMCwxLDENCjYsMSwxLDAsMQ0KNywxLDEsMSwxDQo="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>expected.csv</button><button type="button" class="getSample" data-filename="示例波形.vcd" data-content="JHRpbWVzY2FsZSAxbnMgJGVuZAokc2NvcGUgbW9kdWxlIGNsYXNzX2xvZ2ljX3RiICRlbmQKJHZhciB3aXJlIDEgcDAgQSAkZW5kCiR2YXIgd2lyZSAxIHAxIEIgJGVuZAokdmFyIHdpcmUgMSBwMiBDICRlbmQKJHZhciB3aXJlIDEgcDMgWSAkZW5kCiR1cHNjb3BlICRlbmQKJGVuZGRlZmluaXRpb25zICRlbmQKIzAKMHAwCjBwMQowcDIKMHAzCiMxMAowcDAKMHAxCjFwMgowcDMKIzIwCjBwMAoxcDEKMHAyCjBwMwojMzAKMHAwCjFwMQoxcDIKMXAzCiM0MAoxcDAKMHAxCjBwMgowcDMKIzUwCjFwMAowcDEKMXAyCjFwMwojNjAKMXAwCjFwMQowcDIKMXAzCiM3MAoxcDAKMXAxCjFwMgoxcDMKIzgwCg=="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>示例波形.vcd</button></div>
+      
+      <nav aria-label="相关练习" class="alsoTry"><a href="./studio/index.html#power/trace">仿真回读<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a href="./studio/index.html#power/counter">计数器<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></nav>
+      <a href="./studio/index.html#power/logic" class="launchModel">打开数字逻辑与波形<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="plot" data-major="chem" data-accept="xlsx tsv csv txt" data-words="物理化学 origin excel 作图 拟合 坐标图 曲线 散点 线性 数据 平行 实验 表格 化工" data-transfer="" aria-labelledby="model-plot" style="--wash:#f5ebdc;--hue:#8e511e">
+    <a id="plot" class="enterModel" href="./studio/index.html#chem/plot" aria-label="打开实验数据作图">
+      <div class="modelArt"><svg aria-hidden="true" viewBox="0 0 460 200" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M77 35L77 168" fill="none" stroke="currentColor" stroke-width="2"/><path d="M77 168L389 168" fill="none" stroke="currentColor" stroke-width="2"/><path d="M77 136h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 104h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 72h308" stroke="#70898450" stroke-width="1" fill="none"/><path d="M77 168L77 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M138 168L138 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M199 168L199 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M260 168L260 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M321 168L321 173" fill="none" stroke="currentColor" stroke-width="2"/><path d="M90 142L370 42" stroke="#196657" stroke-width="2.8" fill="none"/><path d="M90 142L90 142" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="90" cy="142" r="6" fill="#FFFFFB"/><circle cx="90" cy="142" r="4.2" fill="#BF6337"/><path d="M125 129.5L125 120" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="125" cy="120" r="6" fill="#FFFFFB"/><circle cx="125" cy="120" r="4.2" fill="#BF6337"/><path d="M160 117L160 124.6" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="160" cy="124.6" r="6" fill="#FFFFFB"/><circle cx="160" cy="124.6" r="4.2" fill="#BF6337"/><path d="M195 104.5L195 96.9" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="195" cy="96.9" r="6" fill="#FFFFFB"/><circle cx="195" cy="96.9" r="4.2" fill="#BF6337"/><path d="M230 92L230 74.9" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="230" cy="74.9" r="6" fill="#FFFFFB"/><circle cx="230" cy="74.9" r="4.2" fill="#BF6337"/><path d="M265 79.5L265 92.8" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="265" cy="92.8" r="6" fill="#FFFFFB"/><circle cx="265" cy="92.8" r="4.2" fill="#BF6337"/><path d="M300 67L300 72.7" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="300" cy="72.7" r="6" fill="#FFFFFB"/><circle cx="300" cy="72.7" r="4.2" fill="#BF6337"/><path d="M335 54.5L335 43.1" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="335" cy="43.1" r="6" fill="#FFFFFB"/><circle cx="335" cy="43.1" r="4.2" fill="#BF6337"/><path d="M370 42L370 51.5" fill="none" stroke="#BF6337" stroke-width="2"/><circle cx="370" cy="51.5" r="6" fill="#FFFFFB"/><circle cx="370" cy="51.5" r="4.2" fill="#BF6337"/><text x="323" y="136" text-anchor="middle" font-size="18" font-weight="600" font-family="Segoe UI, Arial, sans-serif" fill="#196657">y = ax + b</text></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>化学 · Origin / WPS</span><small>CSV · XLSX</small></div>
+        <h3 id="model-plot">实验数据作图<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>把两列读数画成图，查看拟合残差，导出数据继续排版。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./studio/index.html#chem/plot">打开工具</a><button type="button" data-instructions="plot" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#f5ebdc;--hue:#8e511e">化学 · Origin / WPS　/　CSV · XLSX</div>
+      <h2 id="howTitle">实验数据作图</h2>
+      <ol><li>用样例先看横轴和纵轴。点「换成我的数据」粘贴两列，或在「图上取数」标定刻度。</li><li>核对列名和单位，再选择拟合方式。图上读数会保留估读标记。</li><li>点「复制给表格」或导出 CSV，在 Origin 中继续排版。改完读数后用 CSV 导回。</li></ol>
+      <p class="finePrint">这里交换数据列，不打开 OPJ / OPJU 工程。仅有图片时，请先在图上标刻度。</p>
+      <h3>下载练习文件</h3><div class="sampleList"><button type="button" class="getSample" data-filename="两列作图-示例.csv" data-content="77u/5pe26Ze0IChtaW4pLOivu+aVsCAobVYpDQowLDEuMQ0KMSwyLjQNCjIsMy40DQozLDUNCjQsNS44DQo1LDcuMg0KNiw4LjINCg=="><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>两列作图-示例.csv</button></div>
+      
+      <nav aria-label="相关练习" class="alsoTry"><a href="./studio/index.html#chem/rate">反应级数<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a href="./studio/index.html#chem/peak">谱峰积分<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></nav>
+      <a href="./studio/index.html#chem/plot" class="launchModel">打开实验数据作图<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article></div>
+    <p id="materialHelp" hidden>工具按文件格式交换数据。需要在电脑软件里操作的步骤，见各卡片的「样例与用法」。</p>
+    <div id="fileVeil" hidden><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M4 8h15l-4-4m5 12H5l4 4"/></svg>松开文件，选择打开方式</div>
+    <dialog id="modelDialog" aria-labelledby="howTitle"><button type="button" class="modelClose" aria-label="关闭文件说明"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="modelBody"></div></dialog>
+  </section>
+<details id="rhinoSamples"><summary>犀牛模型文件往返 <small>下载四个 3DM 样例</small></summary>
 <div class="list"><a download="01-廊架原案-16.4m.3dm" href="./examples/canopy-16.3dm">廊架原案 16.4 m</a><a download="02-廊架调整-18.6m.3dm" href="./examples/canopy-18.3dm">廊架调整版 18.6 m</a><a download="03-看台原案.3dm" href="./examples/theater.3dm">看台原案</a><a download="04-看台图层副本.3dm" href="./examples/theater-layers.3dm">看台图层副本</a></div>
 <p>把廊架原案拖进模型台，改成 18.60 米、宽 7.20 米、檐下 3.15 米、起伏 2.55 米、63 片格栅和浅榉木。导出再打开，与调整版比较。看台是另一份独立模型，可在「图层」里改名和改色。请保留自己的原件。</p></details>
 </main>
 <footer><span>仅供课堂学习，数字和图表请核对原文。请勿输入真实病历或个人隐私。</span><span class="status">网页版</span></footer>
+<script>(() => {
+  const $ = (id) => document.getElementById(id);
+  const embedded = window.frameElement?.getAttribute("data-campus-tool") === "home";
+  const cards = [...document.querySelectorAll("[data-model]")];
+  const filters = [...document.querySelectorAll("[data-filter]")];
+  const search = $("modelFilter"),
+    modal = $("modelDialog"),
+    body = $("modelBody"),
+    input = $("myMaterial");
+  const notice = (text) => {
+    $("materialNote").textContent = text;
+    $("materialNote").hidden = !text;
+  };
+  const normalize = (text) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+  let filter = "all";
+  const unsupported = {
+    opj: "请在 Origin 里把工作表导出为 CSV，再打开「实验数据作图」。",
+    opju: "请先用 Origin 导出 CSV 或 XLSX 数据列。",
+    qpf: "请在 Quartus 工程中完成编译和仿真，再带回课堂参考表和 VCD 波形。",
+    v: "网页不运行 Verilog。请带回仿真器导出的 VCD 和对应的参考表。",
+    jl: "网页不运行脚本。用 MWORKS.Syslab 运行后，带回时间和输出两列 CSV。",
+    dwg: "请在建模软件中先另存为 3DM，再核对单位和图层。",
+    ppt: "普通课件请先导出 PDF，再用「课件研读」。",
+    dcm: "这里不读取 DICOM 文件。请勿使用个人资料、真实病历或患者影像。",
+    xls: "请将旧版表格另存为 XLSX 或 CSV，再选择文件。",
+    slx: "请先在课程软件中导出两列数值，如时间和仿真输出。",
+  };
+  function update() {
+    let n = 0;
+    const term = normalize(search.value);
+    const ext = /\.(\w+)$/.exec(term)?.[1] || "";
+    for (const card of cards) {
+      const word = normalize(
+        card.dataset.words + card.querySelector(".modelCopy").textContent + card.dataset.accept,
+      );
+      const suffixes = (
+        card.dataset.accept +
+        " " +
+        card.querySelector(".modelTags small").textContent.toLowerCase()
+      ).split(/\s+/);
+      const matches =
+        !term || (ext && ext !== "syslab" ? suffixes.includes(ext) : word.includes(term));
+      const match = matches && (filter === "all" || card.dataset.major === filter);
+      card.hidden = !match;
+      if (match) n++;
+    }
+    for (const btn of filters)
+      btn.setAttribute("aria-pressed", String(filter === btn.dataset.filter));
+    $("modelEmpty").hidden = n > 0;
+    $("rhinoSamples").hidden = document.querySelector('[data-model="model"]').hidden;
+    const advice = Object.hasOwn(unsupported, ext || term) ? unsupported[ext || term] : "";
+    notice(advice || (term && n ? "找到 " + n + " 个工具。点「样例与用法」看文件能否读回。" : ""));
+  }
+  search.addEventListener("input", () => {
+    filter = "all";
+    update();
+  });
+  filters.forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        filter = btn.dataset.filter;
+        search.value = "";
+        update();
+      }),
+  );
+  $("resetFinder").onclick = () => {
+    filter = "all";
+    search.value = "";
+    update();
+    search.focus();
+  };
+  function reset() {
+    body.replaceChildren();
+    modal.scrollTop = 0;
+  }
+  function close() {
+    if (modal.open) modal.close();
+    reset();
+  }
+  function show() {
+    modal.showModal();
+    modal.scrollTop = 0;
+  }
+  modal.addEventListener("cancel", (e) => {
+    e.preventDefault();
+    close();
+  });
+  modal.querySelector(".modelClose").onclick = close;
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) return close();
+    const download = e.target.closest(".getSample");
+    if (download) {
+      const data = Uint8Array.from(atob(download.dataset.content), (ch) => ch.charCodeAt(0));
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([data], { type: "application/octet-stream" }));
+      link.download = download.dataset.filename;
+      modal.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      return;
+    }
+    if (e.target.closest("a[href]:not([download])")) close();
+  });
+  for (const card of cards)
+    card.querySelector("[data-instructions]").onclick = () => {
+      reset();
+      body.append(card.querySelector("template").content.cloneNode(true));
+      show();
+    };
+  if (!embedded) return;
+  document.documentElement.dataset.hosted = "true";
+  const priorities = (window.frameElement.dataset.modelPriority || "").split(" ").filter(Boolean);
+  if (priorities.length) {
+    // Move the actual elements so tab order, screen readers and file choices agree.
+    const rank = (card) => {
+      const idx = priorities.indexOf(card.dataset.major);
+      return idx < 0 ? priorities.length : idx;
+    };
+    cards.sort((a, b) => rank(a) - rank(b));
+    document.querySelector(".modelGrid").append(...cards);
+  }
+  const position = (mode) => {
+    close();
+    document.documentElement.toggleAttribute("data-models-only", mode === "models");
+    window.scrollTo(0, 0);
+  };
+  position(location.hash === "#models" ? "models" : "start");
+  document.addEventListener("campus:tool", (e) => {
+    if (e.target !== document || !["models", "start"].includes(e.detail?.topic)) return;
+    position(e.detail.topic);
+    e.preventDefault();
+  });
+  document.querySelector(".modelHeading p").textContent = "拖入文件或试用样例。文件不会随提问发送。";
+  $("openMaterial").hidden = false;
+  $("materialHelp").hidden = false;
+  $("openMaterial").onclick = () => input.click();
+  function element(tag, value, cl) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    if (cl) node.className = cl;
+    return node;
+  }
+  function offer(file) {
+    if (!file) return;
+    reset();
+    const ext = (/\.([a-zA-Z0-9]+)$/.exec(file.name)?.[1] || "").toLowerCase();
+    const limit = { pdf: 100, "3dm": 48, pptx: 16, vcd: 5 }[ext] || 8;
+    const choices = cards.filter((card) => card.dataset.accept.split(" ").includes(ext));
+    const fail = !file.size
+      ? "这个文件是空的。"
+      : file.size > limit * 1048576
+      ? "这个格式最多可选 " + limit + " MB 的文件。"
+      : !choices.length
+      ? Object.hasOwn(unsupported, ext)
+        ? unsupported[ext]
+        : "暂不支持这个格式。请先导出 PDF、CSV、XLSX 或本页列出的模型文件。"
+      : "";
+    const title = element("h2", fail ? "请换一份文件" : "用哪个工具打开？");
+    title.id = "howTitle";
+    body.append(
+      title,
+      element(
+        "p",
+        file.name +
+          " · " +
+          (file.size >= 1048576
+            ? (file.size / 1048576).toFixed(2) + " MB"
+            : Math.ceil(file.size / 1024) + " KB"),
+      ),
+    );
+    const photo = ["pptx", "png", "jpg", "jpeg"].includes(ext);
+    const note =
+      fail ||
+      (photo
+        ? "仅限教学图片或本站导出的识图 PPTX。请确认已去除个人信息。普通课件请另存 PDF 后研读。"
+        : "只会把这份文件交给你选中的工具，在本机处理。请勿选择个人隐私资料。");
+    body.append(element("p", note, "finePrint"));
+    const group = element("div", "", "fileOptions");
+    body.append(group);
+    if (fail) {
+      const redo = element("button", "重新选择");
+      redo.type = "button";
+      redo.onclick = () => {
+        close();
+        input.click();
+      };
+      group.append(redo);
+      return show();
+    }
+    const option = (route, label, info) => {
+      const b = element("button", "");
+      b.type = "button";
+      const words = element("span", label);
+      words.append(element("small", info));
+      b.append(words, element("span", "→"));
+      group.append(b);
+      b.onclick = () => {
+        const accepted = !window.frameElement.dispatchEvent(
+          new CustomEvent("campus:from-tool", {
+            cancelable: true,
+            detail: { type: "material", route, file },
+          }),
+        );
+        if (accepted) close();
+        else notice("暂时无法交接文件。请打开工具后在页面内选取。");
+      };
+    };
+    if (ext === "xlsx")
+      option("topics", "恢复本站 Excel", "适用于带「复算参数」工作表的文件，按文件内容找到练习。");
+    const info = {
+      study: "逐页识别 PDF，按章节整理。",
+      model: "看几何、图层和单位，先检查再替换当前模型。",
+      circuit:
+        ext === "ms14" ? "仅能核对本站未改动的初始工程。" : "只读课堂接线模板。确认参数后重算。",
+      molecule: "仅支持单分子，文件不超过 250 KB。",
+      slide: ext === "pptx" ? "只读本站课件的答案页。" : "在图中标位置，生成识图练习。",
+      step: "时间（秒）、仿真输出两列，叠加到阶跃响应。",
+      logic: ext === "vcd" ? "核对当前的课堂参考表。" : "只接受课堂仿真包里的 expected.csv。",
+      plot: "任意两列，先预览读数、选列和单位。",
+      curve: "按普通表格读时间和浓度两列，先核对单位。",
+    };
+    for (const card of choices) {
+      const k = card.dataset.model;
+      const path = card.dataset.transfer || card.querySelector("a").hash.slice(1) || k;
+      const title = card.querySelector("h3").textContent;
+      option(path, k === "logic" ? "仿真回读" : title, info[k]);
+    }
+    if (ext === "csv" || ext === "xlsx" || ext === "tsv" || ext === "txt") {
+      option("power/filter", "对照扫频", "频率和幅值比或增益，按表头和单位核对。");
+      option("pharm/release", "溶出曲线", "时间和浓度，另核对体积和取样参数。");
+      option("chem/rate", "反应级数", "时间和反应物浓度两列。");
+    }
+    show();
+  }
+  input.onchange = () => {
+    const f = input.files[0];
+    input.value = "";
+    offer(f);
+  };
+  let drag = 0;
+  function files(e) {
+    return e.dataTransfer?.types?.includes("Files");
+  }
+  document.addEventListener("dragenter", (e) => {
+    if (files(e) && !modal.open) {
+      drag++;
+      $("fileVeil").hidden = false;
+    }
+  });
+  document.addEventListener("dragover", (e) => {
+    if (files(e)) e.preventDefault();
+  });
+  document.addEventListener("dragleave", () => {
+    if (--drag <= 0) {
+      drag = 0;
+      $("fileVeil").hidden = true;
+    }
+  });
+  document.addEventListener("drop", (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    drag = 0;
+    $("fileVeil").hidden = true;
+    if (modal.open) return;
+    if (e.dataTransfer.files.length === 1) offer(e.dataTransfer.files[0]);
+    else {
+      notice("请一次只选择一个文件。");
+      $("materialNote").scrollIntoView({ block: "center" });
+    }
+  });
+})();
+</script>
 </body></html>

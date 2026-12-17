@@ -24,6 +24,8 @@ const build = es.buildSync({
       "pocket",
       "spectrum",
       "mol-format",
+      "geometry",
+      "netlist",
       "vcd",
       "vle",
       "dissolution",
@@ -762,6 +764,53 @@ const vcd = [
   "xp3",
   "#40000",
 ].join("\n");
+// A geometric edit preserves both lengths, including the collinear case.
+{
+  const water = T.molecules.initial();
+  const coords = T.molecules.calc(water).tables[0].rows;
+  const frame = T.angleFrame(coords, water.picked);
+  near(frame.start, 104.5);
+  const distance = (a, b) => Math.hypot(...a.slice(1).map((x, i) => x - b[i + 1]));
+  for (const degrees of [12, 90, 103.75, 120, 150, 180]) {
+    const changed = frame.move(degrees);
+    const pair = T.angleFrame(changed, water.picked);
+    near(pair.start, degrees, 2e-6);
+    near(pair.r1, frame.r1);
+    near(pair.r2, frame.r2);
+    assert.deepEqual(changed.slice(0, 2), coords.slice(0, 2));
+    near(distance(changed[0], changed[2]), 0.9572);
+  }
+  assert.throws(() => frame.move(0));
+  assert.throws(() => frame.move(NaN));
+  const flat = [
+    ["H", 0, 0, -1],
+    ["O", 0, 0, 0],
+    ["H", 0, 0, 1],
+  ];
+  const axis = T.angleFrame(flat, [0, 1, 2]);
+  assert(axis.straight);
+  near(T.angleFrame(axis.move(91), [0, 1, 2]).start, 91);
+}
+{
+  for (const kind of ["low", "high", "band"]) {
+    const p = { ...T.analog.initial().p, kind, r: 1700, c: 103.4, l: 1.3, v: 4.3, f: 2600 };
+    const text = T.netlist(p, T.corner(p));
+    const actual = T.readFilter(text);
+    assert.equal(actual.kind, kind);
+    for (const key of ["r", "c", "f", "v", ...(kind === "band" ? ["l"] : [])])
+      near(actual[key], p[key]);
+    near(T.readFilter(text.replace("1700", "1.7k")).r, 1700);
+    for (const bad of [
+      text + ".include path",
+      text.replace("1700", "1.7kX"),
+      text.replace("R1", "Z1"),
+      text.replace(".end", ""),
+      text.replace("R1", "R1 in wrong"),
+      text.replace(".end", ".control\\n.end"),
+    ])
+      assert.throws(() => T.readFilter(bad));
+  }
+}
 const check = T.compareVcd(T.sampleTask(), T.vcdText(vcd));
 assert.equal(check.first, 3);
 assert.equal(check.rows[4].status, "时间不够");

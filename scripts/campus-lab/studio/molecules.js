@@ -1,4 +1,5 @@
 import { button, fmt, need, slider, choose, tick, save, bound, number } from "./base.js";
+import { angleEditor } from "./geometry.js";
 import { molfile, readMol, knownBonds } from "./mol-format.js";
 import { svg, rect, txt, line, dot } from "./charts.js";
 const colors = {
@@ -202,6 +203,21 @@ function art(s, atoms, pairs) {
     ) + txt(658, 332, isFlat(s) ? "二维图纸坐标" : "拖动可旋转", 14, "#698177", "end");
   return svg(680, 350, body, "可旋转分子坐标模型", "chart mol");
 }
+export async function loadStructure(ctx, file) {
+  const s = ctx.session;
+  need(file.size > 0 && file.size <= 256000, "请选择不超过 250 KB 的单个 XYZ、MOL 或 SDF 结构。");
+  const text = await file.text(),
+    structure = /\.(?:mol|sdf)$/i.test(file.name) ? readMol(text, colors) : null;
+  const atoms = structure ? structure.atoms : readXYZ(text);
+  if (!ctx.current(s)) return;
+  const next = { ...s, structure, custom: atoms, picked: [], p: { ...s.p, compound: "file" } };
+  next.edits = { ...s.edits };
+  delete next.edits.file;
+  molecules.calc(next);
+  Object.assign(s, next);
+  s.origin = "imported";
+  ctx.update(true);
+}
 export const molecules = {
   id: "mol",
   section: "数据与作图",
@@ -232,13 +248,14 @@ export const molecules = {
   changed(k, { session: s }) {
     if (k === "compound") {
       s.picked = [];
-      s.origin = s.p.compound === "file" ? "imported" : "sample";
+      s.origin =
+        s.p.compound === "file" ? "imported" : s.edits?.[s.p.compound] ? "adjusted" : "sample";
     }
   },
   guide: [
     [
       "看水分子的夹角",
-      "示例已选 H2、O1 和 H3。试着旋转，真实空间夹角不会跟着投影改变。",
+      "示例已选 H2、O1 和 H3。旋转只改变视角，点「调整夹角」才能改变第三个原子的位置。",
       "figure",
       "看模型",
     ],
@@ -266,7 +283,8 @@ export const molecules = {
     "连续选择三个点时，以第二个点为顶点。",
   ],
   calc(s) {
-    const a = s.p.compound === "file" ? s.custom : presets[s.p.compound][1](),
+    const edited = s.edits?.[s.p.compound];
+    const a = edited?.atoms || (s.p.compound === "file" ? s.custom : presets[s.p.compound][1]()),
       picked = s.picked;
     const pairs = [],
       file = s.p.compound === "file",
@@ -278,7 +296,8 @@ export const molecules = {
         need(d > 1e-5, "有重合原子，请检查坐标。");
         if (d < (radii[a[i][0]] + radii[a[j][0]]) * 1.2 && d > 0.35) pairs.push([i, j]);
       }
-    const bonds = fromFile ? fromFile.pairs : file ? pairs : knownBonds(s.p.compound, pairs);
+    const bonds =
+      edited?.bonds || (fromFile ? fromFile.pairs : file ? pairs : knownBonds(s.p.compound, pairs));
     const [f, g, h] = picked.map((i) => a[i].slice(1));
     let ang = null;
     if (h) {
@@ -296,12 +315,17 @@ export const molecules = {
       flat,
       viz: art(s, a, bonds),
       warnings: [
+        ...(edited ? ["三维坐标已手动调整，仅作几何演示。连线沿用原数据，不代表稳定结构。"] : []),
         ...(flat ? ["这是一张二维结构图，角度和长度仅指图面，不能当作真实键角或键长。"] : []),
         ...(fromFile?.advanced
           ? ["读取时忽略了电荷、立体标记或其他属性。请在原软件中检查完整结构。"]
           : []),
       ],
       actions:
+        (!flat && !fromFile?.advanced && picked.length === 3
+          ? button("editAngle", "调整夹角", "primary", "edit")
+          : "") +
+        (edited ? button("resetAngle", "还原坐标", "outline", "undo") : "") +
         button("clearPick", "清除选择", "outline", "undo") +
         button("xyzIn", "打开结构", "outline", "up") +
         button("indexPick", "按编号选原子", "quiet", "grid") +
@@ -373,16 +397,23 @@ export const molecules = {
             },
           ],
         ];
-    if (s.p.compound !== "file")
+    if (s.p.compound !== "file" || (s.structure && !s.structure.advanced))
       out.push([
         "分子结构 · MOL",
-        "含课堂模型的坐标与键级，适合用支持 V2000 的编辑器打开。",
-        () => save("classroom.mol", molfile(r.tables[0].rows, r.bonds), "chemical/x-mdl-molfile"),
+        "只带坐标和键级，不含 SDF 的附加属性。请保留原件。",
+        () =>
+          save("classroom.mol", molfile(r.tables[0].rows, r.bonds, r.flat), "chemical/x-mdl-molfile"),
       ]);
     return out;
   },
   action(k, b, ctx) {
     const s = ctx.session;
+    if (k === "editAngle") return angleEditor(ctx);
+    if (k === "resetAngle" && s.edits?.[s.p.compound]) {
+      delete s.edits[s.p.compound];
+      s.origin = s.p.compound === "file" ? "imported" : "sample";
+      return ctx.update(true);
+    }
     if (k === "indexPick") {
       const a = ctx.result.tables[0].rows;
       ctx.modal(
@@ -437,19 +468,7 @@ export const molecules = {
       else s.picked.push(i);
       ctx.update();
     }
-    if (k === "xyzIn")
-      ctx.chooseFile(".xyz,.txt,.mol,.sdf", async (file) => {
-        need(file.size <= 256000, "请选择小于 250 KB 的单个 XYZ、MOL 或 SDF 结构。");
-        const text = await file.text(),
-          structure = /\.(?:mol|sdf)$/i.test(file.name) ? readMol(text, colors) : null;
-        const atoms = structure ? structure.atoms : readXYZ(text);
-        if (!ctx.current(s)) return;
-        const next = { ...s, structure, custom: atoms, picked: [], p: { ...s.p, compound: "file" } };
-        this.calc(next);
-        Object.assign(s, next);
-        s.origin = "imported";
-        ctx.update(true);
-      });
+    if (k === "xyzIn") ctx.chooseFile(".xyz,.txt,.mol,.sdf", (file) => loadStructure(ctx, file));
   },
   mounted(ctx) {
     const svgEl = document.querySelector(".mol");

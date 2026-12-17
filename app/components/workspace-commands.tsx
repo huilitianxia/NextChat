@@ -84,6 +84,13 @@ export default function WorkspaceCommands() {
       run: () => openCampus(),
     },
     {
+      id: "model-gallery",
+      title: "课件与模型",
+      keywords:
+        "文件 软件 PDF Rhino 3DM Avogadro Origin Multisim Quartus MWORKS PPTX Excel",
+      run: () => openCampus({ page: "models" }),
+    },
+    {
       id: "class-studio",
       title: "专业工作室",
       keywords:

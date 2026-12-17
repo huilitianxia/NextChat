@@ -1,4 +1,18 @@
-import { fmt, checkRows, need, fit, span, slider, field, choose, showEq } from "./base.js";
+import { curveBook } from "./curve-book.js";
+import { dataType } from "./office.js";
+import {
+  button,
+  save,
+  fmt,
+  checkRows,
+  need,
+  fit,
+  span,
+  slider,
+  field,
+  choose,
+  showEq,
+} from "./base.js";
 import { chart, twoPoint, line, dot, polygon, clay, tint, blue } from "./charts.js";
 const school = "仅限虚构的单次课堂数据练习，不接收真实患者资料，不用于诊疗、选药或确定剂量。";
 const f = (v) => fmt(v, 5);
@@ -228,6 +242,7 @@ const curve = {
       u;
     return {
       title: segmented ? "观察最后 " + p.last + " 个点" : "浓度随时间变化",
+      actions: button("artifact", "下载公式工作簿", "primary", "down", 'data-i="0"'),
       hint: segmented ? "只看峰后末段" : "首末点间的面积",
       viz,
       metrics: [
@@ -286,6 +301,20 @@ const curve = {
       ],
       warnings,
     };
+  },
+  files(s) {
+    return [
+      [
+        "药时曲线公式版 · Excel",
+        "改「输入数据」的蓝色数值，图表、峰值和面积随之更新。保留原行数和单位，保存后可以读回。",
+        async () =>
+          save(
+            "药时曲线-课堂复算.xlsx",
+            await curveBook(curve, s, pkStats(s.rows, +s.p.last)),
+            dataType,
+          ),
+      ],
+    ];
   },
 };
 export const calib = {

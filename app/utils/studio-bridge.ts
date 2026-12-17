@@ -1,5 +1,21 @@
 import { useEffect, type Dispatch, type SetStateAction } from "react";
 import { currentIdentity, identityChanging } from "./identity-storage";
+import type { Major } from "../config/user-profiles";
+
+// Only the category keys go to the local tool. Shared medical profiles
+// get both tracks, and the remaining models stay available to everyone.
+export function modelPriority(major?: Major) {
+  switch (major) {
+    case "medicine":
+      return "clinic pharm";
+    case "architecture":
+      return "space";
+    case "ee":
+      return "power";
+    case "chemistry":
+      return "chem";
+  }
+}
 
 export const utilityTitles = {
   toolbox: "专业百宝箱",
@@ -14,7 +30,7 @@ export function isUtility(key: unknown): key is Utility {
 }
 export function utilityFromSearch(search: string) {
   const key = new URLSearchParams(search).get("tool");
-  return isUtility(key) ? key : undefined;
+  return isUtility(key) || key === "models" ? key : undefined;
 }
 
 export const campusTitles = {
@@ -23,6 +39,7 @@ export const campusTitles = {
   studio: "专业工作室",
   study: "课件研读",
   model: "犀牛模型台",
+  models: "课件与模型",
   guide: "五专业上手卡",
   offline: "离线包",
 };
@@ -38,6 +55,7 @@ export const draftRequest = "campus:append-draft";
 const topicPattern = /^(?:topics|(?:chem|pharm|clinic|space|power)\/[a-z]+)$/;
 
 export function campusUrl(page: CampusPage) {
+  if (page === "models") return "/campus-lab/index.html#models";
   if (isUtility(page)) return "/#/chat?tool=" + page;
   return `/campus-lab/${page === "home" ? "" : page + "/"}index.html`;
 }
@@ -58,6 +76,7 @@ export function campusLink(
   if (!page) return;
   const topic = url.hash.slice(1);
   if (!topic) return { page };
+  if (page === "home" && topic === "models") return { page: "models" };
   if (page === "studio" && topicPattern.test(topic)) return { page, topic };
   if (page === "study" && /^(cards|chem|pharm|clinic|space|power)$/.test(topic))
     return { page, topic };
@@ -112,4 +131,44 @@ export function useStudioBridge(
     window.addEventListener(draftRequest, receive);
     return () => window.removeEventListener(draftRequest, receive);
   }, [owner, sessionId, setDraft]);
+}
+
+// A file selected on the model shelf can be handed only to a reader for that
+// format. The destination still validates its contents and asks before a swap.
+const materialRoutes: Record<string, readonly string[]> = {
+  study: ["pdf"],
+  model: ["3dm"],
+  "power/filter": ["cir", "ms14", "xlsx", "csv", "tsv", "txt"],
+  "power/syslab": ["xlsx", "csv", "tsv", "txt"],
+  "power/trace": ["vcd", "csv"],
+  "chem/mol": ["xyz", "mol", "sdf"],
+  "chem/plot": ["xlsx", "csv", "tsv", "txt"],
+  "chem/rate": ["xlsx", "csv", "tsv", "txt"],
+  "pharm/curve": ["xlsx", "csv", "tsv", "txt"],
+  "pharm/release": ["xlsx", "csv", "tsv", "txt"],
+  "clinic/slide": ["pptx", "jpg", "jpeg", "png"],
+  topics: ["xlsx"],
+};
+export function materialTarget(
+  route: string,
+  filename: string,
+  size: number,
+): CampusRequest | undefined {
+  const suffix = /\.([a-z0-9]+)$/i.exec(filename)?.[1]?.toLowerCase();
+  if (
+    !suffix ||
+    !Object.hasOwn(materialRoutes, route) ||
+    !materialRoutes[route].includes(suffix)
+  )
+    return;
+  const mb: Record<string, number> = { pdf: 100, "3dm": 48, pptx: 16, vcd: 5 };
+  if (
+    !Number.isSafeInteger(size) ||
+    size <= 0 ||
+    size > (mb[suffix] || 8) * 1024 * 1024
+  )
+    return;
+  return route === "study" || route === "model"
+    ? { page: route }
+    : { page: "studio", topic: route };
 }

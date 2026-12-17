@@ -267,8 +267,13 @@ for(const k of ['drop','dragenter','dragover','dragleave'])window.addEventListen
 });
 updateView(true);tabs('form');
 
-fromChat(({ask})=>{
- if(!ask||busy||$('modal3').open)return false;
+fromChat(({ask,file})=>{
+ if(busy||$('modal3').open)return false;
+ if(file instanceof File && /\.3dm$/i.test(file.name)){
+   tryOpen(file);
+   return true;
+ }
+ if(!ask)return false;
  const d=current.d;
  const details=external()
   ? ['这是一份外部 3DM 的概况。','文档单位　'+unit(current.unit),'对象数　'+current.count,'图层数　'+current.layers.length,'隐藏图层数　'+hidden.size]

@@ -1825,7 +1825,8 @@ function _Chat() {
 
   const clientConfig = useMemo(() => getClientConfig(), []);
 
-  const autoFocus = !isMobileScreen; // wont auto focus on mobile screen
+  // The lazy chat pane may mount after a student has started typing in a tool.
+  const autoFocus = !isMobileScreen && !withTools;
   const showMaxIcon = !isMobileScreen && !clientConfig?.isApp;
 
   useCommand({
@@ -2681,6 +2682,16 @@ function _Chat() {
               >
                 <StudyIcon name="workbench" />
                 校园工作台
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  openCampus({ page: "models" });
+                }}
+              >
+                <StudyIcon name="box" />
+                课件与模型
               </button>
               <button
                 type="button"

@@ -198,6 +198,8 @@ export async function readProgress(file, tracks, fresh) {
     return nums;
   };
   if (def.columns) s.rows = await readInput("输入数据", def.columns(s.p), true);
+  if (def.id === "curve" && m.has("模型行数"))
+    need(s.rows.length === Number(m.get("模型行数")), "公式工作簿的数据行数变了。请用「换成我的数据」重新选择完整的行和列。");
   if (def.id === "filter" && m.get("compare") === "yes")
     s.compare = checkedSweep(await readInput("回读对照", sweepHeader, true));
   if (def.id === "syslab" && m.get("compare") === "yes") {

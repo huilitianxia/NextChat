@@ -22,6 +22,7 @@ import { estimateNote, estimated } from "./read-axis.js";
 import { addReview, collect } from "./deck.js";
 import { fromChat, goToTopic, hosted, toChat } from "../engine/host.js";
 import { collectFromCourse, safeInput } from "../engine/practice.js";
+import { openMaterial } from "./material.js";
 import { openAtlasFile } from "./slide.js";
 import { chem } from "./chem.js";
 import { pharm } from "./pharm.js";
@@ -257,24 +258,26 @@ function applyProgress(t, d, s) {
   } else goToTopic(key);
 }
 function openProgress() {
-  chooseFile(".xlsx", async (file) => {
-    const before = session;
-    const record = await readProgress(file, tracks, fresh);
-    if (before !== session) return;
-    const { def: d, track: t, s, result: r } = record,
-      key = t.id + "/" + d.id;
-    const previous = state.get(key);
-    const rows = (s.rows?.length ?? 0) > 0;
-    const info =
-      d.id === "sound"
-        ? "教室参数和听音位置可以恢复，不包含自选音频。"
-        : "数值会按当前版本重新计算，不执行 Excel 里的公式。";
-    modal(
-      "progress",
-      "接着上次的题目做",
-      `<div class="helpTitle">${icon(t.icon)}<div><b>${esc(d.title)}</b><p>${esc(t.title)}　·　${
-        rows ? s.rows.length + " 组读数" : "本题条件"
-      }　·　${esc(sourceLabel[s.origin])}</p></div></div>
+  chooseFile(".xlsx", loadProgress);
+}
+async function loadProgress(file) {
+  const before = session;
+  const record = await readProgress(file, tracks, fresh);
+  if (before !== session) return;
+  const { def: d, track: t, s, result: r } = record,
+    key = t.id + "/" + d.id;
+  const previous = state.get(key);
+  const rows = (s.rows?.length ?? 0) > 0;
+  const info =
+    d.id === "sound"
+      ? "教室参数和听音位置可以恢复，不包含自选音频。"
+      : "数值会按当前版本重新计算，不执行 Excel 里的公式。";
+  modal(
+    "progress",
+    "接着上次的题目做",
+    `<div class="helpTitle">${icon(t.icon)}<div><b>${esc(d.title)}</b><p>${esc(t.title)}　·　${
+      rows ? s.rows.length + " 组读数" : "本题条件"
+    }　·　${esc(sourceLabel[s.origin])}</p></div></div>
     ${metrics(r.metrics)}<p>${esc(info)}${s.baseline ? "同时恢复之前记下的 A 组。" : ""}</p>
     ${rows ? tableHTML(d.columns(s.p), s.rows.slice(0, 4)) : ""}
     ${
@@ -285,15 +288,14 @@ function openProgress() {
     <div class="dlgFoot">${
       button("close", "取消") + button("applyBook", "继续这道题", "primary", "book")
     }</div>`,
-      "roomy",
-    );
-    self().setHandler((k) => {
-      if (k !== "applyBook") return;
-      if (previous) checkpoint(d, t, previous);
-      close();
-      applyProgress(t, d, s);
-      notice("已恢复题目条件，数值已重新计算。");
-    });
+    "roomy",
+  );
+  self().setHandler((k) => {
+    if (k !== "applyBook") return;
+    if (previous) checkpoint(d, t, previous);
+    close();
+    applyProgress(t, d, s);
+    notice("已恢复题目条件，数值已重新计算。");
   });
 }
 function tasks() {
@@ -1263,7 +1265,11 @@ if (hosted) {
     true,
   );
 }
-fromChat(({ topic, ask: wantsQuestion, practice }) => {
+fromChat(({ topic, ask: wantsQuestion, practice, file }) => {
+  if (file && dialog.open && dialogType !== "subjects") {
+    notice("先完成或取消当前编辑，再从「课件与模型」选择文件。", true);
+    return false;
+  }
   if (wantsQuestion) {
     if (dialog.open) return dialogType === "ask";
     if (!result) return false;
@@ -1272,7 +1278,8 @@ fromChat(({ topic, ask: wantsQuestion, practice }) => {
   }
   if (topic === "topics") {
     if (dialog.open) close();
-    allTracks();
+    if (file) openMaterial(self(), topic, file, loadProgress).catch(fail);
+    else allTracks();
     return true;
   }
   if (!topic || !/^(chem|pharm|power|clinic|space)\/[a-z]+$/.test(topic)) return false;
@@ -1283,6 +1290,34 @@ fromChat(({ topic, ask: wantsQuestion, practice }) => {
   }
   history.replaceState(null, "", "#" + topic);
   view();
+  if (file) {
+    const ctx = self();
+    const start = () =>
+      openMaterial(ctx, topic, file, loadProgress).catch((e) => {
+        if (ctx.current(ctx.session)) fail(e);
+      });
+    const replaces =
+      (topic === "chem/mol" && ctx.session.custom) ||
+      (topic === "power/syslab" && ctx.session.compare) ||
+      (topic === "power/trace" && ctx.session.data && /\.vcd$/i.test(file.name));
+    if (replaces) {
+      modal(
+        "replaceMaterial",
+        "替换上次导入的数据？",
+        `<p>继续会替换当前练习里的上一次导入。原文件不变。</p><div class="dlgFoot">${
+          button("close", "保留原数据", "quiet") +
+          button("takeMaterial", "继续打开", "primary", "check")
+        }</div>`,
+      );
+      ctx.setHandler((k) => {
+        if (k === "takeMaterial") {
+          close();
+          return start();
+        }
+      });
+    } else start();
+    return true;
+  }
   if (practice) {
     if (track.id + "/" + def.id !== topic) return false;
     receiveLesson(practice);

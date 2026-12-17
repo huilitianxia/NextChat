@@ -9,7 +9,10 @@ import styles from "./auth.module.scss";
 export function AuthPage() {
   const navigate = useNavigate();
   const tool = useLocation().state?.tool;
-  const destination = isUtility(tool) ? Path.Chat + "?tool=" + tool : Path.Chat;
+  const destination =
+    isUtility(tool) || tool === "models"
+      ? Path.Chat + "?tool=" + tool
+      : Path.Chat;
   const verifyAccessCode = useAccessStore((state) => state.verifyAccessCode);
   const allowAnonymous = useAccessStore(
     (state) => state.configReady && !state.needCode,

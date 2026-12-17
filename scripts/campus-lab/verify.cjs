@@ -18,6 +18,31 @@ function asset(name) {
   return b;
 }
 const home = asset("index.html").toString();
+const inline = home.match(/<script>([\s\S]+?)<\/script>/)?.[1];
+assert(inline, "model shelf is missing its file picker");
+const digest = require("node:crypto")
+  .createHash("sha256")
+  .update(inline.replace(/\r\n?/g, "\n"))
+  .digest("base64");
+assert(home.includes("script-src 'sha256-" + digest + "'"), "shelf script must match its CSP");
+for (const key of [
+  "study",
+  "model",
+  "circuit",
+  "molecule",
+  "curve",
+  "slide",
+  "step",
+  "logic",
+  "plot",
+]) {
+  assert(
+    home.includes('data-model="' + key + '"') && home.includes('data-instructions="' + key + '"'),
+    key,
+  );
+}
+assert.equal((home.match(/data-filename="/g) || []).length, 10);
+assert(!home.includes('data-content="dW5kZWZpbmVk"'));
 for (const name of ["study", "model"]) {
   assert(home.includes('href="./' + name + '/index.html"'));
   const html = asset(name + "/index.html").toString();
@@ -98,6 +123,7 @@ for (const page of ["home", "studio", "study", "model", "guide", "offline"]) {
 for (const tool of ["encoder", "citations", "vault", "macros", "toolbox"])
   assert(home.includes('href="/#/chat?tool=' + tool + '"'), "tool link " + tool);
 assert(home.includes('href="./offline/index.html"'));
+assert(home.includes('href="/#/chat?tool=models"'), "standalone shelf opens in chat");
 assert(kit.includes('download="校园工作台-离线包.zip"') && kit.includes("connect-src 'self'"));
 const manifest = JSON.parse(
   kit.match(/<script type="application\/json" id="kit">([^<]+)<\/script>/)[1],
@@ -142,4 +168,27 @@ for (const item of manifest.output) {
 }
 assert(names.has("开始试用.html"));
 assert.equal(seen.size, 28);
+// A separate, optional download. Do not put the examples in the offline app's preload list.
+assert(home.includes('href="./examples/lesson-pack.zip" download="课堂样例包.zip"'));
+assert(!input.has("examples/lesson-pack.zip"));
+const lessonPack = asset("examples/lesson-pack.zip");
+assert.equal(lessonPack.readUInt32LE(0), 0x04034b50);
+assert.equal(lessonPack.readUInt32LE(lessonPack.length - 22), 0x06054b50);
+assert.equal(lessonPack.readUInt16LE(lessonPack.length - 12), 26);
+for (const suffix of [
+  ".3dm",
+  ".ms14",
+  ".cir",
+  ".pdf",
+  ".mol",
+  ".xyz",
+  ".pptx",
+  ".xlsx",
+  ".jl",
+  ".vcd",
+  "_tb.v",
+  "expected.csv",
+]) {
+  assert(lessonPack.includes(Buffer.from(suffix)), "missing example " + suffix);
+}
 console.log("Verified", seen.size, "campus lab files" + (compare ? " against a fresh build." : "."));

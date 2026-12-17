@@ -19,6 +19,17 @@ async function prepared(kind) {
   need(key === kind && sweep.length === 321, "工程资料不完整，请刷新后再试。");
   return { board: bytes(board), sweep };
 }
+export async function identifyStarter(file) {
+  const supplied = new Uint8Array(await file.arrayBuffer());
+  for (const kind of Object.keys(names)) {
+    const { board } = await prepared(kind);
+    if (supplied.length === board.length && supplied.every((b, i) => board[i] === b))
+      return { ...starters, kind };
+  }
+  throw Error(
+    "只能识别本工作台未改动的三份初始工程。编辑后的 .ms14 请用 Multisim 打开，再导出扫频表来对照。",
+  );
+}
 function parameters(p) {
   return partsFor(p).map(([k, label]) => [label, starters[k], p[k]]);
 }
@@ -168,7 +179,7 @@ export function sweepDiff(rows, predict) {
         : "在计算精度内一致。"),
   };
 }
-export function compareSweep(ctx) {
+export function compareSweep(ctx, selected) {
   const { session: s, modal, chooseFile, close, update, notice, setHandler, current } = ctx;
   const here = () => ctx.dialogIs("sweepCheck") && current(s);
   let data = null,
@@ -286,17 +297,18 @@ export function compareSweep(ctx) {
           el.disabled = false;
         }
       }
-      if (k === "sweepFile")
-        chooseFile(".csv,.txt,.tsv,.xlsx", async (file) => {
-          const book = await loadTable(file);
-          const rows = await book[0].rows();
-          if (!here()) return;
-          parsed = guessSweep(rows);
-          data = rows;
-          sample = false;
-          preview();
-        });
+      if (k === "sweepFile") chooseFile(".csv,.txt,.tsv,.xlsx", load);
     });
   }
+  async function load(file) {
+    const book = await loadTable(file);
+    const rows = await book[0].rows();
+    if (!here()) return;
+    parsed = guessSweep(rows);
+    data = rows;
+    sample = false;
+    preview();
+  }
   initial();
+  if (selected) return load(selected);
 }
