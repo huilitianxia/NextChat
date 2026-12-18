@@ -37,6 +37,11 @@ export function WordExcerptDialog({
   const value = edited ?? selectedText;
   const count = attachmentCharacterCount(value.trim());
   const over = count > available;
+  const omitted =
+    word.template &&
+    (selected.size
+      ? value.match(/\[图片或对象\]/g)?.length ?? 0
+      : word.template.objects);
   const filter = query.trim().toLowerCase();
   const matches = useMemo(
     () =>
@@ -66,12 +71,24 @@ export function WordExcerptDialog({
           <span>{numberLabel(fullCount)} 字符</span>
         </div>
         <p className={styles.reason}>
-          {sourcePages > remainingPages
-            ? `Word 记录为 ${numberLabel(
-                sourcePages,
-              )} 页，本次最多 ${remainingPages} 页。`
-            : `正文超过本次可用的 ${numberLabel(available)} 字符。`}
-          缺少完整分页，可直接勾选章节或段落。按页选取请用 PDF。
+          {word.template && word.template.forms > 1 && !word.redacted ? (
+            `已在本机读出 ${
+              word.template.forms
+            } 份实验表单。勾选这次要做的实验${
+              fullCount <= available ? "，也可以全选文字" : ""
+            }。`
+          ) : (
+            <>
+              {sourcePages > remainingPages
+                ? `Word 记录为 ${numberLabel(
+                    sourcePages,
+                  )} 页，本次最多 ${remainingPages} 页。`
+                : fullCount > available
+                ? `正文超过本次可用的 ${numberLabel(available)} 字符。`
+                : ""}
+              缺少完整分页，可直接勾选章节或段落。按页选取请用 PDF。
+            </>
+          )}
         </p>
         {word.redacted && <p role="status">{privacyReview}</p>}
         <div className={styles.switcher}>
@@ -205,14 +222,33 @@ export function WordExcerptDialog({
             ) : (
               <div className={styles.empty}>
                 <StudyIcon name="outline" />
-                <strong>勾选需要的章节或段落</strong>
-                <span>比如只选这次要做的实验</span>
+                <strong>
+                  {word.template?.forms
+                    ? "按实验项目选择表单"
+                    : "勾选需要的章节或段落"}
+                </strong>
+                <span>
+                  {word.template?.forms
+                    ? "核对项目名称，再与指导书一起添加"
+                    : "比如只选这次要做的实验"}
+                </span>
               </div>
             )}
           </div>
         </div>
         <p className={styles.note}>
-          仅摘录段落和表格文字，插图、嵌入公式请另附截图。点击发送后才会交给模型。
+          {word.template
+            ? `旧版 DOC 仅提取文字。[空] 表示空白单元格。${
+                word.template.incompleteTables ? "部分表格请对照原件。" : ""
+              }${
+                omitted
+                  ? `${
+                      selected.size ? "所选内容" : "原件"
+                    }有 ${omitted} 处图片或对象，可另附截图。`
+                  : ""
+              }`
+            : "仅摘录段落和表格文字，插图、嵌入公式请另附截图。"}
+          点击发送后才会交给模型。
         </p>
         <div className={styles.footer}>
           <span data-over={over} aria-live="polite">

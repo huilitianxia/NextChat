@@ -4,6 +4,7 @@ import {
   wordExcerptOptions,
   type WordExcerpt,
   type WordHeading,
+  type WordTemplateInfo,
 } from "./word-excerpt";
 import type { PDFPageProxy } from "pdfjs-dist";
 import {
@@ -53,6 +54,7 @@ export type DocumentAttachment = {
 export type PdfPageRange = { start: number; end: number };
 
 export class AttachmentTextLimitError extends Error {
+  readonly word?: WordExcerpt;
   constructor(
     readonly characterCount: number,
     readonly available: number,
@@ -65,7 +67,6 @@ export class AttachmentTextLimitError extends Error {
     },
     readonly revisionText?: string,
     readonly revisionPages?: number,
-    readonly word?: WordExcerpt,
   ) {
     super(
       `当前文字 ${numberLabel(characterCount)} 字符，可用上限为 ${numberLabel(
@@ -73,6 +74,19 @@ export class AttachmentTextLimitError extends Error {
       )} 字符。`,
     );
     this.name = "AttachmentTextLimitError";
+  }
+}
+
+// Some small Word files contain several independent forms. They can use the
+// same choice flow without claiming that a size or page limit was exceeded.
+class WordSelectionRequired extends AttachmentTextLimitError {
+  constructor(
+    readonly word: WordExcerpt,
+    available: number,
+  ) {
+    super(word.characters, available, "");
+    this.name = "WordSelectionRequired";
+    this.message = "请选择要添加的 Word 文字。";
   }
 }
 
@@ -96,7 +110,14 @@ export function importWordExcerpt(
       overflow.word.sourcePages > 1
         ? `（原 Word 记录为 ${overflow.word.sourcePages} 页）`
         : ""
-    }。不含图片、嵌入公式和排版。${
+    }。${
+      overflow.word.template
+        ? "旧版 DOC 中的 [空] 表示空白单元格。" +
+          (overflow.word.template.incompleteTables
+            ? "部分表格需对照原件。"
+            : "")
+        : ""
+    }不含图片、嵌入公式和排版。${
       overflow.word.redacted ? "疑似密钥已在本机隐藏。" : ""
     }`,
   };
@@ -123,6 +144,7 @@ type DocumentOptions = {
   signal?: AbortSignal;
   maxPages?: number;
   maxRevisionCharacters?: number;
+  chooseWordForms?: boolean;
   onScannedPdf?: (options: ScanOptions) => Promise<PdfPageRange | boolean>;
 };
 
@@ -143,7 +165,7 @@ export class ScannedPdfError extends Error {
 export const MAX_PDF_IMAGE_PAGES = 5;
 export const MAX_PDF_IMAGE_DATA_URL_LENGTH = 480 * 1024;
 export const LEGACY_BINARY_DOC_ERROR =
-  "暂不支持旧版二进制 .doc 格式，请在 Word 或 WPS 中另存为 .docx 或 .pdf 后再上传";
+  "这份旧版 .doc 文件不完整。请重新下载原文件，或用 Word、WPS 另存为 .docx 或 PDF 后重试。";
 const WORD_READ_ERROR =
   "无法读取此 Word 文档，请确认文件未损坏或加密，并在 Word 或 WPS 中另存为 .docx 或 .pdf 后重试。";
 const WORD_MIME =
@@ -271,11 +293,31 @@ function startsWithBytes(bytes: ArrayBuffer, signature: number[]) {
 async function readWordAttachment(
   bytes: ArrayBuffer,
   kind: "doc" | "docx",
-): Promise<DocumentAttachment & { headings?: WordHeading[] }> {
+  signal?: AbortSignal,
+): Promise<
+  DocumentAttachment & { headings?: WordHeading[]; binary?: WordTemplateInfo }
+> {
   if (
     startsWithBytes(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
   ) {
-    throw new Error(kind === "doc" ? LEGACY_BINARY_DOC_ERROR : WORD_READ_ERROR);
+    if (kind !== "doc") throw new Error(WORD_READ_ERROR);
+    if (bytes.byteLength < 512) throw new Error(LEGACY_BINARY_DOC_ERROR);
+    const { readBinaryWord } = await import("./binary-word-loader");
+    const { text, pages, headings, objects, forms, incompleteTables } =
+      await readBinaryWord(bytes, signal);
+    return {
+      text: validateAttachmentText(text),
+      images: [],
+      headings,
+      pageCount: pages,
+      binary: { forms, objects, incompleteTables },
+      notice:
+        "已在本机读取旧版 DOC 正文和表格文字。[空] 表示空白单元格。" +
+        (incompleteTables ? "部分表格缺少行标记，请对照原件核对。" : "") +
+        (objects
+          ? `${objects} 处图片或嵌入对象请另附截图。`
+          : "不含图片与原始排版。"),
+    };
   }
   // Also accept DOCX packages that have merely been renamed to .doc.
   if (kind === "docx" || startsWithBytes(bytes, [0x50, 0x4b, 0x03, 0x04])) {
@@ -463,11 +505,12 @@ export async function readDocumentAttachment(
     )
       revisionText = text.text;
   } else {
-    const result = await readWordAttachment(bytes, kind);
+    const result = await readWordAttachment(bytes, kind, options.signal);
     let selected = result.text;
     if (result.headings && options.maxPages !== undefined) {
-      const { wordPagination } = await import("./word-pagination");
-      const layout = await wordPagination(bytes);
+      const layout = result.binary
+        ? { pages: result.pageCount!, pageTexts: undefined }
+        : await (await import("./word-pagination")).wordPagination(bytes);
       pages = revisionPages = layout.pages;
       const count = attachmentCharacterCount(result.text);
       if (!layout.pageTexts && options.pdfRange)
@@ -478,23 +521,21 @@ export async function readDocumentAttachment(
         (!layout.pageTexts || pages === 1) &&
         !options.pdfRange &&
         options.maxPages > 0 &&
-        (pages > options.maxPages || count > options.maxCharacters)
+        (pages > options.maxPages ||
+          count > options.maxCharacters ||
+          (options.chooseWordForms && (result.binary?.forms ?? 0) > 1))
       ) {
         checkAbort(options.signal);
-        throw new AttachmentTextLimitError(
-          count,
-          options.maxCharacters,
-          "",
-          undefined,
-          undefined,
-          undefined,
+        throw new WordSelectionRequired(
           wordExcerptOptions(
             result.text,
             result.headings,
             pages,
             options.maxPages,
             options.maxCharacters,
+            result.binary,
           ),
+          options.maxCharacters,
         );
       }
       if (layout.pageTexts && (options.pdfRange || pages > options.maxPages)) {

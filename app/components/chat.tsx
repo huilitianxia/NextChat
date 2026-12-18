@@ -1894,6 +1894,7 @@ function _Chat() {
           signal,
           maxPages,
           maxRevisionCharacters: budget.limit,
+          chooseWordForms: true,
           onScannedPdf: (scan) =>
             new Promise<PdfPageRange | false>((resolve) => {
               scanChoice.current = resolve;

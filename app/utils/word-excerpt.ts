@@ -1,7 +1,12 @@
 import { attachmentCharacterCount, characterPrefix } from "./attachment-policy";
 import { hideCredentials } from "./local-privacy";
 
-export type WordHeading = { offset: number; level: number };
+export type WordHeading = { offset: number; level: number; title?: string };
+export type WordTemplateInfo = {
+  forms: number;
+  objects: number;
+  incompleteTables: boolean;
+};
 export type WordSection = { title: string; text: string; characters: number };
 export type WordExcerpt = {
   sourcePages: number;
@@ -9,6 +14,7 @@ export type WordExcerpt = {
   sections: WordSection[];
   characters: number;
   redacted: boolean;
+  template?: WordTemplateInfo;
 };
 
 // Retain the locations of real Word headings while flattening. Matching by
@@ -86,12 +92,18 @@ export function wordExcerptOptions(
   sourcePages: number,
   remainingPages: number,
   available: number,
+  template?: WordTemplateInfo,
 ): WordExcerpt {
   // Mask the whole document before splitting, including keys spanning paragraphs.
   const text = hideCredentials(raw);
   const redacted = text !== raw;
   const chapters = chapterStarts(text, redacted ? [] : headings);
   const boundaries = new Set(chapters);
+  const labels = new Map(
+    redacted
+      ? []
+      : headings.map(({ offset, title }) => [offset, title] as const),
+  );
   const starts = [0, ...chapters.filter((at) => at > 0), text.length];
   const sections: WordSection[] = [];
   for (let i = 0; i < starts.length - 1; i++) {
@@ -99,7 +111,7 @@ export function wordExcerptOptions(
     const end = starts[i + 1];
     const named = boundaries.has(start);
     const title = named
-      ? shortTitle(text.slice(start, end))
+      ? shortTitle(labels.get(start) ?? text.slice(start, end))
       : chapters.length
       ? "文档开头"
       : "";
@@ -136,6 +148,7 @@ export function wordExcerptOptions(
     remainingPages,
     sections,
     redacted,
+    template,
     characters: attachmentCharacterCount(text),
   };
 }
