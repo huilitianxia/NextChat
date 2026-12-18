@@ -1,6 +1,8 @@
 // Keep the historic attachment cache accessible across app upgrades.
 // Do not precache account pages, model responses, access codes or API traffic.
 const CHATGPT_NEXT_WEB_FILE_CACHE = "chatgpt-next-web-file";
+const nativeRecovery =
+  new URL(self.location.href).searchParams.get("recovery") === "native";
 function nanoid() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (n) =>
     n.toString(16).padStart(2, "0"),
@@ -14,8 +16,8 @@ self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
 });
 
-// An inline recovery screen still works when CacheStorage is full. Returning
-// a real 503 also lets native clients show their own network recovery UI.
+// An inline recovery screen still works when CacheStorage is full. A WebView
+// may display an intercepted 503 as a successful page, so it opts out below.
 function offline() {
   return new Response(
     `<!doctype html><html lang="zh-CN"><head>
@@ -49,7 +51,8 @@ async function upload(request, url) {
   const file = formData.get("file");
   if (!(file instanceof Blob)) return jsonify({ code: 1, msg: "请选择文件" });
   const suffix = file.name?.split(".").pop();
-  const offered = !suffix || suffix === "blob" ? file.type.split("/").pop() : suffix;
+  const offered =
+    !suffix || suffix === "blob" ? file.type.split("/").pop() : suffix;
   const ext = /^[a-z0-9]{1,12}$/i.test(offered || "") ? offered : "bin";
   const fileUrl = `${url.origin}/api/cache/${nanoid()}.${ext}`;
   const cache = await caches.open(CHATGPT_NEXT_WEB_FILE_CACHE);
@@ -80,6 +83,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (
+    !nativeRecovery &&
     request.mode === "navigate" &&
     request.destination === "document" &&
     request.method === "GET" &&
