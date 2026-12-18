@@ -921,6 +921,9 @@
 // Base the density on the space left after the header, installation hint,
 // composer and safe insets. Keep each task large enough to tap.
 @media (max-width: 1023.98px) {
+  .suggestions::-webkit-scrollbar {
+    display: none;
+  }
   @container start-page (max-height: 645px) {
     .welcome.compact {
       padding-top: clamp(8px, 2.5cqh, 18px);

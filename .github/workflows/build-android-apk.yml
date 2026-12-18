@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "android-app/**"
+      - ".github/workflows/build-android-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: Campus Workbench · Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: android-app
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Check SDK, wrapper and unit tests
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/34.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;34.0.0"
+          fi
+          echo "498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17  gradle/wrapper/gradle-wrapper.jar" | sha256sum -c -
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 testDebugUnitTest
+
+      - name: Build installable APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          CAMPUS_VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$ANDROID_KEYSTORE_BASE64" && -n "$ANDROID_KEYSTORE_PASSWORD" && -n "$ANDROID_KEY_ALIAS" && -n "$ANDROID_KEY_PASSWORD" ]]; then
+            umask 077
+            export ANDROID_KEYSTORE_FILE="$(mktemp "$RUNNER_TEMP/campus-XXXXXX")"
+            trap 'rm -f -- "$ANDROID_KEYSTORE_FILE"' EXIT
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > "$ANDROID_KEYSTORE_FILE"
+            variant=release
+            task=assembleRelease
+          else
+            unset ANDROID_KEYSTORE_FILE ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD
+            variant=debug
+            task=assembleDebug
+          fi
+          unset ANDROID_KEYSTORE_BASE64
+          ./gradlew --no-daemon --max-workers=2 "$task"
+          cp "app/build/outputs/apk/$variant/app-$variant.apk" CampusWorkbench-android.apk
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose CampusWorkbench-android.apk
+          echo "### 校园工作台 · Android ($variant)" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum CampusWorkbench-android.apk >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload CampusWorkbench-android.apk
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: CampusWorkbench-android
+          path: android-app/CampusWorkbench-android.apk
+          if-no-files-found: error
+          compression-level: 0

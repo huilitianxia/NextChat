@@ -209,6 +209,12 @@ function Screen() {
     );
   }
 
+  // A cold launch of the installed app starts at "/". After restoring a
+  // session, only navigation to the explicit "#/" route should open history.
+  if (isMobileScreen && isHome && !window.location.hash) {
+    return <Navigate to={Path.Chat} replace />;
+  }
+
   if (isArtifact) {
     return (
       <Routes>
