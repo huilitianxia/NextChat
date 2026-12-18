@@ -737,3 +737,127 @@ html:not([data-models-only]) #modelRecent {
     font-size: 12.5px;
   }
 }
+
+/* The parent selects mobile presentation. A desktop split view can be narrow. */
+html[data-handheld] #models {
+  --tint: color-mix(in srgb,var(--main) 8%,white);
+  --quiet: color-mix(in srgb,var(--dark) 72%,white);
+}
+html[data-handheld] #modelSelector {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 7px;
+  padding: 2px 26px 3px 0;
+  margin: 12px 0;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 21px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 21px), transparent);
+}
+html[data-handheld] #modelSelector::-webkit-scrollbar {display: none;}
+html[data-handheld] #models #modelSelector > * {
+  flex: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  margin: 0;
+  padding: 5px 15px;
+  min-height: 41px;
+  font-size: 14px;
+  border-radius: 22px;
+}
+html[data-handheld] #modelSelector [data-filter] span {display:none;}
+html[data-handheld] #models .modelFilter input {font-size:16px;}
+html[data-handheld] #models .modelGrid {
+  display:grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 11px;
+}
+html[data-handheld] #models .modelCard:not([hidden]){
+  display:grid;
+  grid-template-columns:clamp(85px,26vw,138px) minmax(0,1fr);
+  grid-template-rows: 1fr auto;
+  position:relative;
+  border-radius:16px;
+  border-color:var(--line);
+}
+html[data-handheld] #models .enterModel{
+  grid-column:1 / -1;
+  grid-row:1;
+  padding-inline-start:clamp(85px,26vw,138px);
+}
+html[data-handheld] #models .modelArt {
+  position:absolute;
+  inset:0 auto 0 0;
+  width:clamp(85px,26vw,138px);
+  border-inline-end: 1px solid var(--line);
+  border-bottom:none;
+}
+html[data-handheld] #models .modelArt svg {
+  width:100%;
+  height:auto;
+  transform:scale(1.18);
+}
+html[data-handheld] #models .modelCopy {
+  padding:11px 12px 7px;
+  overflow-wrap:anywhere;
+}
+html[data-handheld] #models .modelTags {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:4px;
+  line-height:1.5;
+  font-size:11.5px;
+}
+html[data-handheld] #models .modelTags small {display:none}
+html[data-handheld] #models .computerHint {
+  background:var(--tint);
+  color:var(--main);
+  font-size:11px;
+  padding:1px 6px;
+  border-radius:6px;
+  white-space:nowrap;
+}
+html[data-handheld] #models h3 {
+  font-size:17px;
+  margin:3px 0;
+  color:var(--dark);
+}
+html[data-handheld] #models .modelCopy p {
+  color: var(--quiet);
+  line-height: 1.5;
+  font-size: 13px;
+}
+html[data-handheld] #models .modelOps {
+  grid-column:2;
+  grid-row:2;
+  border-top:1px solid var(--line);
+  margin-inline:11px;
+  gap: 5px;
+}
+html[data-handheld] #models .modelOps a,html[data-handheld] #models .modelOps button{
+  font-size:13px;
+  min-height:42px;
+}
+html[data-handheld] :is(a,button){-webkit-tap-highlight-color:transparent}
+html[data-handheld] :is(.modelCard,.subject):active,
+html[data-handheld] :is(.modelOps button,.direct a,#modelSelector button):active {scale:.985}
+@media(min-width:760px){
+  html[data-handheld] #models .modelGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-handheld] #models .modelCard:not([hidden]){grid-template-columns:100px minmax(0,1fr)}
+  html[data-handheld] #models .enterModel{padding-inline-start:100px}
+  html[data-handheld] #models .modelArt{width:100px}
+}
+html[data-handheld] #models .computerHint{margin-left:auto}
+@media(max-width:374px){
+  html[data-handheld] #models .modelTags:has(.computerHint) > span:first-child{display:none}
+}
+@media(max-width:349px){
+  html[data-handheld] #models .modelOps svg{display:none}
+  html[data-handheld] #models .modelOps{margin-inline:8px}
+  html[data-handheld] #models .modelCopy{padding-inline:8px}
+  html[data-handheld] #models .modelOps a,html[data-handheld] #models .modelOps button{padding-inline:1px}
+}

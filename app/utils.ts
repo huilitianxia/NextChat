@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { showToast } from "./components/ui-lib";
 import Locale from "./locales";
 import { RequestMessage } from "./client/api";
@@ -146,11 +146,29 @@ export function useWindowSize() {
   return size;
 }
 
-export const MOBILE_MAX_WIDTH = 900;
-export function useMobileScreen() {
-  const { width } = useWindowSize();
+export const MOBILE_MAX_WIDTH = 1023;
+// The visual width reported by innerWidth during rotation can still include
+// the previous desktop layout. Use the same breakpoint as the CSS instead.
+const desktopMedia = `(min-width: ${MOBILE_MAX_WIDTH + 1}px)`;
 
-  return width <= MOBILE_MAX_WIDTH;
+function readHandheld() {
+  return window.matchMedia
+    ? !window.matchMedia(desktopMedia).matches
+    : window.innerWidth <= MOBILE_MAX_WIDTH;
+}
+
+function onBreakpointChange(update: () => void) {
+  const query = window.matchMedia?.(desktopMedia);
+  if (query?.addEventListener) {
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }
+  window.addEventListener("resize", update);
+  return () => window.removeEventListener("resize", update);
+}
+
+export function useMobileScreen() {
+  return useSyncExternalStore(onBreakpointChange, readHandheld, () => false);
 }
 
 export function isFirefox() {

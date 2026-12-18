@@ -100,7 +100,7 @@ html[data-mobile-keyboard] body {
   top: var(--mobile-viewport-top, 0px);
 }
 
-@media only screen and (max-width: 900px) {
+@media only screen and (max-width: 1023.98px) {
   :root {
     --full-height: var(--mobile-viewport-height, 100dvh);
     --window-width: 100vw;
@@ -493,4 +493,23 @@ html[data-zen="true"] [class*="toc_"] {
 ::highlight(campus-speech) {
   background: #ffe58f;
   color: #2b2200;
+}
+
+@media (max-width: 1023.98px) {
+  .light,
+  .dark,
+  :root {
+    --campus-top: color-mix(in srgb, var(--surface-raised) 90%, #efebd9);
+  }
+  :where(button, a, [role="button"], label) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(button:not(:disabled), [role="button"], a):active {
+    scale: 0.98;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :where(button, [role="button"], a):active {
+      scale: none;
+    }
+  }
 }

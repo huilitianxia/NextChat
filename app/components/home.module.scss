@@ -10,12 +10,12 @@
   width: var(--window-width);
   height: var(--window-height);
 }
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   .tight-container {
     --conversation-width: 984px;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1023.98px) {
   .container {
     --window-content-width: var(--window-width);
   }
@@ -100,7 +100,7 @@
   display: none;
 }
 
-@media only screen and (max-width: 900px) {
+@media only screen and (max-width: 1023.98px) {
   .container {
     min-height: unset;
     min-width: unset;
@@ -216,7 +216,7 @@
     color: var(--primary);
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1023.98px) {
   .sidebar-header {
     flex-direction: row;
   }
@@ -303,7 +303,7 @@
     opacity: 0;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1023.98px) {
   .chat-item {
     min-height: 48px;
   }
@@ -601,5 +601,63 @@
   }
   .sidebar .history-label {
     padding-top: 4px;
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .container {
+    position: relative;
+  }
+  .drawerBackdrop:active {
+    scale: none;
+  }
+  .sidebar[aria-modal="true"] {
+    touch-action: pan-y;
+    animation: openSidebar 0.2s ease-out;
+  }
+  .container[data-campus-layout="tool"][data-campus-chat] .window-content {
+    position: absolute;
+    z-index: 70;
+    inset: auto 0 0;
+    margin: auto;
+    display: flex;
+    height: min(100%, max(58%, min(392px, 100%)));
+    width: min(100%, 750px);
+    border-radius: 24px 24px 0 0;
+    box-shadow: var(--shadow-lift);
+    animation: rise 0.22s cubic-bezier(0.2, 0.72, 0.1, 1);
+  }
+  .container[data-campus-chat="full"][data-campus-layout="tool"]
+    .window-content,
+  :global(html[data-mobile-keyboard])
+    .container[data-campus-chat][data-campus-layout="tool"]
+    .window-content {
+    height: 100%;
+    width: 100%;
+    border-radius: 0;
+  }
+  @media (max-height: 530px) {
+    .container[data-campus-layout="tool"][data-campus-chat] .window-content {
+      height: 100%;
+      border-radius: 0;
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .container[data-campus-chat][data-campus-layout="tool"] .window-content,
+    .sidebar[aria-modal="true"] {
+      animation: none;
+    }
+  }
+}
+@keyframes openSidebar {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(55px);
+    opacity: 0.55;
   }
 }

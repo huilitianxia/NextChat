@@ -237,7 +237,7 @@
   color: var(--text-secondary);
   font-size: 13px;
 }
-@media (min-width: 901px) and (max-height: 720px) {
+@media (min-width: 1024px) and (max-height: 720px) {
   .intro {
     padding-bottom: 20px;
   }
@@ -267,7 +267,7 @@
     column-gap: 10px;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1023.98px) {
   .welcome.compact {
     display: flex;
     flex-direction: column;
@@ -350,7 +350,7 @@
     }
   }
 }
-@media (max-width: 900px) and (max-height: 690px) {
+@media (max-width: 1023.98px) and (max-height: 690px) {
   .welcome.compact {
     padding-block: 12px 0;
   }
@@ -378,7 +378,7 @@
     min-height: 44px;
   }
 }
-@media (max-width: 900px) and (max-height: 440px) {
+@media (max-width: 1023.98px) and (max-height: 440px) {
   .welcome.compact {
     padding-top: 4px;
   }
@@ -407,7 +407,7 @@
     margin-bottom: 1px;
   }
 }
-@media (min-width: 550px) and (max-width: 900px) and (max-height: 460px) {
+@media (min-width: 550px) and (max-width: 1023.98px) and (max-height: 460px) {
   .welcome.compact {
     display: grid;
     max-width: 740px;
@@ -473,7 +473,7 @@
 }
 
 // Keep the keyboard-height writing state free of clipped suggestions.
-@media (max-width: 900px) {
+@media (max-width: 1023.98px) {
   :global(html[data-mobile-keyboard]) .welcome.compact {
     display: flex;
     padding-block: 6px;
@@ -540,7 +540,7 @@
 :global(html[data-theme="dark"]) .vignette {
   opacity: 0.82;
 }
-@media (min-width: 901px) {
+@media (min-width: 1024px) {
   .intro {
     min-height: clamp(136px, 18dvh, 174px);
     display: flex;
@@ -638,7 +638,7 @@
     font-size: 13px;
   }
 }
-@media (max-width: 900px) {
+@media (max-width: 1023.98px) {
   .intro {
     padding-block: 0;
   }
@@ -696,7 +696,7 @@
     font-weight: 520;
   }
 }
-@media (max-width: 900px) and (max-height: 660px) {
+@media (max-width: 1023.98px) and (max-height: 660px) {
   .welcome.compact {
     padding-top: 9px;
   }
@@ -710,7 +710,7 @@
     gap: 4px;
   }
 }
-@media (min-width: 901px) and (max-height: 740px) {
+@media (min-width: 1024px) and (max-height: 740px) {
   .intro {
     min-height: 117px;
     padding-block: 5px 20px;
@@ -750,5 +750,170 @@
   .launch button:hover,
   .inspiration:hover {
     transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .welcome.compact {
+    max-width: 675px;
+    margin-inline: auto;
+    padding: clamp(18px, 5dvh, 56px) 0 0;
+  }
+  .intro {
+    padding: 0;
+    .heading {
+      max-width: 68%;
+      gap: 7px;
+    }
+    .heading h1 {
+      font-size: clamp(22px, 6.5vw, 32px);
+      overflow-wrap: anywhere;
+    }
+    .greeting {
+      margin: 9px 0 0;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .vignette {
+      width: min(34%, 184px);
+      inset: 0 0 auto auto;
+      transform: translateY(-10%);
+    }
+  }
+  .launch {
+    display: flex;
+    overflow-x: auto;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 8px;
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    margin-top: clamp(14px, 3.2dvh, 32px);
+    padding-block: 2px;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+    button {
+      flex-direction: row;
+      flex: 1 0 auto;
+      gap: 6px;
+      min-height: 44px;
+      padding: 0 13px;
+      font-size: 14px;
+      border-radius: 22px;
+      background: var(--surface-raised);
+      border: var(--border-in-light);
+      scroll-snap-align: start;
+      white-space: nowrap;
+      span {
+        width: auto;
+        height: auto;
+        border-radius: 0;
+        background: transparent;
+      }
+      span svg {
+        width: 19px;
+        height: 19px;
+      }
+    }
+  }
+  .inspirations {
+    margin-top: clamp(14px, 3.6dvh, 34px);
+  }
+  .ideaHeader {
+    gap: 18px;
+    margin-bottom: 10px;
+  }
+  .suggestions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .inspiration {
+    box-sizing: border-box;
+    padding: 10px 13px;
+    min-height: clamp(50px, 8.1dvh, 70px);
+    gap: 12px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--surface-raised) 86%, var(--rail));
+    .inspiration-icon {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--second);
+      color: var(--primary);
+    }
+    .inspiration-copy strong {
+      font-size: 15px;
+    }
+    .inspiration-copy span {
+      display: block;
+      font-size: 12px;
+      line-height: 1.35;
+      color: var(--text-secondary);
+    }
+    .arrow {
+      color: var(--primary);
+    }
+  }
+  @media (max-height: 750px) {
+    .welcome.compact {
+      padding-top: clamp(8px, 2dvh, 18px);
+    }
+    .inspiration {
+      padding-block: 6px;
+      min-height: 48px;
+    }
+    .inspiration .inspiration-copy span {
+      display: none;
+    }
+    .suggestions {
+      gap: 6px;
+    }
+    .launch,
+    .inspirations {
+      margin-top: 12px;
+    }
+  }
+  @media (max-height: 630px) {
+    .welcome.compact {
+      padding: 6px 0;
+    }
+    .intro .greeting,
+    .intro .vignette {
+      display: none;
+    }
+    .intro .heading {
+      max-width: 100%;
+    }
+    .inspiration {
+      min-height: 44px;
+      padding: 5px 10px;
+    }
+    .inspiration .inspiration-icon {
+      width: 29px;
+      height: 29px;
+    }
+    .launch,
+    .inspirations {
+      margin-top: 7px;
+    }
+    .ideaHeader {
+      margin-bottom: 4px;
+    }
+  }
+  @media (max-height: 480px) {
+    .inspirations .suggestions {
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+      .inspiration {
+        width: auto;
+        flex: none;
+      }
+    }
   }
 }

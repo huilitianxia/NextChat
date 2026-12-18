@@ -484,3 +484,183 @@
     height: 39px;
   }
 }
+
+@media (max-width: 1023.98px) {
+  .panel .bar {
+    gap: 8px;
+    padding: calc(env(safe-area-inset-top) + 6px) 0 6px 9px;
+    background: var(--campus-top, var(--paper));
+    border-color: var(--line);
+    .modes {
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+    .modes .chosen {
+      display: none;
+    }
+    .modes .back {
+      min-height: 42px;
+      border-radius: 13px;
+      color: var(--on-primary);
+      background: var(--primary);
+      padding-inline: 10px;
+    }
+    .tabs {
+      flex: 1;
+      min-width: 0;
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-padding-inline: 10px 24px;
+      scroll-snap-type: x proximity;
+      padding: 2px 22px 2px 2px;
+      gap: 3px;
+      border: 0;
+      border-radius: 12px 0 0 12px;
+      background: none;
+      scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(
+        90deg,
+        #000 calc(100% - 20px),
+        transparent
+      );
+      mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
+      &::-webkit-scrollbar {
+        display: none;
+      }
+      button {
+        display: inline-flex;
+        min-height: 42px;
+        padding: 0 12px;
+        white-space: nowrap;
+        font-size: 14px;
+        color: var(--text-secondary);
+        flex: 0 0 auto;
+        scroll-snap-align: start;
+        &[aria-current] {
+          color: var(--primary);
+          background: var(--second);
+          box-shadow: none;
+        }
+        .suffix {
+          display: inline;
+        }
+      }
+    }
+  }
+  .dock {
+    padding: 8px max(12px, env(safe-area-inset-right))
+      calc(8px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+    box-shadow: 0 -5px 16px color-mix(in srgb, var(--primary) 5%, transparent);
+    z-index: 1;
+    touch-action: pan-x;
+    button {
+      background: var(--surface-raised);
+      color: var(--text-secondary);
+      border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line));
+      padding: 0 13px;
+      border-radius: 19px;
+      margin: 0 auto;
+      width: min(100%, 700px);
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 10px;
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      svg {
+        flex: none;
+        color: var(--primary);
+      }
+      span {
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      svg:last-child {
+        margin-left: auto;
+        transform: rotate(180deg);
+      }
+    }
+  }
+  .shade:active {
+    scale: none;
+  }
+  .shade {
+    position: absolute;
+    inset: 0;
+    z-index: 69;
+    border: 0;
+    background: #08231d55;
+    cursor: pointer;
+  }
+  :global([data-phone-header]) .modes {
+    padding: 0;
+    gap: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    .chosen {
+      display: none;
+    }
+    button[data-campus-launch] {
+      display: flex;
+      align-items: center;
+      width: auto;
+      height: 44px;
+      padding: 0 6px;
+      border-radius: 13px;
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 650;
+      i,
+      svg {
+        display: none;
+      }
+    }
+  }
+  .invite {
+    margin: clamp(16px, 4vh, 36px) auto 12px;
+    max-width: 450px;
+  }
+  .invite .landmark {
+    width: 112px;
+    margin: 0 auto;
+  }
+  .contextBar {
+    margin-block: 0 6px;
+  }
+  @media (max-height: 550px) {
+    .dock {
+      padding-block: 4px;
+    }
+    .dock button {
+      min-height: 40px;
+    }
+  }
+  @media (min-width: 740px) {
+    .panel .bar {
+      padding-inline-start: 18px;
+    }
+    .panel .bar .tabs button svg {
+      display: inline;
+    }
+  }
+  @media (max-width: 374px) {
+    .panel .bar .modes .back {
+      padding-inline: 8px;
+    }
+    :global([data-phone-header]) .modes button[data-campus-launch] {
+      font-size: 13px;
+      padding-inline: 4px;
+    }
+  }
+}

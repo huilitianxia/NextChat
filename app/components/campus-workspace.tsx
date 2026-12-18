@@ -11,6 +11,8 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Path } from "../constant";
+import { useMobileScreen } from "../utils";
+import { useSwipe } from "./mobile-gestures";
 import { useChatStore } from "../store";
 import { useFinale } from "../store/finale";
 import { useCampusUI } from "../store/campus";
@@ -50,6 +52,11 @@ const tabs = [
 const Bench = createContext<{
   active: boolean;
   last?: CampusPage;
+  sheet?: {
+    full: boolean;
+    dismiss: () => void;
+    resize: (full: boolean) => void;
+  };
   ask: () => void;
   end: () => void;
 }>({
@@ -105,6 +112,73 @@ export function CampusWorkspace({
     ticket?.key === location.state?.campus
   );
   const split = wide && !expand;
+  const mobile = useMobileScreen();
+  const compact = mobile && active;
+  const inSheet = active && !!location.state?.campusSheet;
+  const sheetOpen = compact && inSheet;
+  const [full, setFull] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const dock = useRef<HTMLButtonElement>(null);
+  const tabList = useRef<HTMLDivElement>(null);
+  const openSheet = useCallback(
+    (focus: boolean) => {
+      if (!compact) return;
+      pendingFocus.current = focus;
+      if (!inSheet) {
+        setFull(false);
+        navigate(location.pathname + "?campus&ask", {
+          state: { campus: ticket?.key, campusSheet: true },
+        });
+      } else if (focus)
+        document.getElementById("chat-input")?.focus({ preventScroll: true });
+    },
+    [compact, inSheet, navigate, location.pathname, ticket],
+  );
+  const closeSheet = useCallback(() => {
+    if (!inSheet) return;
+    pendingFocus.current = false;
+    const input = document.getElementById("chat-input");
+    if (document.activeElement === input) input?.blur();
+    navigate(-1);
+  }, [inSheet, navigate]);
+  const swipe = useSwipe("y", (down) => {
+    if (!down) openSheet(false);
+  });
+  useEffect(() => {
+    if (!compact) return;
+    const strip = tabList.current;
+    const current = strip?.querySelector<HTMLElement>("button[aria-current]");
+    if (strip && current) {
+      const rect = current.getBoundingClientRect(),
+        parent = strip.getBoundingClientRect();
+      if (rect.right > parent.right - 18)
+        strip.scrollLeft += rect.right - parent.right + 22;
+      if (rect.left < parent.left + 6)
+        strip.scrollLeft -= parent.left - rect.left + 10;
+    }
+  }, [selected, compact]);
+  useEffect(() => {
+    const tools = panel.current;
+    const trigger = dock.current;
+    if (!sheetOpen || !tools) return;
+    tools.inert = true;
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !document.querySelector("[data-campus-dialog]")
+      ) {
+        event.preventDefault();
+        closeSheet();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      tools.inert = false;
+      window.removeEventListener("keydown", onKey);
+      trigger?.focus({ preventScroll: true });
+    };
+  }, [sheetOpen, closeSheet]);
   const pdf = useFinale((s) => !!s.pdf);
   const artifact = useCampusUI((s) => !!s.artifact);
   const zen = useFinale((s) => s.zen);
@@ -128,9 +202,9 @@ export function CampusWorkspace({
   }, []);
   const hide = useCallback(() => {
     if (!active) return;
-    if (ticket?.pushed && !drawer) navigate(-1);
+    if (ticket?.pushed && !drawer) navigate(inSheet ? -2 : -1);
     else navigate(Path.Chat, { replace: true });
-  }, [active, drawer, navigate, ticket]);
+  }, [active, drawer, navigate, ticket, inSheet]);
   useEffect(() => {
     if (active && (pdf || artifact || zen)) hide();
   }, [active, pdf, artifact, zen, hide]);
@@ -146,21 +220,22 @@ export function CampusWorkspace({
     }
   }, [active, ticket, replaceIntent]);
   useEffect(() => {
-    if (!pendingFocus.current || (active && !split)) return;
+    if (!pendingFocus.current || (active && !split && !sheetOpen)) return;
     pendingFocus.current = false;
     const input = document.getElementById(
       "chat-input",
     ) as HTMLTextAreaElement | null;
     input?.focus({ preventScroll: true });
     input?.setSelectionRange(input.value.length, input.value.length);
-  }, [active, split, intent]);
+  }, [active, split, intent, sheetOpen]);
   const show = useCallback(
     (request: Intent) => {
       if (!session || !live(session, owner)) return;
       if (request.ask && !request.page) {
         pendingFocus.current = true;
         setExpand(false);
-        if (!wide) hide();
+        if (compact) openSheet(true);
+        else if (!wide) hide();
         else if (!expand) {
           pendingFocus.current = false;
           requestAnimationFrame(() => {
@@ -175,6 +250,8 @@ export function CampusWorkspace({
         showToast("已加入当前草稿，确认后再发送。");
         return;
       }
+      // Citation tools show their own confirmation in the live iframe.
+      if (sheetOpen && request.page) closeSheet();
       const target = request.page || selected || "home";
       if (!Object.hasOwn(campusTitles, target)) return;
       // Both views share the portal. Filtering and scrolling survive a trip to chat.
@@ -237,6 +314,10 @@ export function CampusWorkspace({
       navigate,
       drawer,
       location.pathname,
+      compact,
+      sheetOpen,
+      openSheet,
+      closeSheet,
       wide,
       expand,
       hide,
@@ -297,15 +378,36 @@ export function CampusWorkspace({
     else showToast("这次没有加入草稿，请检查提问长度或登录状态。");
   };
   return (
-    <Bench.Provider value={{ active, last: selected, ask, end }}>
+    <Bench.Provider
+      value={{
+        active,
+        last: selected,
+        ask,
+        end,
+        sheet: sheetOpen
+          ? { full, dismiss: closeSheet, resize: setFull }
+          : undefined,
+      }}
+    >
       <div
         className={className}
         data-campus-layout={active ? (split ? "split" : "tool") : undefined}
+        data-campus-chat={sheetOpen ? (full ? "full" : "half") : undefined}
       >
         {children}
+        {sheetOpen && (
+          <button
+            tabIndex={-1}
+            type="button"
+            className={styles.shade}
+            onClick={closeSheet}
+            aria-label="收起对话回到工具"
+          />
+        )}
         {slots.length > 0 && (
           <section
             className={styles.panel}
+            ref={panel}
             aria-label="校园工作台"
             hidden={!active}
           >
@@ -336,7 +438,7 @@ export function CampusWorkspace({
                   工作台
                 </button>
               </div>
-              <div className={styles.tabs}>
+              <div className={styles.tabs} ref={tabList}>
                 {tabs.map(([key, label, icon]) => (
                   <button
                     key={key}
@@ -396,6 +498,7 @@ export function CampusWorkspace({
                 </button>
               )}
               {!wide &&
+                !mobile &&
                 selected &&
                 selected !== "studio" &&
                 citeLabel[selected] && (
@@ -434,6 +537,22 @@ export function CampusWorkspace({
                 );
               })}
             </div>
+            {compact && (
+              <div className={styles.dock} {...swipe}>
+                <button
+                  type="button"
+                  ref={dock}
+                  aria-label="边做边问"
+                  aria-expanded={sheetOpen}
+                  aria-haspopup="dialog"
+                  onClick={() => openSheet(true)}
+                >
+                  <StudyIcon name="reply" />
+                  <span>带着当前课件或结果提问…</span>
+                  <StudyIcon name="down" />
+                </button>
+              </div>
+            )}
           </section>
         )}
       </div>

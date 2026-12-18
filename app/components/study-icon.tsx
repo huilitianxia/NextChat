@@ -1,4 +1,7 @@
 const strokes = {
+  compose:
+    "M13 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-8M18 2l4 4L11 17l-5 1 1-5Z",
+  shrink: "M3 9h6V3M21 15h-6v6M9 9 3 3m12 12 6 6",
   camera:
     "M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Zm12 6a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z",
   attach:
@@ -22,7 +25,8 @@ const strokes = {
   library: "M4 4v16m4-16v16m4-15v15m3-16 5 15",
   back: "M20 12H4m7-7-7 7 7 7",
   box: "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10",
-  workbench: "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18m-7 0v11m-8-6h5m-2.5-2.5v5",
+  workbench:
+    "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 9h18m-7 0v11m-8-6h5m-2.5-2.5v5",
   tools: "M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v6H3zm11 3h7m-3.5-3.5v7",
   outline: "M4 6h1m-1 6h1m-1 6h1m5-12h10m-10 6h10m-10 6h10",
   slides: "M3 4h18M5 4v12h14V4M12 16v5m-4 0h8M8 12V9m4 3V7m4 5v-2",

@@ -25,7 +25,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import { utilityFromSearch } from "../utils/studio-bridge";
-import { CampusWorkspace } from "./campus-workspace";
+import { CampusWorkspace, useCampusWorkspace } from "./campus-workspace";
 import { SideBar } from "./sidebar";
 import { useWorkspacePreferences } from "../store/workspace-preferences";
 import { useAppConfig } from "../store/config";
@@ -141,11 +141,19 @@ export function WindowContent(props: {
   inactive?: boolean;
 }) {
   const content = useRef<HTMLDivElement>(null);
+  const { sheet } = useCampusWorkspace();
   useEffect(() => {
     if (content.current) content.current.inert = !!props.inactive;
   }, [props.inactive]);
   return (
-    <div className={styles["window-content"]} id={SlotID.AppBody} ref={content}>
+    <div
+      className={styles["window-content"]}
+      id={SlotID.AppBody}
+      ref={content}
+      role={sheet ? "dialog" : undefined}
+      aria-modal={sheet ? true : undefined}
+      aria-label={sheet ? "边做边问" : undefined}
+    >
       {props?.children}
     </div>
   );

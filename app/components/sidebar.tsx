@@ -1,3 +1,4 @@
+import { useSwipe } from "./mobile-gestures";
 import React, { Fragment, useEffect, useMemo, useRef } from "react";
 import { CampusLauncher } from "./campus-workspace";
 
@@ -142,6 +143,9 @@ export function SideBarContainer(props: {
   const { children, className, onDragStart, shouldNarrow, onDismiss } = props;
   const panel = useRef<HTMLDivElement>(null);
   const open = !!onDismiss;
+  const swipe = useSwipe("x", (right) => {
+    if (!right) onDismiss?.();
+  });
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -164,6 +168,7 @@ export function SideBarContainer(props: {
       )}
       <div
         ref={panel}
+        {...(open ? swipe : {})}
         role={open ? "dialog" : undefined}
         aria-modal={open || undefined}
         aria-label={open ? "会话侧边栏" : undefined}

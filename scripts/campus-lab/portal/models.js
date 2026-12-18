@@ -110,18 +110,43 @@
       body.append(card.querySelector("template").content.cloneNode(true));
       show();
     };
-  if (!embedded) return;
-  document.documentElement.dataset.hosted = "true";
-  const priorities = (window.frameElement.dataset.modelPriority || "").split(" ").filter(Boolean);
-  if (priorities.length) {
-    // Move the actual elements so tab order, screen readers and file choices agree.
+  if (embedded) document.documentElement.dataset.hosted = "true";
+  // A narrow frame on a large monitor is still a desktop workspace. Follow
+  // the host viewport and keep DOM order aligned with visual and tab order.
+  const viewport = (embedded ? window.parent : window).matchMedia("(max-width: 1023.98px)");
+  const priorities = (embedded ? window.frameElement.dataset.modelPriority || "" : "").split(" ").filter(Boolean);
+  const original = [...cards];
+  const mobileFirst = ["slide", "study", "curve"];
+  const desktopTools = new Set(["circuit", "molecule", "model"]);
+  function arrange() {
+    const mobile = viewport.matches;
+    document.documentElement.toggleAttribute("data-handheld", mobile);
     const rank = (card) => {
+      const first = mobileFirst.indexOf(card.dataset.model);
+      if (mobile && first >= 0) return first - mobileFirst.length;
       const idx = priorities.indexOf(card.dataset.major);
       return idx < 0 ? priorities.length : idx;
     };
-    cards.sort((a, b) => rank(a) - rank(b));
-    document.querySelector(".modelGrid").append(...cards);
+    const sorted = [...original].sort((a, b) => rank(a) - rank(b));
+    if (cards.some((node, index) => sorted[index] !== node)) {
+      cards.splice(0, cards.length, ...sorted);
+      document.querySelector(".modelGrid").append(...cards);
+    }
+    for (const card of cards) {
+      if(!desktopTools.has(card.dataset.model)) continue;
+      const hint=card.querySelector(".computerHint");
+      if(!mobile)hint?.remove();
+      else if (!hint) {
+        const tip=document.createElement("span");
+        tip.className="computerHint";
+        tip.textContent="推荐电脑端";
+        card.querySelector(".modelTags").append(tip);
+      }
+    }
   }
+  arrange();
+  viewport.addEventListener("change",arrange);
+  if (!embedded) return;
   const recent = $("modelRecent");
   document.addEventListener("campus:recent", (e) => {
     if (e.target !== document || !Array.isArray(e.detail)) return;

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-PK9EScK3VSAyIsV7unh3VE3AovSFjG3wYTdgfimknbQ=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-19JWUTGSsVdSxCVU5pRr28VwsB6SEWibXsyn3N5BvjI=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
 <title>校园工作台 · 专业练习、课件与模型</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183c36;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--line:#d6ded5;--main:#126356;--dark:#173a35;min-height:100vh}
@@ -794,6 +794,130 @@ html:not([data-models-only]) #modelRecent {
   }
 }
 
+/* The parent selects mobile presentation. A desktop split view can be narrow. */
+html[data-handheld] #models {
+  --tint: color-mix(in srgb,var(--main) 8%,white);
+  --quiet: color-mix(in srgb,var(--dark) 72%,white);
+}
+html[data-handheld] #modelSelector {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 7px;
+  padding: 2px 26px 3px 0;
+  margin: 12px 0;
+  overscroll-behavior-inline: contain;
+  scroll-snap-type: x proximity;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 21px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 21px), transparent);
+}
+html[data-handheld] #modelSelector::-webkit-scrollbar {display: none;}
+html[data-handheld] #models #modelSelector > * {
+  flex: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  margin: 0;
+  padding: 5px 15px;
+  min-height: 41px;
+  font-size: 14px;
+  border-radius: 22px;
+}
+html[data-handheld] #modelSelector [data-filter] span {display:none;}
+html[data-handheld] #models .modelFilter input {font-size:16px;}
+html[data-handheld] #models .modelGrid {
+  display:grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 11px;
+}
+html[data-handheld] #models .modelCard:not([hidden]){
+  display:grid;
+  grid-template-columns:clamp(85px,26vw,138px) minmax(0,1fr);
+  grid-template-rows: 1fr auto;
+  position:relative;
+  border-radius:16px;
+  border-color:var(--line);
+}
+html[data-handheld] #models .enterModel{
+  grid-column:1 / -1;
+  grid-row:1;
+  padding-inline-start:clamp(85px,26vw,138px);
+}
+html[data-handheld] #models .modelArt {
+  position:absolute;
+  inset:0 auto 0 0;
+  width:clamp(85px,26vw,138px);
+  border-inline-end: 1px solid var(--line);
+  border-bottom:none;
+}
+html[data-handheld] #models .modelArt svg {
+  width:100%;
+  height:auto;
+  transform:scale(1.18);
+}
+html[data-handheld] #models .modelCopy {
+  padding:11px 12px 7px;
+  overflow-wrap:anywhere;
+}
+html[data-handheld] #models .modelTags {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:4px;
+  line-height:1.5;
+  font-size:11.5px;
+}
+html[data-handheld] #models .modelTags small {display:none}
+html[data-handheld] #models .computerHint {
+  background:var(--tint);
+  color:var(--main);
+  font-size:11px;
+  padding:1px 6px;
+  border-radius:6px;
+  white-space:nowrap;
+}
+html[data-handheld] #models h3 {
+  font-size:17px;
+  margin:3px 0;
+  color:var(--dark);
+}
+html[data-handheld] #models .modelCopy p {
+  color: var(--quiet);
+  line-height: 1.5;
+  font-size: 13px;
+}
+html[data-handheld] #models .modelOps {
+  grid-column:2;
+  grid-row:2;
+  border-top:1px solid var(--line);
+  margin-inline:11px;
+  gap: 5px;
+}
+html[data-handheld] #models .modelOps a,html[data-handheld] #models .modelOps button{
+  font-size:13px;
+  min-height:42px;
+}
+html[data-handheld] :is(a,button){-webkit-tap-highlight-color:transparent}
+html[data-handheld] :is(.modelCard,.subject):active,
+html[data-handheld] :is(.modelOps button,.direct a,#modelSelector button):active {scale:.985}
+@media(min-width:760px){
+  html[data-handheld] #models .modelGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-handheld] #models .modelCard:not([hidden]){grid-template-columns:100px minmax(0,1fr)}
+  html[data-handheld] #models .enterModel{padding-inline-start:100px}
+  html[data-handheld] #models .modelArt{width:100px}
+}
+html[data-handheld] #models .computerHint{margin-left:auto}
+@media(max-width:374px){
+  html[data-handheld] #models .modelTags:has(.computerHint) > span:first-child{display:none}
+}
+@media(max-width:349px){
+  html[data-handheld] #models .modelOps svg{display:none}
+  html[data-handheld] #models .modelOps{margin-inline:8px}
+  html[data-handheld] #models .modelCopy{padding-inline:8px}
+  html[data-handheld] #models .modelOps a,html[data-handheld] #models .modelOps button{padding-inline:1px}
+}
+
 
     [data-campus-nav]{display:inline-flex;flex:none;gap:4px;align-items:center;white-space:nowrap;line-height:1.3}
     header [data-campus-nav] a{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:36px;border-radius:9px;padding:0 10px;background:#e5f1ea;color:#155d50;letter-spacing:0;font:600 13px/1.3 system-ui,sans-serif;text-decoration:none;margin:0}
@@ -1189,18 +1313,43 @@ html:not([data-models-only]) #modelRecent {
       body.append(card.querySelector("template").content.cloneNode(true));
       show();
     };
-  if (!embedded) return;
-  document.documentElement.dataset.hosted = "true";
-  const priorities = (window.frameElement.dataset.modelPriority || "").split(" ").filter(Boolean);
-  if (priorities.length) {
-    // Move the actual elements so tab order, screen readers and file choices agree.
+  if (embedded) document.documentElement.dataset.hosted = "true";
+  // A narrow frame on a large monitor is still a desktop workspace. Follow
+  // the host viewport and keep DOM order aligned with visual and tab order.
+  const viewport = (embedded ? window.parent : window).matchMedia("(max-width: 1023.98px)");
+  const priorities = (embedded ? window.frameElement.dataset.modelPriority || "" : "").split(" ").filter(Boolean);
+  const original = [...cards];
+  const mobileFirst = ["slide", "study", "curve"];
+  const desktopTools = new Set(["circuit", "molecule", "model"]);
+  function arrange() {
+    const mobile = viewport.matches;
+    document.documentElement.toggleAttribute("data-handheld", mobile);
     const rank = (card) => {
+      const first = mobileFirst.indexOf(card.dataset.model);
+      if (mobile && first >= 0) return first - mobileFirst.length;
       const idx = priorities.indexOf(card.dataset.major);
       return idx < 0 ? priorities.length : idx;
     };
-    cards.sort((a, b) => rank(a) - rank(b));
-    document.querySelector(".modelGrid").append(...cards);
+    const sorted = [...original].sort((a, b) => rank(a) - rank(b));
+    if (cards.some((node, index) => sorted[index] !== node)) {
+      cards.splice(0, cards.length, ...sorted);
+      document.querySelector(".modelGrid").append(...cards);
+    }
+    for (const card of cards) {
+      if(!desktopTools.has(card.dataset.model)) continue;
+      const hint=card.querySelector(".computerHint");
+      if(!mobile)hint?.remove();
+      else if (!hint) {
+        const tip=document.createElement("span");
+        tip.className="computerHint";
+        tip.textContent="推荐电脑端";
+        card.querySelector(".modelTags").append(tip);
+      }
+    }
   }
+  arrange();
+  viewport.addEventListener("change",arrange);
+  if (!embedded) return;
   const recent = $("modelRecent");
   document.addEventListener("campus:recent", (e) => {
     if (e.target !== document || !Array.isArray(e.detail)) return;

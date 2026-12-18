@@ -135,6 +135,7 @@ import Locale from "../locales";
 import { IconButton } from "./button";
 import styles from "./chat.module.scss";
 import mobileStyles from "./mobile-chat.module.scss";
+import { useSwipe } from "./mobile-gestures";
 import { MobileThinking } from "./mobile-thinking";
 import { useMobileViewport } from "../utils/mobile-viewport";
 
@@ -522,20 +523,65 @@ export function ChatAction(props: {
 function useScrollToBottom(
   scrollRef: RefObject<HTMLDivElement>,
   messages: ChatMessage[],
+  mobile: boolean,
 ) {
   const autoScroll = useRef(true);
   const lastTurn = messages.at(-1)?.id;
   const pinnedTop = useRef<number>();
-  const setAutoScroll = useCallback((pinned: boolean) => {
-    autoScroll.current = pinned;
-    if (!pinned) pinnedTop.current = undefined;
+  const pinnedHeight = useRef(0);
+  const animation = useRef<number>();
+  const pauseMotion = useCallback(() => {
+    if (animation.current !== undefined)
+      cancelAnimationFrame(animation.current);
+    animation.current = undefined;
   }, []);
+  useEffect(() => pauseMotion, [pauseMotion, mobile]);
+  const touch = useRef<number>();
+  const setAutoScroll = useCallback(
+    (pinned: boolean) => {
+      autoScroll.current = pinned;
+      if (!pinned) {
+        pinnedTop.current = undefined;
+        pauseMotion();
+      }
+    },
+    [pauseMotion],
+  );
   const pinLatest = useCallback(() => {
     const list = scrollRef.current;
     if (!autoScroll.current || !list) return;
-    list.scrollTop = list.scrollHeight;
-    pinnedTop.current = list.scrollTop;
-  }, [scrollRef]);
+    if (
+      !mobile ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      list.scrollTop = list.scrollHeight;
+      pinnedTop.current = list.scrollTop;
+      pinnedHeight.current = list.scrollHeight;
+      return;
+    }
+    // One animation follows a moving target. Native smooth scroll restarts
+    // on every token and can keep fighting a finger long after the user left.
+    if (animation.current !== undefined || !list.clientHeight) return;
+    let lastFrame = performance.now();
+    const advance = (time: number) => {
+      animation.current = undefined;
+      if (
+        !autoScroll.current ||
+        list !== scrollRef.current ||
+        !list.clientHeight
+      )
+        return;
+      const distance = list.scrollHeight - list.clientHeight - list.scrollTop;
+      const dt = Math.min(72, Math.max(5, time - lastFrame));
+      lastFrame = time;
+      const amount = 1 - Math.exp(-dt / 45);
+      list.scrollTop += distance <= 3 ? distance : Math.ceil(distance * amount);
+      pinnedHeight.current = list.scrollHeight;
+      pinnedTop.current = list.scrollTop;
+      if (distance > 3) animation.current = requestAnimationFrame(advance);
+    };
+    animation.current = requestAnimationFrame(advance);
+  }, [scrollRef, mobile]);
   const scrollDomToBottom = useCallback(() => {
     if (!messages.length) return;
     setAutoScroll(true);
@@ -563,7 +609,7 @@ function useScrollToBottom(
     return () => observer.disconnect();
   }, [lastTurn, pinLatest, scrollRef]);
 
-  return { setAutoScroll, scrollDomToBottom, pinnedTop };
+  return { setAutoScroll, scrollDomToBottom, pinnedTop, pinnedHeight, touch };
 }
 
 function DraftEditor({
@@ -638,6 +684,7 @@ function ConversationModel({ compact = false }: { compact?: boolean }) {
     models.find((m) => m.name === currentModel)?.displayName,
   );
   const reasoning = isReasoningModel(currentModel);
+  const handheld = useMobileScreen();
   const changeModel = (model: string) => {
     chatStore.updateTargetSession(session, (target) => {
       target.mask.modelConfig.model = model;
@@ -702,7 +749,9 @@ function ConversationModel({ compact = false }: { compact?: boolean }) {
         >
           {reasoning && (
             <div className={mobileStyles.sheetEffort}>
-              <span>思考强度 · {effort}</span>
+              <span>
+                思考强度 · {handheld ? EFFORT_LABELS[effort] : effort}
+              </span>
               <ReasoningEffortControl />
             </div>
           )}
@@ -731,6 +780,7 @@ function ConversationModel({ compact = false }: { compact?: boolean }) {
 
 export function ChatActions(props: {
   compact: boolean;
+  mobile?: boolean;
   uploadImage: () => void;
   openCamera: () => void;
   openTools: () => void;
@@ -804,7 +854,7 @@ export function ChatActions(props: {
               {props.uploading ? "读取中" : "文件"}
             </span>
           </button>
-          <ConversationModel compact />
+          {!props.mobile && <ConversationModel compact />}
           {moreTools}
         </div>
       </>
@@ -1052,7 +1102,10 @@ function _Chat() {
     session.initialPrompt,
   );
   useStudioBridge(session.id, setUserInput);
-  const { active: withTools } = useCampusWorkspace();
+  const { active: withTools, sheet } = useCampusWorkspace();
+  const sheetSwipe = useSwipe("y", (down) =>
+    down ? sheet?.dismiss() : sheet?.resize(true),
+  );
   const originals = useMemo(() => {
     let previous = "";
     const result = new Map<string, string>();
@@ -1101,12 +1154,10 @@ function _Chat() {
   const [pythonSimulation, setPythonSimulation] = useState(false);
   const { submitKey, shouldSubmit } = useSubmitHandler();
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { setAutoScroll, scrollDomToBottom, pinnedTop } = useScrollToBottom(
-    scrollRef,
-    session.messages,
-  );
-  const [hitBottom, setHitBottom] = useState(true);
   const isMobileScreen = useMobileScreen();
+  const { setAutoScroll, scrollDomToBottom, pinnedTop, pinnedHeight, touch } =
+    useScrollToBottom(scrollRef, session.messages, isMobileScreen);
+  const [hitBottom, setHitBottom] = useState(true);
   useMobileViewport(isMobileScreen);
   // The PDF and diagram panes can also leave a phone-sized chat on desktop.
   const [narrowPane, setNarrowPane] = useState(false);
@@ -1735,8 +1786,21 @@ function _Chat() {
 
     // A pending scroll event may arrive after the export bar changes the height.
     // Keep following our own position, but respect a real scroll away from it.
-    if (!isHitBottom && pinnedTop.current === e.scrollTop) {
+    // WebKit can briefly reset scrollTop to zero when it replaces a streaming
+    // preview with the final Markdown. User scroll intent clears pinnedTop first.
+    if (
+      isMobileScreen &&
+      !isHitBottom &&
+      pinnedTop.current !== undefined &&
+      pinnedTop.current > 4 &&
+      e.scrollTop === 0 &&
+      Math.abs(e.scrollHeight - pinnedHeight.current) > 64
+    ) {
       scrollDomToBottom();
+      return;
+    }
+    if (!isHitBottom && pinnedTop.current === e.scrollTop) {
+      if (!isMobileScreen) scrollDomToBottom();
       return;
     }
     setHitBottom(isHitBottom);
@@ -2814,6 +2878,16 @@ function _Chat() {
             </div>
             <div className={mobileStyles.sheetContext}>
               {contextMeter}
+              {isMobileScreen && (
+                <button
+                  type="button"
+                  aria-label="更多会话操作"
+                  onClick={() => setMobilePanel("header")}
+                >
+                  <StudyIcon name="more" />
+                  会话操作
+                </button>
+              )}
               {compactTools && <ContextCompactor session={session} />}
             </div>
           </CampusDialog>
@@ -2889,85 +2963,120 @@ function _Chat() {
           className={clsx("window-header", styles["campus-chat-header"])}
           data-zen-hide
           data-tauri-drag-region
+          data-phone-header={
+            isMobileScreen ? (withTools ? "sheet" : "chat") : undefined
+          }
+          {...(sheet ? sheetSwipe : {})}
         >
-          {isMobileScreen && (
-            <div className={mobileStyles.headerActions}>
-              <button
-                type="button"
-                aria-label="打开会话侧边栏"
-                onClick={() => navigate(Path.Home)}
-              >
-                <StudyIcon name="menu" />
-              </button>
-            </div>
-          )}
-          <CampusLauncher place="header" />
-          {!compactTools && <ConversationModel />}
-          {withTools && (
-            <span className={styles.companionTitle}>
-              <StudyIcon name="reply" />
-              对话
-            </span>
-          )}
-          <div
-            className={clsx("window-header-title", styles["chat-body-title"])}
-          >
-            <div
-              className={clsx(
-                "window-header-main-title",
-                styles["chat-body-main-title"],
-              )}
-              onClickCapture={() => setIsEditingMessage(true)}
-            >
-              {session.messages.length === 0 &&
-              (!session.topic || session.topic === DEFAULT_TOPIC) ? (
-                isMobileScreen ? (
-                  <span className={styles.mobileBrand}>
-                    <TideMark />
-                    NextChat
-                  </span>
-                ) : compactTools ? (
-                  "新对话"
-                ) : null
-              ) : !session.topic ? (
-                DEFAULT_TOPIC
-              ) : (
-                session.topic
-              )}
-            </div>
-          </div>
-          <div className={clsx(styles.headerRail, mobileStyles.headerActions)}>
-            {isMobileScreen ? (
-              <button type="button" aria-label="新建对话" onClick={openNewChat}>
-                <StudyIcon name="add" />
-              </button>
-            ) : (
-              <div className={styles["header-tools"]}>
-                {outlineButton}
-                <button
-                  type="button"
-                  aria-label="本会话资料库"
-                  title="本会话资料库"
-                  onClick={() => setLibraryOpen(true)}
-                >
-                  <StudyIcon name="library" />
-                  资料库
-                </button>
-                <button
-                  type="button"
-                  aria-label="快捷命令"
-                  title="快捷命令"
-                  onClick={() =>
-                    window.dispatchEvent(new Event("campus:commands"))
-                  }
-                >
-                  <StudyIcon name="find" />
-                  <kbd>{commandKey} K</kbd>
-                </button>
+          {isMobileScreen ? (
+            <>
+              <div className={mobileStyles.headerActions}>
+                {sheet ? (
+                  <button
+                    type="button"
+                    aria-label="收起对话"
+                    onClick={sheet.dismiss}
+                  >
+                    <StudyIcon name="down" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    aria-label="打开会话侧边栏"
+                    onClick={() => navigate(Path.Home)}
+                  >
+                    <StudyIcon name="menu" />
+                  </button>
+                )}
               </div>
-            )}
-            {sessionOptions}
-          </div>
+              <ConversationModel compact />
+              <div className={mobileStyles.phoneActions}>
+                {sheet ? (
+                  <button
+                    type="button"
+                    aria-label={sheet.full ? "还原半屏" : "展开全屏"}
+                    aria-expanded={sheet.full}
+                    onClick={() => sheet.resize(!sheet.full)}
+                  >
+                    <StudyIcon name={sheet.full ? "shrink" : "expand"} />
+                  </button>
+                ) : (
+                  <>
+                    <CampusLauncher place="header" />
+                    <button
+                      type="button"
+                      aria-label="新建对话"
+                      onClick={openNewChat}
+                    >
+                      <StudyIcon name="compose" />
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <CampusLauncher place="header" />
+              {!compactTools && <ConversationModel />}
+              {withTools && (
+                <span className={styles.companionTitle}>
+                  <StudyIcon name="reply" />
+                  对话
+                </span>
+              )}
+              <div
+                className={clsx(
+                  "window-header-title",
+                  styles["chat-body-title"],
+                )}
+              >
+                <div
+                  className={clsx(
+                    "window-header-main-title",
+                    styles["chat-body-main-title"],
+                  )}
+                  onClickCapture={() => setIsEditingMessage(true)}
+                >
+                  {session.messages.length === 0 &&
+                  (!session.topic || session.topic === DEFAULT_TOPIC)
+                    ? compactTools
+                      ? "新对话"
+                      : null
+                    : !session.topic
+                    ? DEFAULT_TOPIC
+                    : session.topic}
+                </div>
+              </div>
+              <div
+                className={clsx(styles.headerRail, mobileStyles.headerActions)}
+              >
+                <div className={styles["header-tools"]}>
+                  {outlineButton}
+                  <button
+                    type="button"
+                    aria-label="本会话资料库"
+                    title="本会话资料库"
+                    onClick={() => setLibraryOpen(true)}
+                  >
+                    <StudyIcon name="library" />
+                    资料库
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="快捷命令"
+                    title="快捷命令"
+                    onClick={() =>
+                      window.dispatchEvent(new Event("campus:commands"))
+                    }
+                  >
+                    <StudyIcon name="find" />
+                    <kbd>{commandKey} K</kbd>
+                  </button>
+                </div>
+                {sessionOptions}
+              </div>
+            </>
+          )}
           <PromptToast
             showToast={!hitBottom}
             showModal={showPromptModal}
@@ -2987,9 +3096,38 @@ function _Chat() {
                 if ((e.target as HTMLElement).closest("summary"))
                   setAutoScroll(false);
               }}
-              onTouchStart={() => {
+              onTouchStart={(event) => {
                 inputRef.current?.blur();
-                setAutoScroll(false);
+                if (!isMobileScreen) setAutoScroll(false);
+                else touch.current = event.touches[0]?.clientY;
+              }}
+              onTouchMove={(event) => {
+                const y = event.touches[0]?.clientY;
+                if (
+                  !isMobileScreen ||
+                  y === undefined ||
+                  touch.current === undefined
+                )
+                  return;
+                if (
+                  y > touch.current + 2 &&
+                  event.currentTarget.scrollHeight >
+                    event.currentTarget.clientHeight + 4
+                ) {
+                  setAutoScroll(false);
+                  setHitBottom(false);
+                }
+                touch.current = y;
+              }}
+              onKeyDownCapture={(event) => {
+                if (
+                  isMobileScreen &&
+                  ["PageUp", "Home", "ArrowUp"].includes(event.key)
+                )
+                  setAutoScroll(false);
+              }}
+              onWheel={(e) => {
+                if (isMobileScreen && e.deltaY < 0) setAutoScroll(false);
               }}
             >
               {showWelcome && withTools && <CampusInvite />}
@@ -3968,6 +4106,7 @@ function _Chat() {
                   <div className={styles["composer-tools"]}>
                     <ChatActions
                       compact={compactTools}
+                      mobile={isMobileScreen}
                       uploadImage={uploadImage}
                       openCamera={() => setCameraOpen(true)}
                       openTools={() => setMobilePanel("tools")}
