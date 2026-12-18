@@ -126,7 +126,8 @@
   }
   .sidebar[aria-modal="true"] {
     width: min(354px, 86vw);
-    padding-inline: clamp(12px, 4vw, 22px);
+    padding-inline: max(clamp(12px, 4vw, 22px), env(safe-area-inset-left))
+      clamp(12px, 4vw, 22px);
     border-right: 0;
     border-radius: 0 22px 22px 0;
     box-shadow: 8px 0 36px #0514131f;
@@ -607,6 +608,9 @@
 @media (max-width: 1023.98px) {
   .container {
     position: relative;
+    &[data-access-screen] {
+      flex-direction: column;
+    }
   }
   .drawerBackdrop:active {
     scale: none;

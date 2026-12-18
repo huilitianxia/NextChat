@@ -488,7 +488,8 @@
 @media (max-width: 1023.98px) {
   .panel .bar {
     gap: 8px;
-    padding: calc(env(safe-area-inset-top) + 6px) 0 6px 9px;
+    padding: calc(env(safe-area-inset-top) + 6px) env(safe-area-inset-right) 6px
+      max(9px, env(safe-area-inset-left));
     background: var(--campus-top, var(--paper));
     border-color: var(--line);
     .modes {
@@ -640,7 +641,7 @@
   }
   @media (max-height: 550px) {
     .dock {
-      padding-block: 4px;
+      padding-block: 4px max(4px, env(safe-area-inset-bottom));
     }
     .dock button {
       min-height: 40px;
@@ -648,7 +649,7 @@
   }
   @media (min-width: 740px) {
     .panel .bar {
-      padding-inline-start: 18px;
+      padding-inline-start: max(18px, env(safe-area-inset-left));
     }
     .panel .bar .tabs button svg {
       display: inline;

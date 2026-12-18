@@ -13,20 +13,26 @@ export const metadata: Metadata = {
   description: "Your personal AI assistant.",
   appleWebApp: {
     capable: true,
-    title: "NextChat",
-    statusBarStyle: "black-translucent",
+    title: "校园工作台",
+    statusBarStyle: "default",
   },
-  icons: { icon: "/icons/campus.svg", apple: "/icons/campus-180.png" },
+  icons: {
+    icon: "/icons/campus.svg",
+    apple: {
+      url: "/apple-touch-icon.png",
+      sizes: "180x180",
+      type: "image/png",
+    },
+  },
+  other: { "mobile-web-app-capable": "yes" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#151515" },
-  ],
+  interactiveWidget: "resizes-content",
+  themeColor: "#fdfdfb",
 };
 
 export default function RootLayout({

@@ -12,7 +12,7 @@
 <meta name="file-demo" content="./assets/demo.544cc128750e.bin">
 <meta name="file-notices" content="./assets/notices.064aec843d33.bin">
 
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="color-scheme" content="light"><meta name="theme-color" content="#f7f7f1">
 <title>课件研读 · 校园工作台</title><style>:root{--bg:#f7f7f1;--paper:#fff;--ink:#142e30;--dim:#607070;--line:#dce3de;--accent:#11665c;--deep:#0d514b;--soft:#e5f2eb;--warm:#ad4d29;--peach:#fbede2;--mono:"SFMono-Regular",Consolas,monospace;--head:69px;--progress:62px;--serif:"Songti SC","STSong","Noto Serif SC","SimSun",serif;font-synthesis:weight}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -354,6 +354,13 @@ dialog.revision{width:min(770px,95vw)}
     dialog.campus-question div{display:flex;justify-content:flex-end;gap:10px}
     dialog.campus-question button{min-height:40px;flex-shrink:0}
     @media print {[data-campus-nav]{display:none!important}}
+    /* A desktop split pane can be narrower than a tablet. The host marks
+       handheld frames from the page width, not from the iframe width. */
+    @media screen and (max-width:1023.98px){
+      html:is(:not([data-hosted]),[data-mobile-tool]) body :is(input,textarea,select){font-size:max(16px,1em)!important}
+      html:is(:not([data-hosted]),[data-mobile-tool]){overscroll-behavior:none;-webkit-text-size-adjust:100%}
+      html:is(:not([data-hosted]),[data-mobile-tool]) :is(button,a,label){-webkit-tap-highlight-color:transparent}
+    }
     @media(max-width:1100px){
       html:not([data-hosted]) .mast .local,html:not([data-hosted]) .mast .brand strong,html:not([data-hosted]) #header .product{display:none}
     }

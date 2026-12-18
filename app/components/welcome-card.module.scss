@@ -917,3 +917,78 @@
     }
   }
 }
+
+// Base the density on the space left after the header, installation hint,
+// composer and safe insets. Keep each task large enough to tap.
+@media (max-width: 1023.98px) {
+  @container start-page (max-height: 645px) {
+    .welcome.compact {
+      padding-top: clamp(8px, 2.5cqh, 18px);
+    }
+    .launch,
+    .inspirations {
+      margin-top: clamp(10px, 2.5cqh, 16px);
+    }
+    .inspiration {
+      min-height: clamp(48px, 10cqh, 63px);
+      padding-block: 7px;
+    }
+    .suggestions {
+      gap: 7px;
+    }
+  }
+  @container start-page (max-height: 550px) {
+    .welcome.compact {
+      padding-top: 7px;
+    }
+    .inspiration {
+      padding-block: 6px;
+      min-height: 48px;
+    }
+    .inspiration .inspiration-copy span {
+      display: none;
+    }
+    .suggestions {
+      gap: 6px;
+    }
+    .ideaHeader {
+      margin-bottom: 6px;
+    }
+    .launch,
+    .inspirations {
+      margin-top: 10px;
+    }
+  }
+  @container start-page (max-height: 453px) {
+    .welcome.compact {
+      padding: 5px 0;
+    }
+    .intro .greeting {
+      display: none;
+    }
+    .inspiration {
+      min-height: 44px;
+      padding-block: 4px;
+    }
+    .launch,
+    .inspirations {
+      margin-top: 6px;
+    }
+    .suggestions {
+      gap: 5px;
+    }
+  }
+  @container start-page (max-height: 383px) {
+    .inspirations .suggestions {
+      display: flex;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: x proximity;
+    }
+    .suggestions .inspiration {
+      width: auto;
+      flex: none;
+      scroll-snap-align: start;
+    }
+  }
+}

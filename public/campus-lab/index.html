@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-19JWUTGSsVdSxCVU5pRr28VwsB6SEWibXsyn3N5BvjI=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
 <title>校园工作台 · 专业练习、课件与模型</title>
 <style>
@@ -932,6 +932,13 @@ html[data-handheld] #models .computerHint{margin-left:auto}
     dialog.campus-question div{display:flex;justify-content:flex-end;gap:10px}
     dialog.campus-question button{min-height:40px;flex-shrink:0}
     @media print {[data-campus-nav]{display:none!important}}
+    /* A desktop split pane can be narrower than a tablet. The host marks
+       handheld frames from the page width, not from the iframe width. */
+    @media screen and (max-width:1023.98px){
+      html:is(:not([data-hosted]),[data-mobile-tool]) body :is(input,textarea,select){font-size:max(16px,1em)!important}
+      html:is(:not([data-hosted]),[data-mobile-tool]){overscroll-behavior:none;-webkit-text-size-adjust:100%}
+      html:is(:not([data-hosted]),[data-mobile-tool]) :is(button,a,label){-webkit-tap-highlight-color:transparent}
+    }
     @media(max-width:1100px){
       html:not([data-hosted]) .mast .local,html:not([data-hosted]) .mast .brand strong,html:not([data-hosted]) #header .product{display:none}
     }

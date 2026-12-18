@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAccessStore, useChatStore } from "../store";
+import { useMobileScreen } from "../utils";
 import {
   campusLink,
   campusTitles,
@@ -63,6 +64,7 @@ export function ToolFrame({
   owner: string;
 }) {
   const ref = useRef<HTMLIFrameElement>(null);
+  const mobile = useMobileScreen();
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
   const [attempt, retry] = useState(0);
   const { page, session, initialTopic } = slot;
@@ -81,6 +83,11 @@ export function ToolFrame({
       ? doc
       : null;
   }, [path]);
+  useEffect(() => {
+    if (phase === "ready")
+      trusted()?.documentElement.toggleAttribute("data-mobile-tool", mobile);
+  }, [mobile, phase, trusted]);
+
   function loaded() {
     const doc = trusted();
     if (!doc || !doc.querySelector("[data-campus-nav]")) {
@@ -88,6 +95,7 @@ export function ToolFrame({
       return;
     }
     doc.documentElement.dataset.hosted = "true";
+    doc.documentElement.toggleAttribute("data-mobile-tool", mobile);
     setPhase("ready");
   }
   useEffect(() => {

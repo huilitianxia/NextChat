@@ -137,7 +137,7 @@ import styles from "./chat.module.scss";
 import mobileStyles from "./mobile-chat.module.scss";
 import { useSwipe } from "./mobile-gestures";
 import { MobileThinking } from "./mobile-thinking";
-import { useMobileViewport } from "../utils/mobile-viewport";
+import { IosInstallHint } from "./ios-install-hint";
 
 import {
   List,
@@ -1158,7 +1158,6 @@ function _Chat() {
   const { setAutoScroll, scrollDomToBottom, pinnedTop, pinnedHeight, touch } =
     useScrollToBottom(scrollRef, session.messages, isMobileScreen);
   const [hitBottom, setHitBottom] = useState(true);
-  useMobileViewport(isMobileScreen);
   // The PDF and diagram panes can also leave a phone-sized chat on desktop.
   const [narrowPane, setNarrowPane] = useState(false);
   useEffect(() => {
@@ -2959,6 +2958,7 @@ function _Chat() {
             onComplete={acceptArt}
           />
         )}
+        {isMobileScreen && !withTools && <IosInstallHint />}
         <div
           className={clsx("window-header", styles["campus-chat-header"])}
           data-zen-hide

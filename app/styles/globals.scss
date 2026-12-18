@@ -115,7 +115,23 @@ html[data-mobile-keyboard] body {
   }
   html,
   body {
-    overscroll-behavior-y: contain;
+    overscroll-behavior: none;
+    overflow: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+  @supports not (overscroll-behavior: none) {
+    // Older WebKit ignores overscroll-behavior. Keep the scrolling in the
+    // message grid and tool panels even while its visual viewport pans.
+    html body,
+    html[data-mobile-keyboard] body {
+      position: fixed;
+      inset-inline: 0;
+      top: var(--mobile-viewport-top, 0px);
+    }
+  }
+  html[data-theme] body :is(input, textarea, select) {
+    // iOS otherwise magnifies the entire visual viewport on focus.
+    font-size: max(16px, 1em) !important;
   }
 }
 
@@ -496,10 +512,12 @@ html[data-zen="true"] [class*="toc_"] {
 }
 
 @media (max-width: 1023.98px) {
-  .light,
-  .dark,
   :root {
-    --campus-top: color-mix(in srgb, var(--surface-raised) 90%, #efebd9);
+    // The 90% raised surface + 10% paper tint, also used for install artwork.
+    --campus-top: #fdfdfb;
+  }
+  :root[data-theme="dark"] {
+    --campus-top: var(--surface-raised);
   }
   :where(button, a, [role="button"], label) {
     -webkit-tap-highlight-color: transparent;

@@ -10,6 +10,8 @@ import BotIcon from "./tide-mark";
 import LoadingIcon from "../icons/three-dots.svg";
 
 import { useMobileScreen } from "../utils";
+import { useMobileViewport } from "../utils/mobile-viewport";
+import { IosInstallHint } from "./ios-install-hint";
 
 import dynamic from "next/dynamic";
 import { Path, SlotID, ServiceProvider } from "../constant";
@@ -78,6 +80,7 @@ const PdfSplitViewer = lazyModal(
 const SharedPreview = lazyModal(() => import("./shared-preview"), "分享预览");
 
 export function useSwitchTheme() {
+  const mobile = useMobileScreen();
   const { mode, palette } = useWorkspacePreferences();
   const verified = useAccessStore((state) => state.identityVerified);
   const identity = useAccessStore((state) => state.friendProfile?.identityId);
@@ -104,7 +107,9 @@ export function useSwitchTheme() {
       root.dataset.palette = palette;
       root.style.colorScheme = dark ? "dark" : "light";
       document.body.classList.remove("light", "dark");
-      const color = getComputedStyle(root).getPropertyValue("--gray").trim();
+      const color = getComputedStyle(root)
+        .getPropertyValue(mobile ? "--campus-top" : "--gray")
+        .trim();
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach((meta) => meta.setAttribute("content", color));
@@ -112,7 +117,7 @@ export function useSwitchTheme() {
     apply();
     media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
-  }, [mode, palette]);
+  }, [mode, palette, mobile]);
 }
 
 function useHtmlLang() {
@@ -181,6 +186,7 @@ function Screen() {
   }, [isShare, location.pathname]);
 
   const isMobileScreen = useMobileScreen();
+  useMobileViewport(isMobileScreen);
   const drawer = isMobileScreen && isHome && !zen;
   const shouldTightBorder =
     getClientConfig()?.isApp || (config.tightBorder && !isMobileScreen);
@@ -258,7 +264,13 @@ function Screen() {
     [styles["tight-container"]]: shouldTightBorder,
     [styles["rtl-screen"]]: getLang() === "ar",
   });
-  if (isAuth) return <div className={container}>{renderContent()}</div>;
+  if (isAuth)
+    return (
+      <div className={container} data-access-screen>
+        {isMobileScreen && <IosInstallHint />}
+        {renderContent()}
+      </div>
+    );
   return (
     <CampusWorkspace
       key={access.friendProfile?.identityId || "public"}

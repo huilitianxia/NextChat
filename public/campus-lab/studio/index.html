@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; child-src blob:; img-src data: blob:; media-src blob: data:; style-src 'unsafe-inline'; base-uri 'none'; object-src 'none'; form-action 'none'; connect-src 'self' blob: data:">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#f7f7f1"><meta name="color-scheme" content="light">
 <title>专业工作室 · 校园工作台</title>
 <style>* {
@@ -4570,6 +4570,13 @@ dialog.boardModal {
     dialog.campus-question div{display:flex;justify-content:flex-end;gap:10px}
     dialog.campus-question button{min-height:40px;flex-shrink:0}
     @media print {[data-campus-nav]{display:none!important}}
+    /* A desktop split pane can be narrower than a tablet. The host marks
+       handheld frames from the page width, not from the iframe width. */
+    @media screen and (max-width:1023.98px){
+      html:is(:not([data-hosted]),[data-mobile-tool]) body :is(input,textarea,select){font-size:max(16px,1em)!important}
+      html:is(:not([data-hosted]),[data-mobile-tool]){overscroll-behavior:none;-webkit-text-size-adjust:100%}
+      html:is(:not([data-hosted]),[data-mobile-tool]) :is(button,a,label){-webkit-tap-highlight-color:transparent}
+    }
     @media(max-width:1100px){
       html:not([data-hosted]) .mast .local,html:not([data-hosted]) .mast .brand strong,html:not([data-hosted]) #header .product{display:none}
     }

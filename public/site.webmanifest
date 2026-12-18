@@ -1,20 +1,18 @@
 {
-  "name": "NextChat",
-  "short_name": "NextChat",
-  "icons": [
-    {
-      "src": "/android-chrome-192x192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/android-chrome-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ],
+  "id": "/",
+  "name": "校园工作台",
+  "short_name": "校园工作台",
+  "description": "提问、研读课件，随手记录学习成果。",
+  "lang": "zh-CN",
   "start_url": "/",
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
-  "display": "standalone"
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdfdfb",
+  "theme_color": "#fdfdfb",
+  "icons": [
+    { "src": "/icons/campus-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/campus-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/campus-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }

@@ -20,6 +20,13 @@ module.exports = function navigation(html, page, web) {
     dialog.campus-question div{display:flex;justify-content:flex-end;gap:10px}
     dialog.campus-question button{min-height:40px;flex-shrink:0}
     @media print {[data-campus-nav]{display:none!important}}
+    /* A desktop split pane can be narrower than a tablet. The host marks
+       handheld frames from the page width, not from the iframe width. */
+    @media screen and (max-width:1023.98px){
+      html:is(:not([data-hosted]),[data-mobile-tool]) body :is(input,textarea,select){font-size:max(16px,1em)!important}
+      html:is(:not([data-hosted]),[data-mobile-tool]){overscroll-behavior:none;-webkit-text-size-adjust:100%}
+      html:is(:not([data-hosted]),[data-mobile-tool]) :is(button,a,label){-webkit-tap-highlight-color:transparent}
+    }
     @media(max-width:1100px){
       html:not([data-hosted]) .mast .local,html:not([data-hosted]) .mast .brand strong,html:not([data-hosted]) #header .product{display:none}
     }
@@ -45,5 +52,5 @@ module.exports = function navigation(html, page, web) {
       html:not([data-hosted]) .mast .subjectButton{padding-inline:4px}
     }`;
   if (!html.includes("<!--campus-nav-->")) throw Error("Missing navigation in " + page);
-  return html.replace("<!--campus-nav-->", () => menu).replace("</style>", () => css + "</style>");
+  return html.replace("viewport-fit=cover", "viewport-fit=cover,interactive-widget=resizes-content").replace("<!--campus-nav-->", () => menu).replace("</style>", () => css + "</style>");
 };

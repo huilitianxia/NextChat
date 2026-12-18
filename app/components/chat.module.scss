@@ -2098,7 +2098,8 @@
   }
   .chat[data-companion] .chat-input-panel {
     padding-block: 6px calc(9px + env(safe-area-inset-bottom));
-    padding-inline: max(10px, (100% - 700px)/2);
+    padding-inline: max(10px, env(safe-area-inset-left), (100% - 700px)/2)
+      max(10px, env(safe-area-inset-right), (100% - 700px)/2);
     .chat-input-panel-inner {
       border-radius: 21px;
       .chat-input {
@@ -2116,6 +2117,15 @@
         height: 41px;
         min-width: 41px;
       }
+    }
+  }
+  @media (min-height: 520px) and (display-mode: browser) {
+    :global(html:not([data-mobile-keyboard]))
+      .chat
+      [data-install-hint]
+      + .campus-chat-header[data-phone-header="chat"] {
+      padding-top: 5px;
+      min-height: 56px;
     }
   }
   .chat[data-companion="true"] .chat-input-panel {
@@ -2136,13 +2146,14 @@
     padding-bottom: 5px;
   }
   .chat[data-companion] .chat-body.chat-body-empty {
+    container: start-page / size;
     padding-inline: clamp(12px, 4vw, 28px);
     padding-bottom: 6px;
   }
   @media (max-height: 530px) {
     .chat[data-companion] .campus-chat-header[data-phone-header] {
-      min-height: 44px;
-      padding-block: 0;
+      min-height: calc(44px + env(safe-area-inset-top));
+      padding-block: env(safe-area-inset-top) 0;
     }
     .chat[data-companion] .chat-input-panel {
       padding-block: 3px max(3px, env(safe-area-inset-bottom));
