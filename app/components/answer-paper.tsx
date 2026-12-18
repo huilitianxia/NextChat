@@ -1,15 +1,15 @@
 "use client";
 import { LocalPicture } from "./local-picture";
-import { useState, useRef } from "react";
+import { useMemo, useRef } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { normalizeMarkdownMath } from "../utils/markdown-math";
-import { printReport } from "../utils/report-export";
-import { studyName } from "../utils/study-export";
+import { baseDraft } from "../utils/report-draft";
+import { canonicalFigures } from "../utils/report-figures";
+import { downloadLabels, useReportDownload } from "./report-download";
 import { CampusDialog } from "./campus-dialog";
-import { WeChatDownloadHint, useWeChatDownload } from "./wechat-download";
 import styles from "./report-reply.module.scss";
 
 export default function AnswerPaper({
@@ -21,34 +21,39 @@ export default function AnswerPaper({
   images?: ReadonlyMap<string, string>;
   onClose: () => void;
 }) {
-  const title = studyName(source);
   const paper = useRef<HTMLElement>(null);
-  const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const wx = useWeChatDownload();
-  async function save() {
-    if (!paper.current || busy) return;
-    setBusy(true);
-    setError("");
-    wx.onAttempt();
-    try {
-      await printReport(title, paper.current);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const draft = useMemo(() => {
+    const body = canonicalFigures(source.trim());
+    const title = /^#\s+([^\n]{1,180})\n/.exec(body)?.[1] ?? "学习笔记";
+    return baseDraft({ title, body }, body);
+  }, [source]);
+  const { busy, feedback, download } = useReportDownload(
+    { draft, images: images ?? new Map() },
+    "",
+    paper,
+  );
   return (
     <CampusDialog title="本条回复 · PDF 预览" onClose={onClose}>
       <div className={styles.printActions}>
-        <button type="button" disabled={busy} onClick={save}>
-          {busy ? "正在整理排版…" : "打印 / 存为 PDF"}
+        <button
+          type="button"
+          disabled={!!busy}
+          aria-label={downloadLabels.pdf}
+          onClick={() => void download("pdf")}
+        >
+          下载 PDF
         </button>
-        <small>在系统打印窗口选择“另存为 PDF”</small>
+        <button
+          type="button"
+          className={styles.printFallback}
+          disabled={!!busy}
+          onClick={() => void download("print")}
+        >
+          打印 / 存为 PDF
+        </button>
+        <small>直接下载 A4 文档，或用系统打印调整版式。</small>
       </div>
-      {error && <p role="alert">{error}</p>}
-      {wx.show && <WeChatDownloadHint text={source} />}
+      {feedback}
       <article
         className={"markdown-body " + styles.paper}
         aria-label="回复打印内容"

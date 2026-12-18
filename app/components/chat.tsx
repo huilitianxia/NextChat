@@ -102,6 +102,7 @@ import {
   TextAttachment,
   attachmentKind,
   readDocumentAttachment,
+  importWordExcerpt,
   messageWithAttachments,
   pdfPageLabel,
   validateAttachmentText,
@@ -1916,7 +1917,7 @@ function _Chat() {
         revisionText ??= error.revisionText;
         revisionPages ??= error.revisionPages;
         checkAbort(signal);
-        if (!error.pdf && !error.prefix.trim()) {
+        if (!error.word && !error.pdf && !error.prefix.trim()) {
           throw new Error(
             attachmentOverflowLabel(
               error.characterCount,
@@ -1939,6 +1940,8 @@ function _Chat() {
         });
         checkAbort(signal);
         if (!choice) return;
+        if ("wordText" in choice)
+          return importWordExcerpt(error, choice.wordText);
         if ("characters" in choice) {
           const text = validateAttachmentText(
             characterPrefix(error.prefix, choice.characters),
@@ -2070,7 +2073,11 @@ function _Chat() {
             const id = crypto.randomUUID();
             nextDocuments.push({
               id,
-              name: hideCredentials(file.name),
+              name: hideCredentials(
+                imported.wordExcerpt
+                  ? file.name.replace(/\.docx?$/i, "") + "-文字摘录.txt"
+                  : file.name,
+              ),
               text,
               pageCount: imported.pageCount,
               revision: {
@@ -2084,14 +2091,15 @@ function _Chat() {
                 ...(!protectedSource && kind === "pptx"
                   ? { presentationSource: file }
                   : {}),
-                ...(!protectedSource && kind === "docx"
+                ...(!protectedSource && !imported.wordExcerpt && kind === "docx"
                   ? { wordSource: file }
                   : {}),
                 unavailable:
                   imported.revisionUnavailable ??
                   (/\.(?:ipynb|srt|vtt)$/i.test(file.name)
                     ? "已转换为阅读稿，请在预览中保存整理后的文字。"
-                    : ["pdf", "docx", "text", "pptx"].includes(kind)
+                    : imported.wordExcerpt ||
+                      ["pdf", "docx", "text", "pptx"].includes(kind)
                     ? undefined
                     : "此格式支持问答。请将需要修改的正文另存为 DOCX、文本或文字版 PDF 后再添加。"),
               },

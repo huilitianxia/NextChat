@@ -1,6 +1,6 @@
 // Word pagination is layout dependent. A cached page total alone cannot tell
 // where a chapter starts. Offer page selection only when actual break positions
-// agree with the total; otherwise ask for a PDF with stable pagination.
+// agree with the total. Otherwise the caller can offer a text-only excerpt.
 export async function wordPagination(data: ArrayBuffer) {
   const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(data);

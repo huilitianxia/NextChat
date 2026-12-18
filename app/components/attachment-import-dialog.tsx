@@ -15,11 +15,13 @@ import {
   validPdfSelection,
 } from "../utils/attachments";
 import { WholeCourseButton } from "./whole-course";
+import { WordExcerptDialog } from "./word-excerpt";
 import { CampusDialog } from "./campus-dialog";
 import styles from "./chat.module.scss";
 
 export type AttachmentImportChoice =
   | { characters: number }
+  | { wordText: string }
   | PdfPageRange
   | null;
 
@@ -161,6 +163,16 @@ export function AttachmentImportDialog({
   const kept = attachmentCharacterCount(overflow.prefix);
   const [input, setInput] = useState(String(kept));
   const [error, setError] = useState("");
+  if (overflow.word)
+    return (
+      <WordExcerptDialog
+        key={fileName}
+        fileName={fileName}
+        word={overflow.word}
+        available={overflow.available}
+        onChoice={onChoice}
+      />
+    );
   return (
     <CampusDialog title="选择本次发送的内容" onClose={() => onChoice(null)}>
       <div className={styles["attachment-import"]}>

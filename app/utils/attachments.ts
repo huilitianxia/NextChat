@@ -1,4 +1,10 @@
 import { checkAbort } from "./check-abort";
+import {
+  wordBody,
+  wordExcerptOptions,
+  type WordExcerpt,
+  type WordHeading,
+} from "./word-excerpt";
 import type { PDFPageProxy } from "pdfjs-dist";
 import {
   AttachmentTextBuffer,
@@ -41,6 +47,7 @@ export type DocumentAttachment = {
   revisionText?: string;
   revisionPages?: number;
   selectedText?: string;
+  wordExcerpt?: boolean;
 };
 
 export type PdfPageRange = { start: number; end: number };
@@ -58,6 +65,7 @@ export class AttachmentTextLimitError extends Error {
     },
     readonly revisionText?: string,
     readonly revisionPages?: number,
+    readonly word?: WordExcerpt,
   ) {
     super(
       `当前文字 ${numberLabel(characterCount)} 字符，可用上限为 ${numberLabel(
@@ -66,6 +74,32 @@ export class AttachmentTextLimitError extends Error {
     );
     this.name = "AttachmentTextLimitError";
   }
+}
+
+// A confirmed excerpt is a new plain-text attachment, not an approximate
+// page range. Do not retain the original binary or unrelated text for revision.
+export function importWordExcerpt(
+  overflow: AttachmentTextLimitError,
+  value: string,
+): DocumentAttachment {
+  const text = validateAttachmentText(value.trim());
+  if (!overflow.word || attachmentCharacterCount(text) > overflow.available)
+    throw new Error(
+      `请选择不超过 ${numberLabel(overflow.available)} 字符的 Word 摘录。`,
+    );
+  return {
+    text,
+    images: [],
+    wordExcerpt: true,
+    revisionText: text,
+    notice: `已添加纯文字摘录${
+      overflow.word.sourcePages > 1
+        ? `（原 Word 记录为 ${overflow.word.sourcePages} 页）`
+        : ""
+    }。不含图片、嵌入公式和排版。${
+      overflow.word.redacted ? "疑似密钥已在本机隐藏。" : ""
+    }`,
+  };
 }
 
 export class AttachmentFileSizeError extends Error {
@@ -237,7 +271,7 @@ function startsWithBytes(bytes: ArrayBuffer, signature: number[]) {
 async function readWordAttachment(
   bytes: ArrayBuffer,
   kind: "doc" | "docx",
-): Promise<DocumentAttachment> {
+): Promise<DocumentAttachment & { headings?: WordHeading[] }> {
   if (
     startsWithBytes(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
   ) {
@@ -246,6 +280,7 @@ async function readWordAttachment(
   // Also accept DOCX packages that have merely been renamed to .doc.
   if (kind === "docx" || startsWithBytes(bytes, [0x50, 0x4b, 0x03, 0x04])) {
     let text: string;
+    let headings: WordHeading[] = [];
     try {
       // Parse in an inert document; never insert converted Word HTML into the page.
       const mammoth = await import("mammoth");
@@ -255,6 +290,8 @@ async function readWordAttachment(
             { arrayBuffer: bytes },
             {
               includeDefaultStyleMap: true,
+              includeEmbeddedStyleMap: false,
+              externalFileAccess: false,
               convertImage: mammoth.images.imgElement(() =>
                 Promise.resolve({ src: "" }),
               ),
@@ -266,30 +303,7 @@ async function readWordAttachment(
       }
       if (structured) {
         const doc = new DOMParser().parseFromString(result.value, "text/html");
-        const walk = (element: Element): string => {
-          if (element.tagName === "TABLE")
-            return (
-              "[表格]\n" +
-              [...element.querySelectorAll("tr")]
-                .map((row) =>
-                  [...row.children]
-                    .map((cell) =>
-                      (cell.textContent || "").trim().replace(/\s+/g, " "),
-                    )
-                    .join("\t"),
-                )
-                .join("\n") +
-              "\n\n"
-            );
-          if (/^(P|H[1-6]|LI|BLOCKQUOTE)$/.test(element.tagName))
-            return (
-              (element.tagName === "LI" ? "- " : "") +
-              (element.textContent || "").trim() +
-              "\n\n"
-            );
-          return [...element.children].map(walk).join("");
-        };
-        text = walk(doc.body).trim();
+        ({ text, headings } = wordBody(doc.body));
       } else text = result.value.replace(/\r\n?/g, "\n").trim();
     } catch {
       throw new Error(WORD_READ_ERROR);
@@ -297,6 +311,7 @@ async function readWordAttachment(
     return {
       text: validateAttachmentText(text),
       images: [],
+      headings,
       notice: "已提取 Word 段落和表格文字；图片与原始排版不包含在内。",
     };
   }
@@ -450,15 +465,39 @@ export async function readDocumentAttachment(
   } else {
     const result = await readWordAttachment(bytes, kind);
     let selected = result.text;
-    if (kind === "docx" && options.maxPages !== undefined) {
+    if (result.headings && options.maxPages !== undefined) {
       const { wordPagination } = await import("./word-pagination");
       const layout = await wordPagination(bytes);
       pages = revisionPages = layout.pages;
-      if (options.pdfRange || pages > options.maxPages) {
-        if (!layout.pageTexts)
-          throw new Error(
-            `Word 记录为 ${pages} 页，本次最多 ${options.maxPages} 页。文件没有可靠的分页位置，请另存为 PDF 后指定页码，或将所需段落另存为独立文档。`,
-          );
+      const count = attachmentCharacterCount(result.text);
+      if (!layout.pageTexts && options.pdfRange)
+        throw new Error(
+          "没有可靠的分页位置，请按章节摘录文字。需要准确页码时，请另存为 PDF。",
+        );
+      if (
+        (!layout.pageTexts || pages === 1) &&
+        !options.pdfRange &&
+        options.maxPages > 0 &&
+        (pages > options.maxPages || count > options.maxCharacters)
+      ) {
+        checkAbort(options.signal);
+        throw new AttachmentTextLimitError(
+          count,
+          options.maxCharacters,
+          "",
+          undefined,
+          undefined,
+          undefined,
+          wordExcerptOptions(
+            result.text,
+            result.headings,
+            pages,
+            options.maxPages,
+            options.maxCharacters,
+          ),
+        );
+      }
+      if (layout.pageTexts && (options.pdfRange || pages > options.maxPages)) {
         const range = options.pdfRange ?? { start: 1, end: pages };
         if (!validPdfRange(range, pages))
           throw new Error("请输入有效的 Word 起止页码。");
@@ -472,10 +511,7 @@ export async function readDocumentAttachment(
         });
         selected = parts.join("\n\n");
       }
-      if (
-        attachmentCharacterCount(result.text) <=
-        (options.maxRevisionCharacters ?? 0)
-      )
+      if (count <= (options.maxRevisionCharacters ?? 0))
         revisionText = result.text;
     }
     text.append(selected);

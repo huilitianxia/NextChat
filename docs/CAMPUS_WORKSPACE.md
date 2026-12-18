@@ -110,6 +110,10 @@ HTML 的 PNG 导出通过静态布局快照重建，不把可执行 HTML 放入�
 
 单份普通文档的本地读取上限为 100 MB。对话按历史和新附件合计控制在 25 页、30,000 字符以内，超限时按页或按字选取。模型窗口给出的较高字符上限用于本机保留完整修订原文。扫描页每次最多选 5 页转图。图片长边最多 2048px。音频最多 25 MB，在本机分段并控制单次请求大小。首次使用 Pyodide 需要下载运行资源。
 
+Word 超限时，有完整分页标记的 DOCX 可以按页添加。缺少分页位置的文件可在本机按标题或段落搜索、勾选、预览和删改。正文在剩余字符额度内时也可以全选。点「添加所选文字」得到独立的文字摘录，按原文顺序保留段落及表格文字，修订范围仅限摘录本身。插图和嵌入公式请另附截图，精确页码请使用 PDF。旧版二进制 DOC 仍需用 Word 或 WPS 另存为 DOCX 或 PDF。
+
+实验报告卡片可以直接下载 PDF。普通回复点「PDF」进入预览，也可以点「下载 PDF」生成 A4 文档，或点「打印 / 存为 PDF」自行调整版式。
+
 图片精修接口只读取管理员配置的 BASE_URL / OPENAI_API_KEY，不接收客户端 API Key 或任意目标地址。请求体读取限制为 4 MiB。图片结果通过流式响应交付；精修主模型固定 `gpt-image-2.6-sunburst`，仅在模型不支持时采用 `IMAGE_EDIT_FALLBACK_MODEL`（默认 `gpt-image-2.5-flare`）。官方文档说明 `gpt-image-1` 已于 2026-10-23 停用，因此默认后备没有指向它。[图像编辑文档](https://developers.openai.com/api/reference/resources/images/methods/edit)
 
 运行 `yarn install --frozen-lockfile` 后执行 `yarn build`。`prebuild` 准备本地 PDF 和工具资源；这些生成文件不提交到仓库。构建沿用项目 Next.js 14.1.1 / React 18，不升级原有服务端框架。

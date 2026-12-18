@@ -217,6 +217,11 @@
   flex-wrap: wrap;
   z-index: 1;
   padding-bottom: 10px;
+  .printFallback {
+    background: var(--surface-soft);
+    color: var(--primary);
+    border: var(--border-in-light);
+  }
   button {
     min-height: 44px;
     cursor: pointer;
