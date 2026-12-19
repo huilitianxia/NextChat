@@ -19,3 +19,12 @@ test("administrator DEFAULT_MODEL retains precedence", () => {
   process.env.DEFAULT_MODEL = " gateway-sol@openai ";
   expect(getServerSideConfig().defaultModel).toBe("gateway-sol@openai");
 });
+
+test("only an explicitly configured analytics destination may load", () => {
+  delete process.env.GA_ID;
+  expect(getServerSideConfig().gaId).toBeUndefined();
+  process.env.GA_ID = " ";
+  expect(getServerSideConfig().gaId).toBeUndefined();
+  process.env.GA_ID = " G-TEST123 ";
+  expect(getServerSideConfig().gaId).toBe("G-TEST123");
+});

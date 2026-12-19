@@ -25,6 +25,7 @@ test.each([false, true])(
     expect(url.pathname).toBe("/serviceWorker.js");
     const listeners: Record<string, (event: unknown) => void> = {};
     const match = jest.fn(async () => new Response("attachment"));
+    let server: Response | undefined;
     runInNewContext(worker, {
       self: {
         location: url,
@@ -35,6 +36,7 @@ test.each([false, true])(
       URL,
       Response,
       fetch: async () => {
+        if (server) return server;
         throw new TypeError("offline");
       },
       caches: { open: async () => ({ match }) },
@@ -58,7 +60,35 @@ test.each([false, true])(
     } else {
       const response = await page[0][0];
       expect(response.status).toBe(503);
-      expect(await response.text()).toContain("重新加载");
+      const html = await response.text();
+      expect(html).toContain("重新加载");
+      expect(html).not.toContain('action="/"');
+      const reload = jest.fn();
+      const addEventListener =
+        jest.fn<
+          (
+            name: string,
+            handler: (e: { preventDefault: () => void }) => void,
+          ) => void
+        >();
+      runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)![1], {
+        document: { querySelector: () => ({ addEventListener }) },
+        window: { location: { hash: "#share=sample", reload } },
+      });
+      expect(addEventListener.mock.calls[0][0]).toBe("submit");
+      const preventDefault = jest.fn();
+      addEventListener.mock.calls[0][1]({ preventDefault });
+      expect(preventDefault).toHaveBeenCalledTimes(1);
+      expect(reload).toHaveBeenCalledTimes(1);
+      for (const status of [502, 503, 504]) {
+        server = new Response("gateway", { status });
+        const fallback = await request("/")[0][0];
+        expect(await fallback.text()).toContain("重新加载");
+      }
+      for (const status of [200, 401, 403, 429]) {
+        server = new Response("site", { status });
+        expect(await request("/")[0][0]).toBe(server);
+      }
     }
     expect(request("/api/auth/verify")).toHaveLength(0);
     expect(request("/api/chat")).toHaveLength(0);

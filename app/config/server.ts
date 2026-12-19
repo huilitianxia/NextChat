@@ -1,6 +1,6 @@
 import "server-only";
 import { getFriendAccessConfig } from "./friend-profiles";
-import { DEFAULT_MODELS, DEFAULT_GA_ID, DEFAULT_CHAT_MODEL } from "../constant";
+import { DEFAULT_MODELS, DEFAULT_CHAT_MODEL } from "../constant";
 import { isGPT4Model } from "../utils/model";
 
 declare global {
@@ -245,7 +245,8 @@ export const getServerSideConfig = () => {
     ai302ApiKey: getApiKey(process.env.AI302_API_KEY),
 
     gtmId: process.env.GTM_ID,
-    gaId: process.env.GA_ID || DEFAULT_GA_ID,
+    // Analytics must be explicitly configured for this deployment.
+    gaId: process.env.GA_ID?.trim() || undefined,
 
     needCode: getFriendAccessConfig().required,
 

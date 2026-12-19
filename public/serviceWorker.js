@@ -29,7 +29,15 @@ function offline() {
       button{border:none;border-radius:16px;background:#246f67;color:white;padding:13px 36px;font:inherit}
     </style></head><body><main><h1>暂时无法连接校园工作台</h1>
     <p>请检查网络，连接恢复后再试一次。</p>
-    <form action="/" method="get"><button>重新加载</button></form></main></body></html>`,
+    <form method="get"><button>重新加载</button></form></main>
+    <script>
+      // The share token or requested tool lives only in the browser fragment.
+      // Never copy the URL into the response or send it to the server.
+      document.querySelector("form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        window.location.reload();
+      });
+    </script></body></html>`,
     {
       status: 503,
       headers: {
@@ -89,7 +97,13 @@ self.addEventListener("fetch", (event) => {
     request.method === "GET" &&
     url.pathname === "/"
   ) {
-    event.respondWith(fetch(request).catch(offline));
+    event.respondWith(
+      fetch(request)
+        .then((response) =>
+          [502, 503, 504].includes(response.status) ? offline() : response,
+        )
+        .catch(offline),
+    );
     return;
   }
   if (!url.pathname.startsWith("/api/cache/")) return;

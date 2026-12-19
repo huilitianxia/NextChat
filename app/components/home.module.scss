@@ -506,6 +506,39 @@
   width: 100%;
 }
 
+.bootRecovery {
+  position: absolute;
+  inset-inline: 12px;
+  top: calc(50% + 44px);
+  visibility: hidden;
+  text-align: center;
+  color: var(--black);
+  font-size: 15px;
+  animation: showRecovery 100ms 10s linear forwards;
+  p {
+    margin: 0 0 14px;
+  }
+  button {
+    border: 0;
+    border-radius: 14px;
+    background: var(--primary);
+    color: var(--on-primary, var(--white));
+    padding: 10px 18px;
+    min-height: 44px;
+    cursor: pointer;
+    font: inherit;
+  }
+}
+:global(html[data-boot-failed]) .bootRecovery {
+  animation: none;
+  visibility: visible;
+}
+@keyframes showRecovery {
+  from,
+  to {
+    visibility: visible;
+  }
+}
 .rtl-screen {
   direction: rtl;
 }

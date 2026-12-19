@@ -47,11 +47,23 @@ import { useCampusUI } from "../store/campus";
 import { STORAGE_ERROR_EVENT } from "../utils/indexedDB-storage";
 import { showToast } from "./ui-lib";
 
-export function Loading(props: { noLogo?: boolean }) {
+export function Loading(props: { noLogo?: boolean; startup?: boolean }) {
   return (
     <div className={clsx("no-dark", styles["loading-content"])}>
       {!props.noLogo && <BotIcon />}
       <LoadingIcon />
+      {props.startup && (
+        // The initial application bundle may never arrive. A native form works
+        // before hydration and keeps the current hash (including share links).
+        <form
+          method="get"
+          className={styles.bootRecovery}
+          data-campus-bootstrap
+        >
+          <p>工作台还没加载完成，请检查网络后重试。</p>
+          <button type="submit">重新加载工作台</button>
+        </form>
+      )}
     </div>
   );
 }
@@ -353,7 +365,7 @@ function WorkspaceApp() {
   }, [accessHydrated, configHydrated]);
 
   if (!useHasHydrated()) {
-    return <Loading />;
+    return <Loading startup />;
   }
 
   return (
