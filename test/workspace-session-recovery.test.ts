@@ -36,7 +36,7 @@ test("restoring an interrupted turn keeps its partial text without replaying the
   expect(restored.messages[1]).toMatchObject({
     content: "前半段",
     isError: true,
-    interrupted: true,
+    replyNotice: expect.stringContaining("已中断"),
     streaming: false,
   });
   expect(restore([restored]).sessions[0].messages).toEqual(restored.messages);
@@ -51,7 +51,9 @@ test("do not interrupt a request that still has a live controller", () => {
   try {
     expect(restore([session]).sessions[0].messages[0].streaming).toBe(true);
     ChatControllerPool.stop(session.id, reply.id);
-    expect(restore([session]).sessions[0].messages[0].interrupted).toBe(true);
+    expect(restore([session]).sessions[0].messages[0].replyNotice).toContain(
+      "已中断",
+    );
   } finally {
     ChatControllerPool.remove(session.id, reply.id);
   }

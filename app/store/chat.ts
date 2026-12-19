@@ -13,6 +13,9 @@ import { getClientApi } from "../client/api";
 import { ChatControllerPool } from "../client/controller";
 import {
   CHAT_INTERRUPTED_MESSAGE,
+  ChatReplyError,
+  EMPTY_REPLY,
+  INVALID_REPLY,
   GATEWAY_TIMEOUT_MESSAGE,
   isChatNetworkInterruption,
   isGatewayTimeout,
@@ -30,7 +33,6 @@ import {
   SUMMARIZE_MODEL,
 } from "../constant";
 import Locale, { getLang } from "../locales";
-import { prettyObject } from "../utils/format";
 import { createPersistStore } from "../utils/store";
 import { estimateTokenLength } from "../utils/token";
 import { ModelConfig, ModelType, useAppConfig } from "./config";
@@ -108,7 +110,7 @@ export type ChatMessage = RequestMessage & {
   presentationDraft?: import("../utils/deck-schema").PresentationDraft;
   date: string;
   streaming?: boolean;
-  interrupted?: boolean;
+  replyNotice?: string;
   isError?: boolean;
   id: string;
   model?: ModelType;
@@ -289,7 +291,7 @@ function recoverInterruptedSession(session: ChatSession) {
       ...message,
       streaming: false,
       isError: true,
-      interrupted: true,
+      replyNotice: "上次回复已中断。点击「重新生成」可再次提问。",
     };
     // As with a transport failure, keep the interrupted turn out of the
     // next prompt. Its original question and partial answer remain visible.
@@ -703,6 +705,40 @@ export const useChatStore = createPersistStore(
 
         let requestController: AbortController | undefined;
         const submittedAt = Date.now();
+        let settled = false;
+        const endTurn = (notice?: string, reply?: string) => {
+          if (settled) return;
+          settled = true;
+          ticket.release();
+          ChatControllerPool.remove(session.id, botMessage.id);
+          if (owner !== currentIdentity()) return;
+          botMessage.streaming = false;
+          if (
+            botMessage.reasoningStartedAt &&
+            botMessage.reasoningDurationMs === undefined
+          ) {
+            botMessage.reasoningDurationMs =
+              Date.now() - botMessage.reasoningStartedAt;
+          }
+          if (reply) botMessage.content = reply;
+          botMessage.date = new Date().toLocaleString();
+          if (!notice) {
+            get().onNewMessage(botMessage, session);
+            return;
+          }
+          // Failed turns can be retried, but are neither exported as successful
+          // answers nor sent to the model again as part of future context.
+          botMessage.isError = true;
+          botMessage.replyNotice = notice;
+          get().updateTargetSession(session, (target) => {
+            const question = target.messages.find(
+              (m) => m.id === userMessage.id,
+            );
+            if (question) question.isError = true;
+            target.messages = target.messages.concat();
+          });
+        };
+        const stopped = "已停止生成。需要时可点击「重新生成」。";
         const chatOptions: ChatOptions = {
           messages: sendMessages,
           config: {
@@ -731,7 +767,7 @@ export const useChatStore = createPersistStore(
             });
           },
           onUpdate(message) {
-            if (owner !== currentIdentity()) return;
+            if (settled || owner !== currentIdentity()) return;
             botMessage.streaming = true;
             if (message) {
               botMessage.content = message;
@@ -750,22 +786,13 @@ export const useChatStore = createPersistStore(
               session.messages = session.messages.concat();
             });
           },
-          async onFinish(message) {
-            ticket.release();
-            if (owner !== currentIdentity()) return;
-            botMessage.streaming = false;
-            if (
-              botMessage.reasoningStartedAt &&
-              botMessage.reasoningDurationMs === undefined
-            )
-              botMessage.reasoningDurationMs =
-                Date.now() - botMessage.reasoningStartedAt;
-            if (message) {
-              botMessage.content = message;
-              botMessage.date = new Date().toLocaleString();
-              get().onNewMessage(botMessage, session);
-            }
-            ChatControllerPool.remove(session.id, botMessage.id);
+          onFinish(message) {
+            const notice = requestController?.signal.aborted
+              ? stopped
+              : message && splitReasoning(message).answer
+              ? undefined
+              : EMPTY_REPLY;
+            endTurn(notice, message);
           },
           onBeforeTool(tool: ChatMessageTool) {
             (botMessage.tools = botMessage?.tools || []).push(tool);
@@ -784,39 +811,24 @@ export const useChatStore = createPersistStore(
             });
           },
           onError(error) {
-            ticket.release();
-            if (owner !== currentIdentity()) return;
-            const isAborted = requestController?.signal.aborted;
-            const interrupted =
-              !isAborted &&
-              (error.message === CHAT_INTERRUPTED_MESSAGE ||
-                isChatNetworkInterruption(error));
-            const gatewayTimeout =
+            if (requestController?.signal.aborted) return endTurn(stopped);
+            if (
               error.message === GATEWAY_TIMEOUT_MESSAGE ||
-              isGatewayTimeout(undefined, error.message);
-            if (!isAborted) {
-              botMessage.content +=
-                "\n\n" +
-                (gatewayTimeout
-                  ? GATEWAY_TIMEOUT_MESSAGE
-                  : interrupted
-                  ? CHAT_INTERRUPTED_MESSAGE
-                  : pythonSimulation
-                  ? error.message
-                  : prettyObject({ error: true, message: error.message }));
-            }
-            botMessage.streaming = false;
-            userMessage.isError = !isAborted;
-            botMessage.isError = !isAborted;
-            get().updateTargetSession(session, (session) => {
-              session.messages = session.messages.concat();
-            });
-            ChatControllerPool.remove(
-              session.id,
-              botMessage.id ?? messageIndex,
-            );
-
-            console.error("[Chat] failed ", error);
+              isGatewayTimeout(undefined, error.message)
+            )
+              return endTurn(GATEWAY_TIMEOUT_MESSAGE);
+            if (
+              error.message === CHAT_INTERRUPTED_MESSAGE ||
+              isChatNetworkInterruption(error)
+            )
+              return endTurn(CHAT_INTERRUPTED_MESSAGE);
+            if (
+              error instanceof ChatReplyError ||
+              pythonSimulation ||
+              (session.webSearch && error.message.startsWith("联网"))
+            )
+              return endTurn(error.message);
+            endTurn(INVALID_REPLY);
           },
           onController(controller) {
             requestController = controller;

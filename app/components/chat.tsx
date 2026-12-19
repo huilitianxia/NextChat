@@ -1450,7 +1450,7 @@ function _Chat() {
 
         // Check for stale messages restored without an active request.
         if (
-          !m.interrupted &&
+          !m.replyNotice &&
           (m.isError || new Date(m.date).getTime() < stopTiming)
         ) {
           if (m.streaming) {
@@ -3224,7 +3224,7 @@ function _Chat() {
                       : undefined;
                   const showActions =
                     !message.preview &&
-                    (message.content.length > 0 || message.interrupted) &&
+                    (message.content.length > 0 || message.replyNotice) &&
                     !isContext;
                   const showTyping = message.preview || message.streaming;
 
@@ -3574,13 +3574,13 @@ function _Chat() {
                                   aria-hidden="true"
                                 />
                               )}
-                            {message.interrupted && (
+                            {message.replyNotice && (
                               <div
                                 className={styles["attachment-notice"]}
                                 role="status"
                                 data-export-hide
                               >
-                                上次回复已中断。点击「重新生成」可再次提问。
+                                {message.replyNotice}
                               </div>
                             )}
                             {!!message.omittedHistoryTurns && (

@@ -1,4 +1,9 @@
 "use client";
+import {
+  ChatReplyError,
+  INVALID_REPLY,
+  replyFailure,
+} from "../../utils/chat-stream-protocol";
 import { effortPayload, reportEffort } from "../../utils/reasoning";
 import { useWorkspacePreferences } from "../../store/workspace-preferences";
 // azure and openai, using same models. so using same LLMApi.
@@ -259,7 +264,7 @@ export class ChatGPTApi implements LLMApi {
       // Leave headroom below Vercel's request limit without discarding any content.
       const serializedRequest = JSON.stringify(requestPayload);
       if (new Blob([serializedRequest]).size > 4 * 1024 * 1024) {
-        throw new Error(
+        throw new ChatReplyError(
           "本次请求（含历史消息和图片）超过 4 MiB，请新建对话或减少 PDF 页面、图片后重试。",
         );
       }
@@ -293,6 +298,9 @@ export class ChatGPTApi implements LLMApi {
           (text: string, runTools: ChatMessageTool[]) => {
             // console.log("parseSSE", text, runTools);
             const json = JSON.parse(text);
+            if (json.error) throw replyFailure(json.error.status, true);
+            const finishReason: string | undefined =
+              json.choices?.[0]?.finish_reason;
             const choices = json.choices as Array<{
               delta: {
                 content: string;
@@ -325,34 +333,17 @@ export class ChatGPTApi implements LLMApi {
 
             const reasoning = choices[0]?.delta?.reasoning_content;
             const content = choices[0]?.delta?.content;
-
-            // Skip if both content and reasoning_content are empty or null
             if (
-              (!reasoning || reasoning.length === 0) &&
-              (!content || content.length === 0)
+              (reasoning != null && typeof reasoning !== "string") ||
+              (content != null && typeof content !== "string")
             ) {
-              return {
-                isThinking: false,
-                content: "",
-              };
+              throw new ChatReplyError(INVALID_REPLY);
             }
 
-            if (reasoning && reasoning.length > 0) {
-              return {
-                isThinking: true,
-                content: reasoning,
-              };
-            } else if (content && content.length > 0) {
-              return {
-                isThinking: false,
-                content: content,
-              };
+            if (reasoning) {
+              return { isThinking: true, content: reasoning, finishReason };
             }
-
-            return {
-              isThinking: false,
-              content: "",
-            };
+            return { isThinking: false, content: content || "", finishReason };
           },
           // processToolMessage, include tool_calls message and tool call results
           (

@@ -7,6 +7,10 @@ import {
 } from "./reasoning";
 import {
   CHAT_INTERRUPTED_MESSAGE,
+  ChatReplyError,
+  EMPTY_REPLY,
+  INVALID_REPLY,
+  replyFailure,
   CHAT_STREAM_EFFORT,
   CHAT_STREAM_ERROR,
   CHAT_STREAM_HEADER,
@@ -420,6 +424,7 @@ export function streamWithThink(
   ) => {
     isThinking: boolean;
     content: string | undefined;
+    finishReason?: string;
   },
   processToolMessage: (
     requestPayload: any,
@@ -436,11 +441,14 @@ export function streamWithThink(
   let runTools: any[] = [];
   let responseRes: Response;
   let isInThinkingMode = false;
+  let completionReason: string | undefined;
+  let streamDeadline: ReturnType<typeof setTimeout> | undefined;
   const openAIChat = chatPath === ApiPath.OpenAI + "/" + OpenaiPath.ChatPath;
 
   function fail(error: unknown) {
     if (finished || controller.signal.aborted) return;
     finished = true;
+    clearTimeout(streamDeadline);
     failed = true;
     if (isInThinkingMode) remainText += "</think>\n\n";
     if (remainText) options.onUpdate?.(responseText + remainText, "");
@@ -454,7 +462,7 @@ export function streamWithThink(
     if (finished || controller.signal.aborted) {
       responseText += remainText;
       console.log("[Response Animation] finished");
-      if (!failed && responseText.length === 0) {
+      if (!openAIChat && !failed && responseText.length === 0) {
         options.onError?.(new Error("empty response from server"));
       }
       return;
@@ -476,7 +484,22 @@ export function streamWithThink(
 
   const finish = () => {
     if (!finished) {
-      if (!running && runTools.length > 0) {
+      if (openAIChat && !controller.signal.aborted) {
+        if (runTools.length) return fail(new ChatReplyError(INVALID_REPLY));
+        if (completionReason === "length")
+          return fail(
+            new ChatReplyError(
+              "回复达到长度上限，内容可能不完整。请缩小提问范围或分段提问。",
+            ),
+          );
+        if (completionReason === "content_filter")
+          return fail(
+            new ChatReplyError("模型未能完成这次回复，请调整提问后再试。"),
+          );
+        if (!(responseText + remainText).trim())
+          return fail(new ChatReplyError(EMPTY_REPLY));
+      }
+      if (!openAIChat && !running && runTools.length > 0) {
         const toolCallMessage = {
           role: "assistant",
           tool_calls: [...runTools],
@@ -546,6 +569,7 @@ export function streamWithThink(
       }
       console.debug("[ChatAPI] end");
       finished = true;
+      clearTimeout(streamDeadline);
       if (isInThinkingMode) {
         remainText += "</think>";
         isInThinkingMode = false;
@@ -596,6 +620,31 @@ export function streamWithThink(
         responseRes = res;
         reportEffort(res, options.onEffort);
 
+        if (openAIChat) {
+          if (!res.ok) throw replyFailure(res.status);
+          // The gateway sends headers before contacting the model. Bound the
+          // wait for a stalled body as well (server deadline + 30s grace).
+          streamDeadline = setTimeout(() => {
+            fail(new ChatReplyError(GATEWAY_TIMEOUT_MESSAGE));
+            controller.abort();
+          }, 270000);
+          if (contentType?.toLowerCase().startsWith("application/json")) {
+            const payload = await res
+              .clone()
+              .json()
+              .catch(() => null);
+            const answer = payload?.choices?.[0]?.message?.content;
+            if (payload?.error || typeof answer !== "string")
+              throw new ChatReplyError(INVALID_REPLY);
+            responseText = answer;
+            completionReason = payload.choices[0].finish_reason;
+            return finish();
+          }
+          if (!contentType?.toLowerCase().startsWith(EventStreamContentType))
+            throw new ChatReplyError(INVALID_REPLY);
+          return;
+        }
+
         if (contentType?.startsWith("text/plain")) {
           const text = await res.clone().text();
           if (isGatewayTimeout(undefined, text))
@@ -636,6 +685,11 @@ export function streamWithThink(
         if (finished) return;
         if (msg.event === CHAT_STREAM_ERROR) {
           const { status, message } = JSON.parse(msg.data);
+          if (openAIChat)
+            throw replyFailure(
+              isGatewayTimeout(status, message) ? 504 : status,
+              true,
+            );
           throw new Error(
             isGatewayTimeout(status, message)
               ? GATEWAY_TIMEOUT_MESSAGE
@@ -651,7 +705,7 @@ export function streamWithThink(
             options.onEffort?.(effective, fallback === true);
           return;
         }
-        if (msg.data === "[DONE]") return finish();
+        if (msg.data.trim() === "[DONE]") return finish();
         const text = msg.data;
         // Skip empty messages
         if (!text || text.trim().length === 0) {
@@ -659,6 +713,7 @@ export function streamWithThink(
         }
         try {
           const chunk = parseSSE(text, runTools);
+          if (chunk?.finishReason) completionReason = chunk.finishReason;
           // Skip if content is empty
           if (!chunk?.content || chunk.content.length === 0) {
             return;
@@ -678,18 +733,17 @@ export function streamWithThink(
             remainText += chunk.content;
           }
         } catch (e) {
-          console.error("[Request] parse error", text, msg, e);
-          // Don't throw error for parse failures, just log them
+          if (openAIChat)
+            throw e instanceof ChatReplyError
+              ? e
+              : new ChatReplyError(CHAT_INTERRUPTED_MESSAGE);
+          console.error("[Request] parse error", e);
         }
       },
       onclose() {
-        if (
-          !finished &&
-          openAIChat &&
-          (document.visibilityState === "hidden" ||
-            window.matchMedia?.("(pointer: coarse)").matches)
-        ) {
-          fail(new Error(CHAT_INTERRUPTED_MESSAGE));
+        // HTTP EOF alone does not prove that an answer completed.
+        if (!finished && openAIChat && !completionReason) {
+          fail(new ChatReplyError(CHAT_INTERRUPTED_MESSAGE));
           return;
         }
         finish();
@@ -700,7 +754,10 @@ export function streamWithThink(
       openWhenHidden: true,
     })
       .catch(fail)
-      .finally(() => clearTimeout(requestTimeoutId));
+      .finally(() => {
+        clearTimeout(requestTimeoutId);
+        clearTimeout(streamDeadline);
+      });
   }
   console.debug("[ChatAPI] start");
   chatApi(chatPath, headers, requestPayload, tools); // call fetchEventSource

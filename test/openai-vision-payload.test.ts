@@ -277,6 +277,103 @@ test.each([
   },
 );
 
+async function receiveOnce(response: Response) {
+  mockFetch.mockResolvedValueOnce(response);
+  const finish = jest.fn();
+  const fail = jest.fn();
+  const partial = jest.fn();
+  await new Promise<void>((resolve, reject) => {
+    void new ChatGPTApi()
+      .chat({
+        config: { model: "gpt-6.2-sol", stream: true },
+        messages: [{ role: "user", content: "提问" }],
+        onUpdate(message) {
+          partial(message);
+        },
+        onFinish(message) {
+          finish(message);
+          resolve();
+        },
+        onError(error) {
+          fail(error.message);
+          resolve();
+        },
+      })
+      .catch(reject);
+  });
+  expect(mockFetch).toHaveBeenCalledTimes(1);
+  expect(finish.mock.calls.length + fail.mock.calls.length).toBe(1);
+  return { finish, fail, partial };
+}
+
+test.each([
+  [401, "切换访问身份"],
+  [413, "内容过大"],
+  [429, "请求过于频繁"],
+  [503, "暂时不可用"],
+] as const)(
+  "HTTP %s becomes a local notice rather than an assistant reply",
+  async (status, expected) => {
+    const { fail, finish } = await receiveOnce(
+      mockStreamResponse("gateway error", status),
+    );
+    expect(finish).not.toHaveBeenCalled();
+    expect(fail).toHaveBeenCalledWith(expect.stringContaining(expected));
+  },
+);
+
+test("an HTML captive portal is never displayed as an answer", async () => {
+  const res = mockStreamResponse("<html>sign in</html>", 200);
+  res.headers.set("content-type", "text/html");
+  const { fail, finish } = await receiveOnce(res);
+  expect(finish).not.toHaveBeenCalled();
+  expect(fail).toHaveBeenCalledWith(
+    expect.stringContaining("网络是否需要登录"),
+  );
+});
+
+const part = 'data: {"choices":[{"delta":{"content":"已收到的部分"}}]}\n\n';
+test.each([
+  ["", "中途断开"],
+  ["data: {bad-json}\n\ndata: [DONE]\n\n", "中途断开"],
+  [
+    'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n',
+    "达到长度上限",
+  ],
+  [
+    'event: nextchat.error\ndata: {"status":503,"message":"internal gateway"}\n\n',
+    "暂时不可用",
+  ],
+  ['event: nextchat.error\ndata: {"status":401}\n\n', "模型服务暂时无法授权"],
+])(
+  "incomplete stream retains partial output and avoids normal completion (%s)",
+  async (ending, expected) => {
+    const { partial, fail, finish } = await receiveOnce(
+      mockStreamResponse(part + ending, 200),
+    );
+    expect(partial).toHaveBeenLastCalledWith("已收到的部分");
+    expect(finish).not.toHaveBeenCalled();
+    expect(fail).toHaveBeenCalledWith(expect.stringContaining(expected));
+  },
+);
+
+test("an explicit stop reason is sufficient even when the final marker is absent", async () => {
+  const { finish } = await receiveOnce(
+    mockStreamResponse(
+      part + 'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+      200,
+    ),
+  );
+  expect(finish).toHaveBeenCalledWith("已收到的部分");
+});
+
+test("a stream without text terminates as a single retryable failure", async () => {
+  const { fail } = await receiveOnce(
+    mockStreamResponse("data: [DONE]\n\n", 200),
+  );
+  expect(fail).toHaveBeenCalledWith(expect.stringContaining("没有收到回复"));
+});
+
 function mockStreamResponse(body: string, status: number) {
   const encoder = new TextEncoder();
   return {
