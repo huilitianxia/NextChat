@@ -17,7 +17,6 @@ jest.unstable_mockModule("next/dynamic", () => ({
 const { lazyModal } = await import("../app/components/lazy-modal");
 test("manual retry replaces a rejected React.lazy promise, then stays mounted across parent updates", async () => {
   const errors = jest.spyOn(console, "error").mockImplementation(() => {});
-  sessionStorage.setItem("campus:chunk-refresh", "unknown");
   type FixtureModule = { default: React.ComponentType<{ value: number }> };
   const loader = jest
     .fn<() => Promise<FixtureModule>>()

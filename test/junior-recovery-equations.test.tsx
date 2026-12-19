@@ -1,11 +1,7 @@
 import React from "react";
 import { jest } from "@jest/globals";
 import { render, screen, fireEvent } from "@testing-library/react";
-import {
-  isChunkLoadError,
-  lazyWithRetry,
-  claimRefresh,
-} from "../app/utils/lazy-with-retry";
+import { isChunkLoadError, lazyWithRetry } from "../app/utils/lazy-with-retry";
 import {
   EQUATION_SYMBOLS,
   EQUATION_PRESETS,
@@ -43,36 +39,28 @@ test("one retry succeeds without refreshing", async () => {
   expect(loader).toHaveBeenCalledTimes(2);
   expect(exhausted).not.toHaveBeenCalled();
 });
-test("two chunk failures announce refresh once", async () => {
+test("two chunk failures notify the caller once", async () => {
   const loader = jest.fn<() => Promise<number>>().mockRejectedValue(chunk()),
     exhausted = jest.fn();
   await expect(lazyWithRetry(loader, exhausted)()).rejects.toThrow();
   expect(loader).toHaveBeenCalledTimes(2);
   expect(exhausted).toHaveBeenCalledTimes(1);
 });
-test("per-build refresh guard survives repeated calls and does not clear stored data", () => {
-  const map = new Map([["user-data", "keep"]]),
-    storage = {
-      getItem: (k: string) => map.get(k) || null,
-      setItem: (k: string, v: string) => {
-        map.set(k, v);
-      },
-    };
-  expect(claimRefresh(storage, "a")).toBe(true);
-  expect(claimRefresh(storage, "a")).toBe(false);
-  expect(claimRefresh(storage, "b")).toBe(true);
-  expect(map.get("user-data")).toBe("keep");
-  expect(
-    claimRefresh(
-      {
-        getItem() {
-          throw new Error("denied");
-        },
-        setItem() {},
-      },
-      "b",
-    ),
-  ).toBe(false);
+test("exhausted imports do not unmount the workspace or trigger a page refresh", async () => {
+  const reload = jest.fn();
+  window.addEventListener("campus:before-reload", reload);
+  sessionStorage.setItem("user-data", "keep");
+  try {
+    const loader = jest.fn<() => Promise<number>>().mockRejectedValue(chunk());
+    await expect(lazyWithRetry(loader)()).rejects.toThrow("Loading chunk");
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(reload).not.toHaveBeenCalled();
+    expect(document.querySelector("[data-chunk-refresh]")).toBeNull();
+    expect(sessionStorage.getItem("user-data")).toBe("keep");
+  } finally {
+    window.removeEventListener("campus:before-reload", reload);
+    sessionStorage.removeItem("user-data");
+  }
 });
 test("modal render failure stays inside boundary and manual retry remounts only that component", () => {
   const error = jest.spyOn(console, "error").mockImplementation(() => {});

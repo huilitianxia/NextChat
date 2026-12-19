@@ -14,8 +14,14 @@ import { useMobileViewport } from "../utils/mobile-viewport";
 import { IosInstallHint } from "./ios-install-hint";
 
 import { Path, SlotID, ServiceProvider } from "../constant";
-import { PageBoundary, PagePending, lazyPage } from "./page-recovery";
+import {
+  PageBoundary,
+  PagePending,
+  StartupRecovery,
+  lazyPage,
+} from "./page-recovery";
 import { ShareRoute } from "./share-route";
+import FinaleHub from "./finale-hub";
 
 import { getISOLang, getLang } from "../locales";
 
@@ -69,12 +75,40 @@ const WorkspaceCommands = lazyModal(
 const ArtifactPreview = lazyModal(
   () => import("./artifact-preview"),
   "成果预览",
+  () => useCampusUI.getState().closeArtifact(),
 );
-const FinaleHub = lazyModal(() => import("./finale-hub"), "学习工具");
 const PdfSplitViewer = lazyModal(
   () => import("./pdf-split-viewer"),
   "PDF 分屏精读器",
+  () => useFinale.setState({ pdf: null }),
 );
+
+// Register the shortcut immediately, but fetch the palette only on demand.
+// Closing the palette also discards a rejected import, so it can be reopened.
+function CommandShortcut() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const toggle = (event: KeyboardEvent) => {
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.isComposing &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        if (!event.repeat) setOpen((value) => !value);
+      }
+    };
+    const show = () => setOpen(true);
+    document.addEventListener("keydown", toggle);
+    window.addEventListener("campus:commands", show);
+    return () => {
+      document.removeEventListener("keydown", toggle);
+      window.removeEventListener("campus:commands", show);
+    };
+  }, []);
+  return open ? <WorkspaceCommands onClose={() => setOpen(false)} /> : null;
+}
 
 export function useSwitchTheme() {
   const mobile = useMobileScreen();
@@ -185,11 +219,15 @@ function Screen() {
   const shouldTightBorder =
     getClientConfig()?.isApp || (config.tightBorder && !isMobileScreen);
 
-  if (
-    !config._hasHydrated ||
-    !access._hasHydrated ||
-    (!access.configReady && !isAuth)
-  ) {
+  if (access.startupError) {
+    return (
+      <StartupRecovery
+        message={access.startupError}
+        onRetry={access.retryStartup}
+      />
+    );
+  }
+  if (!config._hasHydrated || !access._hasHydrated || !access.configReady) {
     return <PagePending title="工作台" />;
   }
   if (!isAuth && !access.isAuthorized()) {
@@ -249,7 +287,7 @@ function Screen() {
               key={`artifact-${access.friendProfile?.identityId || "public"}`}
             />
           ) : null)}
-        <WorkspaceCommands
+        <CommandShortcut
           key={`commands-${access.friendProfile?.identityId || "public"}`}
         />
         <FinaleHub

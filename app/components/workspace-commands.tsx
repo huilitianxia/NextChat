@@ -20,9 +20,12 @@ type Action = {
   keywords: string;
   run: () => void | Promise<void>;
 };
-export default function WorkspaceCommands() {
-  const [open, setOpen] = useState(false),
-    [query, setQuery] = useState(""),
+export default function WorkspaceCommands({
+  onClose,
+}: {
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState(""),
     [index, setIndex] = useState(0),
     [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null),
@@ -31,35 +34,9 @@ export default function WorkspaceCommands() {
     preferences = useWorkspacePreferences();
   const owner = currentIdentity();
   useEffect(() => {
-    const key = (event: KeyboardEvent) => {
-      if (
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        event.key.toLowerCase() === "k"
-      ) {
-        event.preventDefault();
-        setOpen((value) => !value);
-        setQuery("");
-        setIndex(0);
-      }
-    };
-    document.addEventListener("keydown", key);
-    const openPalette = () => {
-      setOpen(true);
-      setQuery("");
-      setIndex(0);
-    };
-    window.addEventListener("campus:commands", openPalette);
-    return () => {
-      document.removeEventListener("keydown", key);
-      window.removeEventListener("campus:commands", openPalette);
-    };
-  }, []);
-  useEffect(() => {
-    if (!open) return;
     const timer = setTimeout(() => input.current?.focus(), 60);
     return () => clearTimeout(timer);
-  }, [open]);
+  }, []);
   const actions: Action[] = [
     ...(
       [
@@ -113,18 +90,18 @@ export default function WorkspaceCommands() {
         MAJOR_LABELS[flow.major]
       } 模板`,
       run: () => {
+        // Cancelling the picker must leave this conversation untouched.
+        if (flow.id === "arch-edit") {
+          image.current?.click();
+          return;
+        }
         const store = useChatStore.getState();
         if (store.currentSession().messages.length) store.newSession();
         store.updateTargetSession(store.currentSession(), (session) => {
           session.workflowId = flow.id;
         });
-        if (flow.id === "arch-edit") {
-          image.current?.click();
-          return;
-        }
         useCampusUI.getState().dispatch({ kind: "draft", text: flow.prompt });
         navigate(Path.Chat);
-        setOpen(false);
       },
     })),
     {
@@ -219,7 +196,7 @@ export default function WorkspaceCommands() {
     setError("");
     try {
       await action.run();
-      if (action.id !== "arch-edit") setOpen(false);
+      if (action.id !== "arch-edit") onClose();
     } catch {
       setError("操作未完成，请稍后重试。");
     }
@@ -260,68 +237,71 @@ export default function WorkspaceCommands() {
               .getState()
               .queueImageEdit(src, store.currentSession().id);
             navigate(Path.Chat);
-            setOpen(false);
+            onClose();
           } catch {
             setError("图片读取失败。");
           }
         }}
       />
-      {open && (
-        <CampusDialog title="快捷命令" onClose={() => setOpen(false)}>
-          <input
-            ref={input}
-            className={styles.commandSearch}
-            role="combobox"
-            aria-label="搜索模板与操作"
-            aria-expanded="true"
-            aria-controls="campus-command-list"
-            aria-activedescendant={
-              entries[activeIndex]
-                ? `command-${entries[activeIndex].id}`
-                : undefined
-            }
-            placeholder="搜索模板、资料库、思考强度…"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setIndex(0);
-            }}
-            onKeyDown={(event) => {
-              if (["ArrowDown", "ArrowUp", "Enter"].includes(event.key))
-                event.preventDefault();
-              if (event.key === "ArrowDown")
-                setIndex(Math.min(activeIndex + 1, entries.length - 1));
-              if (event.key === "ArrowUp")
-                setIndex(Math.max(0, activeIndex - 1));
-              if (event.key === "Enter") void run(entries[activeIndex]);
-            }}
-          />
-          <div
-            className={styles.commandList}
-            role="listbox"
-            id="campus-command-list"
-            aria-label="命令结果"
-          >
-            {entries.map((action, i) => (
-              <button
-                id={`command-${action.id}`}
-                type="button"
-                role="option"
-                aria-selected={i === activeIndex}
-                key={action.id}
-                onMouseEnter={() => setIndex(i)}
-                onClick={() => void run(action)}
-              >
-                {action.title}
-                <span aria-hidden="true">↵</span>
-              </button>
-            ))}
-            {!entries.length && <p>没有匹配项，试试“医学”或“深度”。</p>}
-          </div>
-          <p className={styles.muted}>↑ ↓ 选择 · Enter 执行 · Esc 关闭</p>
-          {error && <p role="alert">{error}</p>}
-        </CampusDialog>
-      )}
+      <CampusDialog title="快捷命令" onClose={onClose}>
+        <input
+          ref={input}
+          className={styles.commandSearch}
+          role="combobox"
+          aria-label="搜索模板与操作"
+          aria-expanded="true"
+          aria-controls="campus-command-list"
+          aria-activedescendant={
+            entries[activeIndex]
+              ? `command-${entries[activeIndex].id}`
+              : undefined
+          }
+          placeholder="搜索模板、资料库、思考强度…"
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setIndex(0);
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.nativeEvent.isComposing ||
+              event.keyCode === 229 ||
+              !entries.length
+            )
+              return;
+            if (["ArrowDown", "ArrowUp", "Enter"].includes(event.key))
+              event.preventDefault();
+            if (event.key === "ArrowDown")
+              setIndex(Math.min(activeIndex + 1, entries.length - 1));
+            if (event.key === "ArrowUp") setIndex(Math.max(0, activeIndex - 1));
+            if (event.key === "Enter") void run(entries[activeIndex]);
+          }}
+        />
+        <div
+          className={styles.commandList}
+          role="listbox"
+          id="campus-command-list"
+          aria-label="命令结果"
+        >
+          {entries.map((action, i) => (
+            <button
+              id={`command-${action.id}`}
+              type="button"
+              role="option"
+              aria-selected={i === activeIndex}
+              key={action.id}
+              onMouseEnter={() => setIndex(i)}
+              onClick={() => void run(action)}
+            >
+              {action.title}
+              <span aria-hidden="true">↵</span>
+            </button>
+          ))}
+          {!entries.length && <p>没有匹配项，试试“医学”或“深度”。</p>}
+        </div>
+        <p className={styles.muted}>↑ ↓ 选择 · Enter 执行 · Esc 关闭</p>
+        {error && <p role="alert">{error}</p>}
+      </CampusDialog>
     </>
   );
 }

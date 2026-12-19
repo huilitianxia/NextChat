@@ -88,13 +88,96 @@ test("incorrect password clears an older identity", async () => {
   });
   global.fetch = jest.fn(
     async () =>
-      ({ ok: false, json: async () => ({ error: "密码不正确" }) }) as Response,
+      ({
+        ok: false,
+        status: 401,
+        json: async () => ({ error: "访问密码不正确或已失效" }),
+      }) as Response,
   ) as typeof fetch;
   await expect(
     useAccessStore.getState().verifyAccessCode("wrong"),
   ).rejects.toThrow("密码不正确");
   expect(useAccessStore.getState().friendProfile).toBeNull();
   expect(useAccessStore.getState().identityVerified).toBe(false);
+});
+
+test("startup waits for valid config and verification, retries without dropping credentials", async () => {
+  const response = (status: number, data: unknown) =>
+    ({ ok: status === 200, status, json: async () => data }) as Response;
+  const config = response(200, { needCode: true });
+  const request = jest
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(response(503, {}))
+    .mockResolvedValueOnce(response(200, {}))
+    .mockResolvedValueOnce(config)
+    .mockResolvedValueOnce(response(503, { error: "busy" }))
+    .mockResolvedValueOnce(config)
+    .mockResolvedValueOnce(response(401, { error: "not the verifier" }))
+    .mockResolvedValueOnce(config)
+    .mockResolvedValueOnce(response(200, profile));
+  global.fetch = request;
+  useAccessStore.setState({ accessCode: "saved", friendProfile: profile });
+  await useAccessStore.getState().fetch();
+  for (let i = 0; i < 4; i++) {
+    const state = useAccessStore.getState();
+    expect(state.startupError).toBeTruthy();
+    expect(state.isAuthorized()).toBe(false);
+    expect(state.identityVerified).toBe(false);
+    expect(state.accessCode).toBe("saved");
+    expect(state.friendProfile).toEqual(profile);
+    await Promise.all([state.retryStartup(), state.retryStartup()]);
+  }
+  expect(request).toHaveBeenCalledTimes(8);
+  expect(useAccessStore.getState().isAuthorized()).toBe(true);
+  expect(useAccessStore.getState().startupError).toBe("");
+});
+
+test("a late rejection cannot log out the next successful account", async () => {
+  let rejectOld!: (value: Response) => void;
+  global.fetch = jest
+    .fn<typeof fetch>()
+    .mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          rejectOld = resolve;
+        }),
+    )
+    .mockResolvedValueOnce({ ok: true, json: async () => profile } as Response);
+  const old = useAccessStore.getState().verifyAccessCode("old");
+  await useAccessStore.getState().verifyAccessCode("new");
+  rejectOld({
+    ok: false,
+    status: 401,
+    json: async () => ({ code: "ACCESS_REJECTED" }),
+  } as Response);
+  await expect(old).rejects.toThrow("已取消");
+  expect(useAccessStore.getState().accessCode).toBe("new");
+  expect(useAccessStore.getState().identityVerified).toBe(true);
+});
+
+test("hanging requests time out, preserving the saved code", async () => {
+  jest.useFakeTimers();
+  try {
+    useAccessStore.setState({ accessCode: "saved", friendProfile: profile });
+    global.fetch = jest
+      .fn<typeof fetch>()
+      .mockImplementation(
+        (_url, init) =>
+          new Promise(
+            (_resolve, reject) =>
+              init?.signal?.addEventListener("abort", () =>
+                reject(new Error("aborted")),
+              ),
+          ),
+      );
+    const login = useAccessStore.getState().verifyAccessCode("saved");
+    jest.advanceTimersByTime(12000);
+    await expect(login).rejects.toThrow("连接超时");
+    expect(useAccessStore.getState().accessCode).toBe("saved");
+    expect(useAccessStore.getState().identityVerified).toBe(false);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test("verified campus users keep the new-chat default pinned to gpt-6.3-astra", async () => {

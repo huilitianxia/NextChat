@@ -57,7 +57,11 @@ export async function POST(req: NextRequest) {
     if (!config.valid)
       return response({ error: "访问配置有误，请联系管理员" }, 503);
     const profile = await matchFriendProfile(body.code, config);
-    if (!profile) return response({ error: "访问密码不正确或已失效" }, 401);
+    if (!profile)
+      return response(
+        { code: "ACCESS_REJECTED", error: "访问密码不正确或已失效" },
+        401,
+      );
     // Return only this identity, never codes, hashes, or the full profile table.
     return response({
       ...profile,

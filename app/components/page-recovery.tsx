@@ -16,6 +16,35 @@ function refresh() {
   window.location.reload();
 }
 
+export function StartupRecovery({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry: () => void;
+}) {
+  useEffect(() => {
+    window.addEventListener("online", onRetry);
+    return () => window.removeEventListener("online", onRetry);
+  }, [onRetry]);
+  return (
+    <main className={styles.page}>
+      <div className={styles.panel} role="alert">
+        <TideMark />
+        <h2>暂时无法进入工作台</h2>
+        <p>
+          {message}
+          <br />
+          已保存的登录信息和本地资料会保留。
+        </p>
+        <div className={styles.actions}>
+          <button onClick={onRetry}>重新连接</button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
 export function PagePending({ title, onReturn }: PageOptions) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -80,16 +109,13 @@ export function lazyPage<P extends object>(
 ) {
   function Content(props: P & Pick<PageOptions, "onReturn">) {
     const [View] = useState(() =>
-      dynamic<P>(
-        lazyWithRetry(loader, () => {}),
-        {
-          ssr: false,
-          loading: ({ error }) => {
-            if (error) throw error;
-            return <PagePending title={title} onReturn={props.onReturn} />;
-          },
+      dynamic<P>(lazyWithRetry(loader), {
+        ssr: false,
+        loading: ({ error }) => {
+          if (error) throw error;
+          return <PagePending title={title} onReturn={props.onReturn} />;
         },
-      ),
+      }),
     );
     return <View {...props} />;
   }

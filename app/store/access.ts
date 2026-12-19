@@ -27,6 +27,11 @@ import { useAppConfig } from "./config";
 import { activateIdentity } from "../utils/identity-storage";
 import { majorForName } from "../config/user-profiles";
 import { ChatControllerPool } from "../client/controller";
+import {
+  AccessRejected,
+  AccessUnavailable,
+  requestAccess,
+} from "../utils/access-request";
 
 let fetchState = 0; // 0 not fetched, 1 fetching, 2 done
 let verificationVersion = 0;
@@ -70,6 +75,8 @@ const DEFAULT_ACCESS_STATE = {
   friendProfile: null as FriendProfile | null,
   identityVerified: false,
   configReady: false,
+  startupError: "",
+  sessionExpired: false,
   useCustomConfig: false,
 
   provider: ServiceProvider.OpenAI,
@@ -227,20 +234,16 @@ export const useAccessStore = createPersistStore(
         throw new Error("访问密码格式不正确");
       }
       const normalized = code.trim();
-      const res = await fetch("/api/auth/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        cache: "no-store",
-        body: JSON.stringify({ code: normalized }),
-      });
-      const data = await res.json();
-      if (revision !== verificationVersion) throw new Error("登录操作已取消");
-      if (!res.ok) {
-        set({ accessCode: "", friendProfile: null, identityVerified: false });
-        throw new Error(
-          typeof data.error === "string" ? data.error : "验证失败，请稍后重试",
-        );
+      let data;
+      try {
+        data = await requestAccess("/api/auth/verify", normalized);
+      } catch (error) {
+        if (revision !== verificationVersion) throw new Error("登录操作已取消");
+        if (error instanceof AccessRejected)
+          useAccessStore.getState().clearIdentity();
+        throw error;
       }
+      if (revision !== verificationVersion) throw new Error("登录操作已取消");
       if (
         !data ||
         typeof data.name !== "string" ||
@@ -275,7 +278,7 @@ export const useAccessStore = createPersistStore(
         .applyServerDefault(get().defaultModel || DEFAULT_CHAT_MODEL);
       // Campus defaults are pinned; per-conversation allowed model choices remain intact.
       useAppConfig.getState().setDefaultModel(DEFAULT_CHAT_MODEL);
-      set({ identityVerified: true });
+      set({ identityVerified: true, sessionExpired: false });
     },
     clearIdentity() {
       verificationVersion++;
@@ -285,6 +288,7 @@ export const useAccessStore = createPersistStore(
         accessCode: "",
         friendProfile: null,
         identityVerified: false,
+        sessionExpired: false,
         useCustomConfig: false,
         openaiApiKey: "",
         openaiUrl: ApiPath.OpenAI,
@@ -297,42 +301,52 @@ export const useAccessStore = createPersistStore(
         (!get().needCode || (get().identityVerified && !!get().friendProfile))
       );
     },
-    fetch() {
+    retryStartup(): Promise<void> | undefined {
+      if (fetchState !== 2 || !get().startupError) return;
+      fetchState = 0;
+      return useAccessStore.getState().fetch();
+    },
+    async fetch(): Promise<void> {
       if (fetchState > 0) return;
       fetchState = 1;
-      fetch("/api/config", { method: "POST", cache: "no-store" })
-        .then(async (response) => {
-          if (!response.ok) throw new Error("配置读取失败");
-          const res: DangerConfig = await response.json();
-          set({
-            needCode: res.needCode !== false,
-            hideUserApiKey: true,
-            hideBalanceQuery: true,
-            disableFastLink: true,
-            customModels: res.customModels ?? "",
-            defaultModel: res.defaultModel?.trim() || DEFAULT_CHAT_MODEL,
-            visionModels: res.visionModels ?? "",
-            disableGPT4: !!res.disableGPT4,
-          });
-          useAppConfig
-            .getState()
-            .applyServerDefault(res.defaultModel?.trim() || DEFAULT_CHAT_MODEL);
-          // Revalidate on reload; local profile data never grants server access.
-          if (get().accessCode || !get().needCode) {
-            try {
-              await this.verifyAccessCode(get().accessCode);
-            } catch {
-              set({ identityVerified: false });
-            }
-          }
-        })
-        .catch(() => {
-          set({ identityVerified: false });
-        })
-        .finally(() => {
-          fetchState = 2;
-          set({ configReady: true });
+      set({ startupError: "", configReady: false });
+      let startupError = "";
+      try {
+        const res: DangerConfig = await requestAccess("/api/config");
+        if (typeof res?.needCode !== "boolean") {
+          throw new AccessUnavailable("工作台配置暂时无法读取，请稍后重试。");
+        }
+        set({
+          needCode: res.needCode !== false,
+          hideUserApiKey: true,
+          hideBalanceQuery: true,
+          disableFastLink: true,
+          customModels: res.customModels ?? "",
+          defaultModel: res.defaultModel?.trim() || DEFAULT_CHAT_MODEL,
+          visionModels: res.visionModels ?? "",
+          disableGPT4: !!res.disableGPT4,
         });
+        useAppConfig
+          .getState()
+          .applyServerDefault(res.defaultModel?.trim() || DEFAULT_CHAT_MODEL);
+        // Revalidate on reload; local profile data never grants server access.
+        if (get().accessCode || !get().needCode) {
+          await useAccessStore.getState().verifyAccessCode(get().accessCode);
+        }
+      } catch (error) {
+        if (error instanceof AccessRejected && get().needCode) {
+          set({ identityVerified: false, sessionExpired: true });
+        } else {
+          startupError =
+            error instanceof AccessUnavailable
+              ? error.message
+              : "暂时无法恢复学习空间，请重试。";
+          set({ identityVerified: false });
+        }
+      } finally {
+        fetchState = 2;
+        set({ configReady: !startupError, startupError });
+      }
     },
   }),
   {

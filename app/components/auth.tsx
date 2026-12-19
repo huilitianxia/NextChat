@@ -14,6 +14,7 @@ export function AuthPage() {
       ? Path.Chat + "?tool=" + tool
       : Path.Chat;
   const verifyAccessCode = useAccessStore((state) => state.verifyAccessCode);
+  const sessionExpired = useAccessStore((state) => state.sessionExpired);
   const allowAnonymous = useAccessStore(
     (state) => state.configReady && !state.needCode,
   );
@@ -52,7 +53,11 @@ export function AuthPage() {
             NextChat
           </div>
           <h1>欢迎回来</h1>
-          <p className={styles["intro"]}>输入访问密码，进入你的学习空间。</p>
+          <p className={styles["intro"]}>
+            {sessionExpired
+              ? "之前的访问密码已失效，请重新输入。"
+              : "输入访问密码，进入你的学习空间。"}
+          </p>
           <label htmlFor="friend-password">访问密码</label>
           <div className={styles.password}>
             <input

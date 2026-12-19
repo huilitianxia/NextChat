@@ -2,7 +2,6 @@
 import { lazyModal } from "./lazy-modal";
 
 import { useEffect } from "react";
-import dynamic from "next/dynamic";
 import { useFinale } from "../store/finale";
 import { isUtility, openCampus } from "../utils/studio-bridge";
 import { useCapstone } from "../store/capstone";
@@ -12,10 +11,15 @@ const EquationScratchpad = lazyModal(
   "公式草稿本",
 );
 const CurveFitter = lazyModal(() => import("./curve-fitter"), "实验数据拟合台");
-const SpeechPlayer = dynamic(() => import("./speech-player"), { ssr: false });
+const SpeechPlayer = lazyModal(
+  () => import("./speech-player"),
+  "朗读播放器",
+  () => useCapstone.setState({ speech: null }),
+);
 export default function FinaleHub() {
   const { tool, zen, open, toggleZen } = useFinale();
   const file = useCapstone((s) => s.file);
+  const speaking = useCapstone((s) => !!s.speech);
   useEffect(() => {
     document.documentElement.dataset.zen = String(zen);
     const key = (e: KeyboardEvent) => {
@@ -42,7 +46,7 @@ export default function FinaleHub() {
           onClose={() => useCapstone.setState({ file: null })}
         />
       )}
-      <SpeechPlayer />
+      {speaking && <SpeechPlayer />}
       {tool === "equations" && <EquationScratchpad onClose={close} />}{" "}
       {zen && (
         <button className={styles.exitZen} onClick={toggleZen}>

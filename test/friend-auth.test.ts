@@ -64,7 +64,9 @@ describe("friend identity verification", () => {
   test("original comma-separated CODE and profiles coexist", async () => {
     expect((await verify({ code: "legacy-two" })).status).toBe(200);
     expect((await verify({ code: "li-secret" })).status).toBe(200);
-    expect((await verify({ code: "wrong" })).status).toBe(401);
+    const invalid = await verify({ code: "wrong" });
+    expect(invalid.status).toBe(401);
+    expect(await invalid.json()).toMatchObject({ code: "ACCESS_REJECTED" });
     expect((await verify({ code: "" })).status).toBe(401);
   });
 
