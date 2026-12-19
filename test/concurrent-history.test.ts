@@ -1,0 +1,127 @@
+import { jest } from "@jest/globals";
+import {
+  historySnapshot,
+  mergeHistory,
+  REOPENED_REPLY,
+} from "../app/utils/concurrent-history";
+
+const pair = (id: string, answer = id) => [
+  { id: id + "q", role: "user", content: id },
+  { id: id + "a", role: "assistant", content: answer },
+];
+const row = (id: string, ...turns: string[]) => ({
+  id,
+  topic: id,
+  lastUpdate: 100,
+  messages: turns.flatMap((turn) => pair(turn)),
+});
+const serialize = (sessions: object[], currentSessionIndex = 0) =>
+  JSON.stringify({
+    version: 3.3,
+    state: { sessions, currentSessionIndex, _hasHydrated: true },
+  });
+
+test("different windows keep independent additions and newer per-session settings", () => {
+  const a = row("a", "initial");
+  const b = row("b");
+  const fresh = row("new", "one");
+  const latest = serialize([
+    fresh,
+    { ...a, topic: "renamed" },
+    row("b", "remote"),
+  ]);
+  const incoming = serialize([row("a", "initial", "two"), b]);
+  const result = JSON.parse(
+    mergeHistory(serialize([a, b]), incoming, latest),
+  ).state;
+  expect(result.sessions).toEqual([
+    fresh,
+    { ...row("a", "initial", "two"), topic: "renamed" },
+    row("b", "remote"),
+  ]);
+  expect(result.currentSessionIndex).toBe(1);
+});
+
+test("subsequent streaming writes do not overwrite a turn added in another tab", () => {
+  const base = serialize([row("a", "start")]);
+  const old = row("a", "start");
+  const mid = serialize([
+    { ...old, messages: [...old.messages, ...pair("y", "partial")] },
+  ]);
+  const latest = mergeHistory(base, mid, serialize([row("a", "start", "x")]));
+  const final = mergeHistory(mid, serialize([row("a", "start", "y")]), latest);
+  expect(JSON.parse(final).state.sessions).toEqual([
+    row("a", "start", "x", "y"),
+  ]);
+});
+
+test("a reader's recovery badge is never saved over an active stream", () => {
+  const [question, reply] = pair("q");
+  const displayed = serialize([
+    {
+      ...row("a"),
+      messages: [
+        { ...question, isError: true },
+        {
+          ...reply,
+          isError: true,
+          streaming: false,
+          replyNotice: REOPENED_REPLY,
+        },
+      ],
+    },
+  ]);
+  const pending = historySnapshot(displayed)!;
+  expect(JSON.parse(pending).state.sessions[0].messages).toEqual([
+    question,
+    { ...reply, streaming: true },
+  ]);
+  const done = serialize([row("a", "final")]);
+  expect(mergeHistory(pending, pending, done)).toBe(done);
+});
+
+test("a stale selection cannot resurrect a deleted row, including after a reorder", () => {
+  const a = row("a"),
+    b = row("b", "b"),
+    c = row("c"),
+    d = row("d");
+  const next = serialize([c, b, a], 1);
+  const removed = jest.fn();
+  const result = JSON.parse(
+    mergeHistory(serialize([a, b, c]), next, serialize([d, a, c]), removed),
+  ).state;
+  expect(result.sessions).toEqual([d, c, a]);
+  expect(removed).not.toHaveBeenCalled();
+  const edit = serialize([c, row("b", "b", "new question"), a]);
+  const saved = mergeHistory(
+    next,
+    edit,
+    JSON.stringify({ state: result, version: 3.3 }),
+    removed,
+  );
+  expect(removed).toHaveBeenCalledTimes(1);
+  expect(saved).not.toContain("new question");
+});
+
+test("local regeneration keeps unrelated remote turns and respects deleted messages", () => {
+  const base = serialize([row("a", "one", "two")]);
+  const local = serialize([row("a", "one", "replace")]);
+  const remote = serialize([row("a", "two", "from-other")]);
+  expect(JSON.parse(mergeHistory(base, local, remote)).state.sessions).toEqual([
+    row("a", "from-other", "replace"),
+  ]);
+});
+
+test("cleared, malformed or differently versioned data cannot be overwritten", () => {
+  const previous = serialize([row("old")]);
+  const next = serialize([row("old", "new")]);
+  expect(() => mergeHistory(previous, next, undefined)).toThrow();
+  expect(() => mergeHistory(previous, next, "{")).toThrow();
+  expect(() =>
+    mergeHistory(previous, next, serialize([row("a"), row("a")])),
+  ).toThrow();
+  expect(() =>
+    mergeHistory(previous, next, previous.replace("3.3", "4.0")),
+  ).toThrow();
+  expect(mergeHistory(null, next, undefined)).toBe(next);
+});

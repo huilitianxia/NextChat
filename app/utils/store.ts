@@ -8,6 +8,7 @@ import {
   indexedDBStorage,
   lightweightStorage,
   protectLocalRecord,
+  createHistoryStorage,
 } from "@/app/utils/indexedDB-storage";
 import {
   currentIdentity,
@@ -50,6 +51,8 @@ export function createPersistStore<T extends object, M>(
   const storage =
     originalName === StoreKey.Config || !scoped
       ? lightweightStorage
+      : originalName === StoreKey.Chat
+      ? createHistoryStorage()
       : indexedDBStorage;
   let suspended = false;
   if (scoped) persistOptions.name = identityStorageKey(originalName);
@@ -66,7 +69,7 @@ export function createPersistStore<T extends object, M>(
     oldOonRehydrateStorage?.(state);
     const key = scoped ? identityStorageKey(originalName) : originalName;
     return (_, error) => {
-      if (error && storage === indexedDBStorage) protectLocalRecord(key);
+      if (error && storage !== lightweightStorage) protectLocalRecord(key);
       state.setHasHydrated(true);
     };
   };

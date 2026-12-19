@@ -8,9 +8,15 @@ const set = jest.fn(async (key: string, value: string) => {
 const del = jest.fn(async (key: string) => {
   database.delete(key);
 });
-jest.unstable_mockModule("idb-keyval", () => ({ get, set, del }));
+const update = jest.fn(
+  async (key: string, apply: (before: string | undefined) => string) => {
+    database.set(key, apply(database.get(key)));
+  },
+);
+jest.unstable_mockModule("idb-keyval", () => ({ get, set, del, update }));
 
 const {
+  createHistoryStorage,
   indexedDBStorage,
   lightweightStorage,
   readLocalRecord,
@@ -84,6 +90,36 @@ test("an unreadable history cannot be overwritten by an empty initialized store"
   expect(database.get("unavailable-chat")).toBe("previous data");
   await writeLocalRecord("different-session", "separate");
   expect(database.get("different-session")).toBe("separate");
+});
+
+test("only a committed write advances the snapshot and old identity writes stay scoped", async () => {
+  const history = createHistoryStorage();
+  const record = (ids: string[]) =>
+    JSON.stringify({
+      version: 3.3,
+      state: {
+        _hasHydrated: true,
+        currentSessionIndex: 0,
+        sessions: ids.map((id) => ({ id, messages: [], lastUpdate: 1 })),
+      },
+    });
+  database.set("one", record(["a"]));
+  await history.getItem("one");
+  update.mockRejectedValueOnce(new Error("transient"));
+  await history.setItem("one", record(["a", "b"]));
+  expect(database.get("one")).toBe(record(["a"]));
+  database.set("one", record(["a", "other"]));
+  const pending = history.setItem("one", record(["a", "b", "c"]));
+  await history.getItem("two");
+  await pending;
+  const saved = JSON.parse(database.get("one")!).state.sessions.map(
+    (s: { id: string }) => s.id,
+  );
+  expect(saved.sort()).toEqual(["a", "b", "c", "other"]);
+  await history.setItem("one", record(["late"]));
+  await history.setItem("two", record(["second"]));
+  expect(database.get("one")).not.toContain("late");
+  expect(database.get("two")).toBe(record(["second"]));
 });
 
 test("a blocked open has a single bounded delay and late reads cannot write over stored material", async () => {

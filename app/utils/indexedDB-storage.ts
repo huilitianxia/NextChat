@@ -1,5 +1,6 @@
 import type { StateStorage } from "zustand/middleware";
-import { get, set, del } from "idb-keyval";
+import { get, set, del, update } from "idb-keyval";
+import { historySnapshot, mergeHistory } from "./concurrent-history";
 
 export const STORAGE_ERROR_EVENT = "nextchat:storage-error";
 export const STORAGE_FULL_MESSAGE =
@@ -47,14 +48,20 @@ async function readDatabase(name: string) {
 }
 
 export function reportStorageError(error: unknown) {
+  const quota =
+    (error as { name?: string } | null)?.name === "QuotaExceededError";
+  storageWarning(
+    quota
+      ? STORAGE_FULL_MESSAGE
+      : "无法完整读写本地资料，新内容可能只保留在本页。离开前请先复制或导出。",
+  );
+}
+
+function storageWarning(message: string) {
   if (typeof window === "undefined" || Date.now() - lastStorageError < 30000)
     return;
   lastStorageError = Date.now();
-  const quota =
-    (error as { name?: string } | null)?.name === "QuotaExceededError";
-  pendingWarning = quota
-    ? STORAGE_FULL_MESSAGE
-    : "无法完整读写本地资料，新内容可能只保留在本页。离开前请先复制或导出。";
+  pendingWarning = message;
   window.dispatchEvent(
     new CustomEvent(STORAGE_ERROR_EVENT, { detail: pendingWarning }),
   );
@@ -118,21 +125,26 @@ export async function readLocalRecord(name: string): Promise<string | null> {
   }
 }
 
-export function writeLocalRecord(name: string, value: string | null) {
+function enqueueWrite(name: string, write: () => Promise<void>) {
   if (typeof window === "undefined") return Promise.resolve();
   const operation = (writes.get(name) ?? Promise.resolve())
     .catch(() => {})
     .then(async () => {
       if (stalled || protectedRecords.has(name))
         throw new Error("storage protected");
-      if (value === null) await del(name);
-      else await set(name, value);
+      await write();
       removeLegacy(name);
     });
   writes.set(name, operation);
   return operation.finally(() => {
     if (writes.get(name) === operation) writes.delete(name);
   });
+}
+
+export function writeLocalRecord(name: string, value: string | null) {
+  return enqueueWrite(name, () =>
+    value === null ? del(name) : set(name, value),
+  );
 }
 
 export const indexedDBStorage = {
@@ -153,6 +165,50 @@ export const indexedDBStorage = {
     }
   },
 } satisfies StateStorage;
+
+// A conversation list is shared by windows, but each window may be working
+// on a different snapshot. Read and merge inside a single IDB transaction.
+export function createHistoryStorage() {
+  type Snapshot = { name: string; before: string | null; ready: boolean };
+  let active: Snapshot | undefined;
+  return {
+    async getItem(name) {
+      const snapshot: Snapshot = { name, before: null, ready: false };
+      active = snapshot;
+      snapshot.before = await readLocalRecord(name);
+      snapshot.ready = true;
+      return snapshot.before;
+    },
+    async setItem(name, value) {
+      const snapshot = active;
+      if (!snapshot?.ready || name !== snapshot.name) return;
+      try {
+        const serialized = historySnapshot(value);
+        if (serialized === null) return;
+        await enqueueWrite(name, async () => {
+          if (snapshot.before === serialized) return;
+          let removed = false;
+          await update<string>(name, (existing) =>
+            mergeHistory(snapshot.before, serialized, existing, () => {
+              removed = true;
+            }),
+          );
+          // Advance only after the transaction commits. Pending writes for a
+          // previous identity retain their own key, never the new snapshot.
+          snapshot.before = serialized;
+          if (removed && snapshot === active) {
+            storageWarning(
+              "这段对话已在其他页面删除。新消息只保留在当前页，离开前请先复制或导出。",
+            );
+          }
+        });
+      } catch (error) {
+        reportStorageError(error);
+      }
+    },
+    removeItem: indexedDBStorage.removeItem,
+  } satisfies StateStorage;
+}
 
 export const lightweightStorage = {
   async getItem(name) {

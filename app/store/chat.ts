@@ -64,6 +64,7 @@ import {
   registerIdentityStore,
 } from "../utils/identity-storage";
 import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
+import { REOPENED_REPLY } from "../utils/concurrent-history";
 import {
   protectLocalRecord,
   reportStorageError,
@@ -294,7 +295,7 @@ function recoverInterruptedSession(session: ChatSession) {
       ...message,
       streaming: false,
       isError: true,
-      replyNotice: "上次回复已中断。点击「重新生成」可再次提问。",
+      replyNotice: REOPENED_REPLY,
     };
     // As with a transport failure, keep the interrupted turn out of the
     // next prompt. Its original question and partial answer remain visible.

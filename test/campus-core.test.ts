@@ -3,6 +3,9 @@ import { jest } from "@jest/globals";
 const database = new Map<string, any>();
 jest.unstable_mockModule("idb-keyval", () => ({
   get: async (key: string) => database.get(key),
+  update: async (key: string, apply: (before: unknown) => unknown) => {
+    database.set(key, apply(database.get(key)));
+  },
   set: async (key: string, value: any) => {
     database.set(key, value);
   },
