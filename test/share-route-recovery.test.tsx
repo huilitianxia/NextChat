@@ -142,6 +142,34 @@ test("a failed chat chunk can be retried in place and never looks like a failed 
   expect(sessionStorage.getItem("campus:chunk-refresh")).toBeNull();
 });
 
+test("a hidden tool cannot overlay chat, and returning to it offers an in-place retry", async () => {
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  const fail = new Error("Loading chunk 32 failed");
+  const loader = jest
+    .fn<() => Promise<{ default: React.ComponentType<{}> }>>()
+    .mockRejectedValueOnce(fail)
+    .mockRejectedValueOnce(fail)
+    .mockResolvedValue({ default: () => <p>可以使用了</p> });
+  const Tool = lazyPage("知识手账", loader, true);
+  const home = jest.fn();
+  const tool = (hidden: boolean) => (
+    <section hidden={hidden}>
+      <Tool onReturn={home} />
+    </section>
+  );
+  const view = render(tool(true));
+  expect(await screen.findByText("知识手账暂时无法打开")).not.toBeVisible();
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(home).not.toHaveBeenCalled();
+  view.rerender(tool(false));
+  expect(screen.getByRole("alert")).toBeVisible();
+  expect(screen.queryByText("刷新页面")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "返回总览" }));
+  expect(home).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("button", { name: "重试" }));
+  expect(await screen.findByText("可以使用了")).toBeVisible();
+});
+
 test("a preview render failure has a working exit and never exposes private error details", async () => {
   jest.spyOn(console, "error").mockImplementation(() => {});
   const back = jest.fn();

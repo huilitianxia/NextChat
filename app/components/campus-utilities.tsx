@@ -1,5 +1,5 @@
 "use client";
-import { lazyModal } from "./lazy-modal";
+import { lazyPage } from "./page-recovery";
 import {
   type Utility,
   utilityTitles,
@@ -8,19 +8,25 @@ import {
 import { CurrentTool, ToolSwitcher } from "./utility-body";
 import styles from "./campus-utilities.module.scss";
 
-// Use the original forms and their storage, with the same lazy load recovery as
-// the other study features. Only mount a form once the student actually uses it.
+// Tools stay mounted when hidden. Render loading and recovery inside their own
+// panel so a late failure cannot open a dialog over a different conversation.
 const panels = {
-  encoder: lazyModal(() => import("./local-encoder"), utilityTitles.encoder),
-  citations: lazyModal(
-    () => import("./citation-formatter"),
-    utilityTitles.citations,
+  encoder: lazyPage(
+    utilityTitles.encoder,
+    () => import("./local-encoder"),
+    true,
   ),
-  vault: lazyModal(() => import("./knowledge-vault"), utilityTitles.vault),
-  macros: lazyModal(() => import("./prompt-macros"), utilityTitles.macros),
-  toolbox: lazyModal(
-    () => import("./discipline-toolbox"),
+  citations: lazyPage(
+    utilityTitles.citations,
+    () => import("./citation-formatter"),
+    true,
+  ),
+  vault: lazyPage(utilityTitles.vault, () => import("./knowledge-vault"), true),
+  macros: lazyPage(utilityTitles.macros, () => import("./prompt-macros"), true),
+  toolbox: lazyPage(
     utilityTitles.toolbox,
+    () => import("./discipline-toolbox"),
+    true,
   ),
 };
 
@@ -36,11 +42,12 @@ export function CampusUtility({
   append: (text: string) => void;
 }) {
   const Panel = panels[page];
+  const home = () => openCampus({ page: "home" });
   return (
     <div className={styles.area} hidden={!active} data-utility={page}>
       <CurrentTool.Provider value={{ active, session, page, append }}>
         <ToolSwitcher page={page} />
-        <Panel onClose={() => openCampus({ page: "home" })} />
+        <Panel onClose={home} onReturn={home} />
       </CurrentTool.Provider>
     </div>
   );

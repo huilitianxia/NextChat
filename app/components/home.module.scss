@@ -526,7 +526,7 @@
 }
 // Layout must follow the viewport even while a busy model viewer is still
 // handling the media-query change in JavaScript.
-@media (max-width: 1079.98px) {
+@media (max-width: 1023.98px) {
   .container[data-campus-layout="split"] .window-content {
     display: none;
   }

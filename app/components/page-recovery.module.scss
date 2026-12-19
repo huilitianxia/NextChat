@@ -9,6 +9,11 @@
   padding: max(24px, env(safe-area-inset-top)) 20px
     max(24px, env(safe-area-inset-bottom));
   color: var(--black);
+  &[data-inline-tool] {
+    height: auto;
+    min-height: min(60%, 440px);
+    padding-top: 16px;
+  }
 }
 
 .panel {

@@ -100,7 +100,9 @@ export function CampusWorkspace({
   const [wide, setWide] = useState(
     () => window.matchMedia("(min-width: 1080px)").matches,
   );
-  const [expand, setExpand] = useState(false);
+  // Keep the original wide-screen split and the full tool on small laptops.
+  // Both desktop widths can explicitly switch layouts.
+  const [layoutChoice, setExpand] = useState<boolean>();
   const back = useRef<HTMLButtonElement>(null);
   const sequence = useRef(0);
   const pendingFocus = useRef(false);
@@ -111,10 +113,11 @@ export function CampusWorkspace({
     ticket?.session === session &&
     ticket?.key === location.state?.campus
   );
-  const split = wide && !expand;
   const mobile = useMobileScreen();
   const compact = mobile && active;
   const inSheet = active && !!location.state?.campusSheet;
+  const expand = layoutChoice ?? (!wide && !inSheet);
+  const split = !mobile && !expand;
   const sheetOpen = compact && inSheet;
   const [full, setFull] = useState(false);
   const panel = useRef<HTMLElement>(null);
@@ -235,7 +238,6 @@ export function CampusWorkspace({
         pendingFocus.current = true;
         setExpand(false);
         if (compact) openSheet(true);
-        else if (!wide) hide();
         else if (!expand) {
           pendingFocus.current = false;
           requestAnimationFrame(() => {
@@ -289,7 +291,7 @@ export function CampusWorkspace({
           replace: !pushed,
           state: { campus: key },
         });
-        setExpand(false);
+        setExpand(undefined);
       }
       const matches = (slot: Slot) =>
         slot.session === session && slot.page === page;
@@ -318,9 +320,7 @@ export function CampusWorkspace({
       sheetOpen,
       openSheet,
       closeSheet,
-      wide,
       expand,
-      hide,
       pdf,
       artifact,
       zen,
@@ -450,7 +450,7 @@ export function CampusWorkspace({
                         ? "page"
                         : undefined
                     }
-                    aria-label={key === "toolbox" ? label : campusTitles[key]}
+                    aria-label={label}
                     title={key === "toolbox" ? label : campusTitles[key]}
                     onClick={() =>
                       show({
@@ -487,11 +487,11 @@ export function CampusWorkspace({
                   </button>
                 ))}
               </div>
-              {wide && (
+              {!mobile && (
                 <button
                   type="button"
                   className={styles.toggle}
-                  onClick={() => setExpand((prev) => !prev)}
+                  onClick={() => setExpand(!expand)}
                 >
                   <StudyIcon name={expand ? "reply" : "expand"} />
                   {expand ? "显示对话" : "展开工具"}
@@ -499,6 +499,7 @@ export function CampusWorkspace({
               )}
               {!wide &&
                 !mobile &&
+                expand &&
                 selected &&
                 selected !== "studio" &&
                 citeLabel[selected] && (
