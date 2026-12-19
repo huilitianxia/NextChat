@@ -16,7 +16,12 @@ import ConfirmIcon from "../icons/confirm.svg";
 import ReloadIcon from "../icons/reload.svg";
 import GithubIcon from "../icons/github.svg";
 
-import { Plugin, usePluginStore, FunctionToolService } from "../store/plugin";
+import {
+  Plugin,
+  usePluginStore,
+  FunctionToolService,
+  loadBuiltinPlugins,
+} from "../store/plugin";
 import {
   PasswordInput,
   List,
@@ -27,12 +32,18 @@ import {
 } from "./ui-lib";
 import Locale from "../locales";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import clsx from "clsx";
 
 export function PluginPage() {
   const navigate = useNavigate();
   const pluginStore = usePluginStore();
+  useEffect(() => {
+    if (!pluginStore._hasHydrated) return;
+    const controller = new AbortController();
+    void loadBuiltinPlugins(controller.signal);
+    return () => controller.abort();
+  }, [pluginStore._hasHydrated]);
 
   const allPlugins = pluginStore.getAll();
   const [searchPlugins, setSearchPlugins] = useState<Plugin[]>([]);

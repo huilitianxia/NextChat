@@ -230,46 +230,35 @@ export const usePluginStore = createPersistStore(
   {
     name: StoreKey.Plugin,
     version: 1,
-    onRehydrateStorage(state) {
-      // Skip store rehydration on server side
-      if (typeof window === "undefined") {
-        return;
-      }
-
-      fetch("./plugins.json")
-        .then((res) => res.json())
-        .then((res) => {
-          if (!Array.isArray(res)) return;
-          return Promise.all(
-            res.map((item: any) =>
-              // skip get schema
-              state.get(item.id)
-                ? item
-                : fetch(item.schema)
-                    .then((res) => res.text())
-                    .then((content) => ({
-                      ...item,
-                      content,
-                    }))
-                    .catch((e) => item),
-            ),
-          ).then((builtinPlugins: any) => {
-            builtinPlugins
-              .filter((item: any) => item?.content)
-              .forEach((item: any) => {
-                const plugin = state.create(item);
-                state.updatePlugin(plugin.id, (plugin) => {
-                  const tool = FunctionToolService.add(plugin, true);
-                  plugin.title = tool.api.definition.info.title;
-                  plugin.version = tool.api.definition.info.version;
-                  plugin.builtin = true;
-                });
-              });
-          });
-        })
-        .catch(() => {
-          /* Optional built-in schemas must not break login/rehydration. */
-        });
-    },
   },
 );
+
+// Only the plugin catalogue needs these optional third-party schemas.
+// Do not start network requests while restoring the chat or sign-in stores.
+export async function loadBuiltinPlugins(signal: AbortSignal) {
+  const state = usePluginStore.getState();
+  try {
+    const response = await fetch("./plugins.json", { signal });
+    if (!response.ok) return;
+    const entries = await response.json();
+    if (!Array.isArray(entries)) return;
+    await Promise.allSettled(
+      entries.map(async (item) => {
+        if (!item?.id || !item.schema || state.get(item.id)) return;
+        const schema = await fetch(item.schema, { signal });
+        if (!schema.ok) return;
+        const content = await schema.text();
+        if (signal.aborted || !content || state.get(item.id)) return;
+        const plugin = state.create({ ...item, content });
+        state.updatePlugin(plugin.id, (entry) => {
+          const tool = FunctionToolService.add(entry, true);
+          entry.title = tool.api.definition.info.title;
+          entry.version = tool.api.definition.info.version;
+          entry.builtin = true;
+        });
+      }),
+    );
+  } catch {
+    // Keep existing plugins available when the catalogue is unreachable.
+  }
+}

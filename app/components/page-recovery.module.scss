@@ -1,0 +1,51 @@
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  padding: max(24px, env(safe-area-inset-top)) 20px
+    max(24px, env(safe-area-inset-bottom));
+  color: var(--black);
+}
+
+.panel {
+  max-width: 25em;
+  margin: auto;
+  text-align: center;
+  line-height: 1.65;
+  font-size: 15px;
+
+  > svg {
+    width: 42px;
+    height: 42px;
+  }
+  h2 {
+    margin: 12px 0 8px;
+    font-size: 21px;
+  }
+  p {
+    margin: 8px 0 18px;
+    opacity: 0.84;
+  }
+  button {
+    margin: 4px;
+    min-height: 44px;
+    border: var(--border-in-light);
+    border-radius: 12px;
+    background: var(--surface-raised);
+    color: var(--black);
+    padding: 8px 16px;
+    cursor: pointer;
+    font: inherit;
+  }
+  button:active {
+    transform: scale(0.98);
+  }
+}
+.actions button:first-child {
+  background: var(--primary);
+  color: var(--white);
+}

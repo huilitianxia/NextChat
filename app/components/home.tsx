@@ -13,9 +13,9 @@ import { useMobileScreen } from "../utils";
 import { useMobileViewport } from "../utils/mobile-viewport";
 import { IosInstallHint } from "./ios-install-hint";
 
-import dynamic from "next/dynamic";
 import { Path, SlotID, ServiceProvider } from "../constant";
-import { ErrorBoundary } from "./error";
+import { PageBoundary, PagePending, lazyPage } from "./page-recovery";
+import { ShareRoute } from "./share-route";
 
 import { getISOLang, getLang } from "../locales";
 
@@ -37,6 +37,7 @@ import { type ClientApi, getClientApi } from "../client/api";
 import { useAccessStore } from "../store";
 import clsx from "clsx";
 import { useFinale } from "../store/finale";
+import { useCampusUI } from "../store/campus";
 import { STORAGE_ERROR_EVENT } from "../utils/indexedDB-storage";
 import { showToast } from "./ui-lib";
 
@@ -49,21 +50,18 @@ export function Loading(props: { noLogo?: boolean }) {
   );
 }
 
-const Artifacts = dynamic(async () => (await import("./artifacts")).Artifacts, {
-  loading: () => <Loading noLogo />,
-});
-
-const Settings = dynamic(async () => (await import("./settings")).Settings, {
-  loading: () => <Loading noLogo />,
-});
-
-const Chat = dynamic(async () => (await import("./chat")).Chat, {
-  loading: () => <Loading noLogo />,
-});
-
-const NewChat = dynamic(async () => (await import("./new-chat")).NewChat, {
-  loading: () => <Loading noLogo />,
-});
+const Artifacts = lazyPage("学习成果", async () => ({
+  default: (await import("./artifacts")).Artifacts,
+}));
+const Settings = lazyPage("设置", async () => ({
+  default: (await import("./settings")).Settings,
+}));
+const Chat = lazyPage("对话", async () => ({
+  default: (await import("./chat")).Chat,
+}));
+const NewChat = lazyPage("新对话", async () => ({
+  default: (await import("./new-chat")).NewChat,
+}));
 const WorkspaceCommands = lazyModal(
   () => import("./workspace-commands"),
   "快捷命令",
@@ -77,7 +75,6 @@ const PdfSplitViewer = lazyModal(
   () => import("./pdf-split-viewer"),
   "PDF 分屏精读器",
 );
-const SharedPreview = lazyModal(() => import("./shared-preview"), "分享预览");
 
 export function useSwitchTheme() {
   const mobile = useMobileScreen();
@@ -168,11 +165,11 @@ function Screen() {
   const config = useAppConfig();
   const zen = useFinale((state) => state.zen);
   const pdf = useFinale((state) => state.pdf);
+  const hasArtifact = useCampusUI((state) => Boolean(state.artifact));
   const location = useLocation();
   const isArtifact = location.pathname.includes(Path.Artifacts);
   const isHome = location.pathname === Path.Home;
   const isAuth = location.pathname === Path.Auth;
-  const isShare = /^\/?share=/.test(location.pathname);
   const access = useAccessStore();
   useEffect(() => {
     const onStorageError = (event: Event) =>
@@ -181,23 +178,19 @@ function Screen() {
     return () =>
       window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
   }, []);
-  useEffect(() => {
-    if (isShare) window.dispatchEvent(new Event("campus:share"));
-  }, [isShare, location.pathname]);
 
   const isMobileScreen = useMobileScreen();
   useMobileViewport(isMobileScreen);
   const drawer = isMobileScreen && isHome && !zen;
   const shouldTightBorder =
     getClientConfig()?.isApp || (config.tightBorder && !isMobileScreen);
-  if (isShare) return null;
 
   if (
     !config._hasHydrated ||
     !access._hasHydrated ||
     (!access.configReady && !isAuth)
   ) {
-    return <Loading />;
+    return <PagePending title="工作台" />;
   }
   if (!isAuth && !access.isAuthorized()) {
     return (
@@ -251,11 +244,11 @@ function Screen() {
             <PdfSplitViewer
               key={`pdf-${access.friendProfile?.identityId || "public"}`}
             />
-          ) : (
+          ) : hasArtifact ? (
             <ArtifactPreview
               key={`artifact-${access.friendProfile?.identityId || "public"}`}
             />
-          ))}
+          ) : null)}
         <WorkspaceCommands
           key={`commands-${access.friendProfile?.identityId || "public"}`}
         />
@@ -310,7 +303,7 @@ export function useLoadData() {
   }, [authorized]);
 }
 
-export function Home() {
+function WorkspaceApp() {
   useSwitchTheme();
   useLoadData();
   useHtmlLang();
@@ -326,12 +319,18 @@ export function Home() {
   }
 
   return (
-    <ErrorBoundary>
-      <SharedPreview>
-        <Router>
-          <Screen />
-        </Router>
-      </SharedPreview>
-    </ErrorBoundary>
+    <Router>
+      <ShareRoute>
+        <Screen />
+      </ShareRoute>
+    </Router>
+  );
+}
+
+export function Home() {
+  return (
+    <PageBoundary title="工作台">
+      <WorkspaceApp />
+    </PageBoundary>
   );
 }
