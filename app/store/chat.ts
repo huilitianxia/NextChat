@@ -59,7 +59,9 @@ import {
   currentIdentity,
   identityChanging,
   identityStorageKey,
+  registerIdentityStore,
 } from "../utils/identity-storage";
+import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
 import { reportStorageError } from "../utils/indexedDB-storage";
 import { workflowInstruction } from "../config/workflow-templates";
 import {
@@ -106,6 +108,7 @@ export type ChatMessage = RequestMessage & {
   presentationDraft?: import("../utils/deck-schema").PresentationDraft;
   date: string;
   streaming?: boolean;
+  interrupted?: boolean;
   isError?: boolean;
   id: string;
   model?: ModelType;
@@ -270,6 +273,40 @@ const DEFAULT_CHAT_STATE = {
 };
 const SESSION_INDEX_KEY = "chat-session-index";
 
+// A restored message can say it is streaming even though its request died
+// with the previous page. Never restart a paid request without a user action.
+function recoverInterruptedSession(session: ChatSession) {
+  if (!session.messages?.some((message) => message.streaming)) return session;
+  const messages = session.messages.slice();
+  for (const [i, message] of messages.entries()) {
+    if (!message.streaming) continue;
+    const request =
+      ChatControllerPool.controllers[
+        ChatControllerPool.key(session.id, message.id)
+      ];
+    if (request && !request.signal.aborted) continue;
+    messages[i] = {
+      ...message,
+      streaming: false,
+      isError: true,
+      interrupted: true,
+    };
+    // As with a transport failure, keep the interrupted turn out of the
+    // next prompt. Its original question and partial answer remain visible.
+    if (message.role === "assistant" && messages[i - 1]?.role === "user") {
+      messages[i - 1] = { ...messages[i - 1], isError: true };
+    }
+  }
+  return { ...session, messages };
+}
+
+let historyGeneration = 0;
+function invalidateHistoryActions() {
+  historyGeneration++;
+  resetComposerDrafts();
+}
+registerIdentityStore(async () => invalidateHistoryActions());
+
 export const useChatStore = createPersistStore(
   DEFAULT_CHAT_STATE,
   (set, _get) => {
@@ -309,6 +346,7 @@ export const useChatStore = createPersistStore(
       },
 
       clearSessions() {
+        invalidateHistoryActions();
         set(() => ({
           sessions: [createEmptySession()],
           currentSessionIndex: 0,
@@ -377,8 +415,7 @@ export const useChatStore = createPersistStore(
       },
 
       deleteSession(index: number) {
-        const deletingLastSession = get().sessions.length === 1;
-        const deletedSession = get().sessions.at(index);
+        const deletedSession = get().sessions[index];
 
         if (!deletedSession) return;
 
@@ -391,16 +428,16 @@ export const useChatStore = createPersistStore(
           sessions.length - 1,
         );
 
-        if (deletingLastSession) {
+        const previous = sessions[index - 1];
+        const next = sessions[index];
+        const placeholder = sessions.length ? null : createEmptySession();
+        if (placeholder) {
           nextIndex = 0;
-          sessions.push(createEmptySession());
+          sessions.push(placeholder);
         }
-
-        // for undo delete action
-        const restoreState = {
-          currentSessionIndex: get().currentSessionIndex,
-          sessions: get().sessions.slice(),
-        };
+        const generation = historyGeneration;
+        const owner = currentIdentity();
+        let undone = false;
 
         set(() => ({
           currentSessionIndex: nextIndex,
@@ -412,7 +449,51 @@ export const useChatStore = createPersistStore(
           {
             text: Locale.Home.Revert,
             onClick() {
-              set(() => restoreState);
+              if (
+                undone ||
+                generation !== historyGeneration ||
+                owner !== currentIdentity() ||
+                identityChanging()
+              )
+                return;
+              undone = true;
+              const current = get().currentSession();
+              const list = get().sessions;
+              if (list.some((s) => s.id === deletedSession.id)) return;
+              // Restore just this row. The student may have started another
+              // conversation, reordered the list, or made a second deletion.
+              const removePlaceholder =
+                placeholder &&
+                !placeholder.messages.length &&
+                !placeholder.workflowId &&
+                placeholder.topic === DEFAULT_TOPIC &&
+                !composerDraft(placeholder).touched;
+              const restored = list.filter(
+                (s) => !removePlaceholder || s !== placeholder,
+              );
+              const right = next ? restored.indexOf(next) : -1;
+              const left = previous ? restored.indexOf(previous) : -1;
+              const at =
+                right >= 0
+                  ? right
+                  : left >= 0
+                  ? left + 1
+                  : placeholder
+                  ? restored.length
+                  : Math.min(index, restored.length);
+              restored.splice(at, 0, deletedSession);
+              const reselect =
+                currentIndex === index &&
+                current === sessions[nextIndex] &&
+                list === sessions &&
+                (!placeholder || removePlaceholder);
+              set({
+                sessions: restored,
+                currentSessionIndex:
+                  reselect || !restored.includes(current)
+                    ? at
+                    : restored.indexOf(current),
+              });
             },
           },
           5000,
@@ -1003,6 +1084,16 @@ export const useChatStore = createPersistStore(
     version: 3.3,
     merge(persistedState, state) {
       const merged = { ...state, ...(persistedState as Partial<typeof state>) };
+      merged.sessions =
+        Array.isArray(merged.sessions) && merged.sessions.length
+          ? merged.sessions.map(recoverInterruptedSession)
+          : state.sessions;
+      if (
+        !Number.isInteger(merged.currentSessionIndex) ||
+        merged.currentSessionIndex < 0 ||
+        merged.currentSessionIndex >= merged.sessions.length
+      )
+        merged.currentSessionIndex = 0;
       try {
         const activeId = window.localStorage.getItem(
           identityStorageKey(SESSION_INDEX_KEY),

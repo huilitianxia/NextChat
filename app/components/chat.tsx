@@ -27,6 +27,7 @@ import React, {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -176,6 +177,7 @@ import campusStyles from "./campus.module.scss";
 import { assertSafePrompt } from "../utils/security-guard";
 import { currentIdentity } from "../utils/identity-storage";
 import { useChatDraft } from "../utils/chat-draft";
+import { composerDraft } from "../utils/composer-draft";
 import {
   CampusLauncher,
   CampusInvite,
@@ -1087,7 +1089,14 @@ function _Chat() {
       setEditImage(pendingImageEdit.src);
     useCampusUI.getState().clearImageEdit();
   }, [pendingImageEdit, session.id]);
-  const originalImages = useRef(new Map<string, File>());
+  const draft = composerDraft(session);
+  const files = useSyncExternalStore(draft.subscribe, draft.read);
+  const {
+    images: attachImages,
+    documents,
+    sources: imageSources,
+    originals: originalImages,
+  } = files;
   const [editSelection, setEditSelection] = useState(0);
   const config = useAppConfig();
   const fontSize =
@@ -1101,6 +1110,9 @@ function _Chat() {
     session.id,
     session.initialPrompt,
   );
+  useEffect(() => {
+    if (userInput) draft.touched = true;
+  }, [draft, userInput]);
   useStudioBridge(session.id, setUserInput);
   const { active: withTools, sheet } = useCampusWorkspace();
   const sheetSwipe = useSwipe("y", (down) =>
@@ -1189,9 +1201,7 @@ function _Chat() {
     setCameraOpen(false);
   }, [session.id]);
   const navigate = useNavigate();
-  const [attachImages, setAttachImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
-  const [documents, setDocuments] = useState<TextAttachment[]>([]);
   const [revisionId, setRevisionId] = useState<string>();
   const revisionDocument = documents.find((doc) => doc.id === revisionId);
   const previewDocument = documents.find((doc) => doc.id === previewId);
@@ -1214,10 +1224,6 @@ function _Chat() {
   const scanChoice = useRef<((range: PdfPageRange | false) => void) | null>(
     null,
   );
-  // Keep page ownership separate from URL equality: two PDF pages can render identically.
-  const imageSources = useRef<
-    Array<{ documentId: string; page: number } | null>
-  >([]);
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
   const dragDepth = useRef(0);
   const uploadInProgress = useRef(false);
@@ -1378,9 +1384,6 @@ function _Chat() {
     preparing.current = true;
     const sentOwner = currentIdentity(),
       sentSession = session.id;
-    const savedImages = [...attachImages],
-      savedDocuments = [...documents],
-      savedSources = [...imageSources.current];
     chatStore
       .onUserInput(
         messageWithAttachments(userInput, documents),
@@ -1391,7 +1394,7 @@ function _Chat() {
         documents.length ? attachmentPages(documents) : undefined,
       )
       .then(() => {
-        originalImages.current.clear();
+        draft.sent(files);
         setUserInput((draft) => (draft === userInput ? "" : draft));
       })
       .catch((e) => {
@@ -1401,17 +1404,11 @@ function _Chat() {
         )
           return;
         reportAttachmentError((e as Error).message);
-        setAttachImages(savedImages);
-        setDocuments(savedDocuments);
-        imageSources.current = savedSources;
       })
       .finally(() => {
         preparing.current = false;
         setIsLoading(false);
       });
-    setAttachImages([]);
-    imageSources.current = [];
-    setDocuments([]);
     setAttachmentError("");
     chatStore.setLastInput(userInput);
     setPromptHints([]);
@@ -1452,7 +1449,10 @@ function _Chat() {
         if (request && !request.signal.aborted) return;
 
         // Check for stale messages restored without an active request.
-        if (m.isError || new Date(m.date).getTime() < stopTiming) {
+        if (
+          !m.interrupted &&
+          (m.isError || new Date(m.date).getTime() < stopTiming)
+        ) {
           if (m.streaming) {
             m.streaming = false;
           }
@@ -2068,8 +2068,8 @@ function _Chat() {
     setUploading(true);
     setAttachmentError("");
     const nextImages = [...attachImages];
-    const nextOriginals = new Map(originalImages.current);
-    const nextImageSources = [...imageSources.current];
+    const nextOriginals = new Map(originalImages);
+    const nextImageSources = [...imageSources];
     const nextDocuments = [...documents];
     const errors: string[] = [];
     let nextAudio: File | undefined;
@@ -2202,10 +2202,12 @@ function _Chat() {
       if (files.length > MAX_FILES)
         errors.push(`一次最多添加 ${MAX_FILES} 个文件，多余文件未添加。`);
       if (active()) {
-        imageSources.current = nextImageSources;
-        originalImages.current = nextOriginals;
-        setAttachImages(nextImages);
-        setDocuments(nextDocuments);
+        draft.update({
+          images: nextImages,
+          documents: nextDocuments,
+          sources: nextImageSources,
+          originals: nextOriginals,
+        });
         if (nextAudio) {
           setAudioFile(nextAudio);
           setAudioOpen(true);
@@ -2220,15 +2222,15 @@ function _Chat() {
   }
 
   function removeDocument(document: TextAttachment) {
-    if (uploadInProgress.current) return;
+    if (uploadInProgress.current || preparing.current) return;
     // Remove only this document's remaining occurrences, including identical pages.
     const remaining = new Map<string, number>();
     document.imageUrls?.forEach((url) =>
       remaining.set(url, (remaining.get(url) ?? 0) + 1),
     );
-    const keptSources: typeof imageSources.current = [];
+    const keptSources: typeof imageSources = [];
     const keptImages = attachImages.filter((image, index) => {
-      const source = imageSources.current[index] ?? null;
+      const source = imageSources[index] ?? null;
       const count = remaining.get(image) ?? 0;
       if (source?.documentId === document.id && count > 0) {
         remaining.set(image, count - 1);
@@ -2237,28 +2239,32 @@ function _Chat() {
       keptSources.push(source);
       return true;
     });
-    imageSources.current = keptSources;
-    setAttachImages(keptImages);
-    setDocuments((items) => items.filter((item) => item.id !== document.id));
+    draft.update({
+      ...files,
+      sources: keptSources,
+      images: keptImages,
+      documents: documents.filter((item) => item.id !== document.id),
+    });
   }
 
   function removeImage(index: number) {
-    if (uploadInProgress.current) return;
-    const source = imageSources.current[index];
+    if (uploadInProgress.current || preparing.current) return;
+    const source = imageSources[index];
     const removed = attachImages[index];
+    const originals = new Map(originalImages);
     if (
       removed &&
       !attachImages.some((value, i) => i !== index && value === removed)
     ) {
-      originalImages.current.delete(removed);
+      originals.delete(removed);
     }
-    const pageIndex = imageSources.current
+    const pageIndex = imageSources
       .slice(0, index)
       .filter((item) => item?.documentId === source?.documentId).length;
-    imageSources.current = imageSources.current.filter((_, i) => i !== index);
-    setAttachImages((images) => images.filter((_, i) => i !== index));
+    const sources = imageSources.filter((_, i) => i !== index);
+    let nextDocuments = documents;
     if (source) {
-      const pages = imageSources.current
+      const pages = sources
         .filter((item) => item?.documentId === source.documentId)
         .map((item) => item!.page);
       const adjustment = pages.length
@@ -2266,23 +2272,27 @@ function _Chat() {
             "、",
           )} 页的图片，其他页面图片已移除。`
         : "手动调整：全部页面图片已移除，现在仅附文件说明与已提取文字。";
-      setDocuments((items) =>
-        items.map((item) =>
-          item.id === source.documentId
-            ? {
-                ...item,
-                imageUrls: item.imageUrls?.filter((_, i) => i !== pageIndex),
-                notice: [item.notice?.split("\n手动调整：")[0], adjustment]
-                  .filter(Boolean)
-                  .join("\n"),
-                text:
-                  item.text.replace(/\n\n\[页面调整\][\s\S]*$/, "") +
-                  `\n\n[页面调整]\n${adjustment}`,
-              }
-            : item,
-        ),
+      nextDocuments = documents.map((item) =>
+        item.id === source.documentId
+          ? {
+              ...item,
+              imageUrls: item.imageUrls?.filter((_, i) => i !== pageIndex),
+              notice: [item.notice?.split("\n手动调整：")[0], adjustment]
+                .filter(Boolean)
+                .join("\n"),
+              text:
+                item.text.replace(/\n\n\[页面调整\][\s\S]*$/, "") +
+                `\n\n[页面调整]\n${adjustment}`,
+            }
+          : item,
       );
     }
+    draft.update({
+      images: attachImages.filter((_, i) => i !== index),
+      originals,
+      sources,
+      documents: nextDocuments,
+    });
   }
 
   function handlePaste(event: React.ClipboardEvent<HTMLTextAreaElement>) {
@@ -2414,7 +2424,7 @@ function _Chat() {
   async function editSelectedImage() {
     const source =
       attachImages[Math.min(editSelection, attachImages.length - 1)];
-    const original = originalImages.current.get(source);
+    const original = originalImages.get(source);
     if (!original) {
       setEditImage(source);
       return;
@@ -3213,7 +3223,8 @@ function _Chat() {
                       ? reportUploadMap(session.messages, message.id)
                       : undefined;
                   const showActions =
-                    !(message.preview || message.content.length === 0) &&
+                    !message.preview &&
+                    (message.content.length > 0 || message.interrupted) &&
                     !isContext;
                   const showTyping = message.preview || message.streaming;
 
@@ -3563,6 +3574,15 @@ function _Chat() {
                                   aria-hidden="true"
                                 />
                               )}
+                            {message.interrupted && (
+                              <div
+                                className={styles["attachment-notice"]}
+                                role="status"
+                                data-export-hide
+                              >
+                                上次回复已中断。点击「重新生成」可再次提问。
+                              </div>
+                            )}
                             {!!message.omittedHistoryTurns && (
                               <div className={styles["attachment-notice"]}>
                                 本次请求省略了 {message.omittedHistoryTurns}{" "}
@@ -4073,7 +4093,7 @@ function _Chat() {
                     aria-label={`待发送图片，共 ${attachImages.length} 张；可左右滚动查看`}
                   >
                     {attachImages.map((image, index) => {
-                      const source = imageSources.current[index];
+                      const source = imageSources[index];
                       const document =
                         source &&
                         documents.find((item) => item.id === source.documentId);
