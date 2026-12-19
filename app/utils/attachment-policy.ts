@@ -22,11 +22,6 @@ export function attachmentBudget(model: string, windowSize?: number) {
     model,
     label: use1M ? "1M" : use256k ? "256k" : "常规",
     limit: use1M ? 500_000 : use256k ? 150_000 : STANDARD_ATTACHMENT_CHARACTERS,
-    hint: use1M
-      ? ""
-      : supports1M
-      ? "将上下文切换至 1M，可添加最多 500,000 字符。"
-      : "切换到支持 1M 上下文的模型，可添加最多 500,000 字符。",
   };
 }
 
@@ -41,10 +36,16 @@ export function fileSizeLabel(bytes: number) {
   )} 字节）`;
 }
 
+// The local revision buffer can be much larger than a single chat request.
+// All send-time hints must describe the limit actually enforced at submit.
+export function documentSendLimit(budget: AttachmentBudget) {
+  return Math.min(DOCUMENT_SEND_CHARACTERS, budget.limit);
+}
+
 export function attachmentLimitLabel(budget: AttachmentBudget) {
-  return `当前模型 ${budget.model}（${
-    budget.label
-  }）每条消息的附件文字上限为 ${numberLabel(budget.limit)} 字符。`;
+  return `每条消息的文档合计最多 ${DOCUMENT_SEND_PAGES} 页、${numberLabel(
+    documentSendLimit(budget),
+  )} 字符。`;
 }
 
 export function attachmentCharacterCount(text: string) {
@@ -184,12 +185,12 @@ export function attachmentOverflowLabel(
 ) {
   const used = alreadyAttached
     ? `已添加 ${numberLabel(alreadyAttached)} 字符，本条还可添加 ${numberLabel(
-        Math.max(0, budget.limit - alreadyAttached),
+        Math.max(0, documentSendLimit(budget) - alreadyAttached),
       )} 字符。`
     : "";
   return `当前文字 ${numberLabel(characters)} 字符。${attachmentLimitLabel(
     budget,
-  )}${used}${budget.hint}`;
+  )}${used}`;
 }
 
 export function attachmentPrefixPercent(kept: number, total: number) {

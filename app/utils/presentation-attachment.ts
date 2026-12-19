@@ -119,6 +119,7 @@ export async function extractPresentationText(
     const readXml = async (path: string) => {
       checkAbort(signal);
       const source = await zip.file(path)?.async("string");
+      checkAbort(signal);
       if (!source || /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(source))
         throw new Error(READ_ERROR);
       const xml = new DOMParser().parseFromString(source, "application/xml");
@@ -126,24 +127,28 @@ export async function extractPresentationText(
         throw new Error(READ_ERROR);
       return xml;
     };
-    const presentation = await readXml("ppt/presentation.xml");
-    const rels = await readXml("ppt/_rels/presentation.xml.rels");
+    const [presentation, rels] = await Promise.all([
+      readXml("ppt/presentation.xml"),
+      readXml("ppt/_rels/presentation.xml.rels"),
+    ]);
     const targets = targetsFor(rels, "ppt/presentation.xml", "slide");
     const slides = presentation.getElementsByTagNameNS("*", "sldId");
     const first = range?.start ?? 1;
     const last = range?.end ?? slides.length;
     if (first < 1 || last > slides.length || last < first)
       throw new Error(READ_ERROR);
-    const pageStarts: number[] = [];
-    for (let index = first - 1; index < last; index++) {
-      pageStarts.push(text.characterCount);
+    async function extractSlide(index: number) {
       const slide = slides[index];
       const id = RELATIONSHIP_NAMESPACES.map((ns) =>
         slide.getAttributeNS(ns, "id"),
       ).find(Boolean);
       const target = id && targets.get(id);
       if (!target) throw new Error(READ_ERROR);
-      const xml = await readXml(target);
+      const relations = target.replace(/([^/]+)$/, "_rels/$1.rels");
+      const [xml, links] = await Promise.all([
+        readXml(target),
+        zip.file(relations) ? readXml(relations) : undefined,
+      ]);
       if (
         verifyTextOnly &&
         Array.from(xml.getElementsByTagName("*")).some(
@@ -174,13 +179,8 @@ export async function extractPresentationText(
       )
         throw new Error(READ_ERROR);
       const paragraphs = slideLines(xml, verifyTextOnly);
-      const relations = target.replace(/([^/]+)$/, "_rels/$1.rels");
-      if (zip.file(relations)) {
-        const notes = targetsFor(
-          await readXml(relations),
-          target,
-          "notesSlide",
-        );
+      if (links) {
+        const notes = targetsFor(links, target, "notesSlide");
         for (const note of notes.values()) {
           if (verifyTextOnly) throw new Error(READ_ERROR);
           const lines = speakerNotes(await readXml(note));
@@ -188,12 +188,25 @@ export async function extractPresentationText(
         }
       }
       if (verifyTextOnly && !paragraphs.length) throw new Error(READ_ERROR);
-      if (text.characterCount) text.append("\n\n");
-      text.append(
-        `[第 ${index + 1} 张幻灯片]\n${
-          paragraphs.join("\n") || "此页无可提取的文字。"
-        }`,
+      return paragraphs.join("\n") || "此页无可提取的文字。";
+    }
+
+    // JSZip yields between reads. Small batches avoid a long chain of
+    // timers on WebKit while preserving slide order and text offsets.
+    const batchSize = 6;
+    const pageStarts: number[] = [];
+    for (let start = first - 1; start < last; start += batchSize) {
+      checkAbort(signal);
+      const count = Math.min(batchSize, last - start);
+      const pages = await Promise.all(
+        Array.from({ length: count }, (_, i) => extractSlide(start + i)),
       );
+      checkAbort(signal);
+      pages.forEach((content, i) => {
+        pageStarts.push(text.characterCount);
+        if (text.characterCount) text.append("\n\n");
+        text.append(`[第 ${start + i + 1} 张幻灯片]\n${content}`);
+      });
     }
     return { pages: slides.length, pageStarts };
   } catch {

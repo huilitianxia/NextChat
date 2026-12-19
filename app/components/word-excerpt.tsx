@@ -80,13 +80,13 @@ export function WordExcerptDialog({
           ) : (
             <>
               {sourcePages > remainingPages
-                ? `Word 记录为 ${numberLabel(
-                    sourcePages,
-                  )} 页，本次最多 ${remainingPages} 页。`
+                ? `原件标注 ${numberLabel(sourcePages)} 页，缺少可靠分页。`
                 : fullCount > available
                 ? `正文超过本次可用的 ${numberLabel(available)} 字符。`
                 : ""}
-              缺少完整分页，可直接勾选章节或段落。按页选取请用 PDF。
+              可勾选章节或段落
+              {fullCount <= available ? "，也可将全部文字作为文本添加" : ""}
+              。需要按页选取时请用 PDF。
             </>
           )}
         </p>

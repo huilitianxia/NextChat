@@ -142,15 +142,21 @@ describe("local attachments", () => {
     ).resolves.toBe(source);
   });
 
-  test("model and session planning choices set the per-message cap and a useful upgrade hint", () => {
+  test("larger revision buffers do not inflate the chat document limit", () => {
     expect(attachmentBudget("gpt-6.2-sol").limit).toBe(500_000);
     expect(attachmentBudget("gpt-6.1-terra", 256_000).limit).toBe(150_000);
     expect(attachmentBudget("gpt-5-mini").limit).toBe(150_000);
     const ordinary = attachmentBudget("gpt-4o", 1_000_000);
     expect(ordinary.limit).toBe(50_000);
-    expect(attachmentOverflowLabel(12_000, ordinary, 45_000)).toMatch(
-      /12,000.*50,000.*5,000.*1M/,
-    );
+    for (const budget of [
+      ordinary,
+      attachmentBudget("gpt-6.2-sol"),
+      attachmentBudget("gpt-5-mini"),
+    ]) {
+      const label = attachmentOverflowLabel(12_000, budget, 25_000);
+      expect(label).toMatch(/12,000.*25 页、30,000.*还可添加 5,000/);
+      expect(label).not.toMatch(/1M|500,000|150,000/);
+    }
   });
 
   test("keeps code fences inside attachments from closing the wrapper", () => {

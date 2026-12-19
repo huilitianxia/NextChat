@@ -182,9 +182,11 @@ export function AttachmentImportDialog({
           {numberLabel(overflow.characterCount)} 字符
         </p>
         <p>
-          为控制用量，每次发送文档合计最多 25 页、30,000 字符。已添加{" "}
-          {numberLabel(alreadyAttached)} 字符，当前可再选{" "}
-          {numberLabel(overflow.available)} 字符。{attachmentLimitLabel(budget)}
+          {attachmentLimitLabel(budget)}
+          {alreadyAttached > 0 &&
+            `本次还可选择 ${
+              pdf?.maxPages !== undefined ? pdf.maxPages + " 页、" : ""
+            }${numberLabel(overflow.available)} 字符。`}
         </p>
         <WholeCourseButton
           file={sourceFile}
@@ -215,7 +217,7 @@ export function AttachmentImportDialog({
           >
             <div className={styles["attachment-page-fields"]}>
               <label>
-                截取前 N 个字符
+                截取开头文字（最多 {numberLabel(kept)} 字符）
                 <input
                   type="number"
                   inputMode="numeric"
@@ -234,7 +236,7 @@ export function AttachmentImportDialog({
                 {error}
               </p>
             )}
-            <button type="submit">仅导入前 N 个字符</button>
+            <button type="submit">添加开头文字</button>
           </form>
         )}
         <p className={styles["attachment-import-detail"]}>

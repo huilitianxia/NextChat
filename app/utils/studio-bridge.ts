@@ -67,7 +67,8 @@ export type CampusRequest = {
   page?: CampusPage;
   topic?: string;
   file?: File;
-  onTransfer?: () => void;
+  onTransfer?: (accepted: boolean) => void;
+  signal?: AbortSignal;
 };
 export const openRequest = "campus:open-workbench";
 export const draftRequest = "campus:append-draft";

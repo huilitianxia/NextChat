@@ -96,7 +96,18 @@ export function CampusWorkspace({
     pending.current = next;
     setIntent(next);
     old?.finish?.(false);
+    if (!old?.signal?.aborted) old?.onTransfer?.(false);
   }, []);
+  useEffect(() => {
+    const signal = intent?.signal;
+    if (!signal) return;
+    const cancel = () => {
+      if (pending.current === intent) replaceIntent();
+    };
+    if (signal.aborted) cancel();
+    else signal.addEventListener("abort", cancel, { once: true });
+    return () => signal.removeEventListener("abort", cancel);
+  }, [intent, replaceIntent]);
   const [wide, setWide] = useState(
     () => window.matchMedia("(min-width: 1080px)").matches,
   );
@@ -253,7 +264,11 @@ export function CampusWorkspace({
         return;
       }
       // Citation tools show their own confirmation in the live iframe.
-      if (sheetOpen && request.page) closeSheet();
+      // Keep the picker in place until this session's reader accepts the
+      // file. A network failure must not navigate behind a modal dialog.
+      const transfer =
+        request.page === "study" && !!request.file && !!request.onTransfer;
+      if (sheetOpen && request.page && !transfer) closeSheet();
       const target = request.page || selected || "home";
       if (!Object.hasOwn(campusTitles, target)) return;
       // Both views share the portal. Filtering and scrolling survive a trip to chat.
@@ -264,7 +279,12 @@ export function CampusWorkspace({
           : request.page === "home"
           ? "start"
           : request.topic;
-      const next = { ...request, page, topic };
+      const next = {
+        ...request,
+        page,
+        topic,
+        fromSession: transfer ? session : undefined,
+      };
       if (
         request.topic &&
         !campusLink(
@@ -276,7 +296,7 @@ export function CampusWorkspace({
         )
       )
         return;
-      if (!active) {
+      if (!active && !transfer) {
         if (pdf) useFinale.setState({ pdf: null });
         if (artifact) useCampusUI.getState().closeArtifact();
         if (zen) useFinale.getState().toggleZen();
@@ -302,7 +322,7 @@ export function CampusWorkspace({
             ? list
             : [...list, { page, session, initialTopic: topic }],
         );
-      setLast((map) => new Map(map).set(session, target));
+      if (!transfer) setLast((map) => new Map(map).set(session, target));
       const needsCommand =
         request.file || request.practice || request.ask || (exists && topic);
       replaceIntent(needsCommand ? next : undefined);
@@ -337,19 +357,32 @@ export function CampusWorkspace({
     window.addEventListener(openRequest, listener);
     return () => window.removeEventListener(openRequest, listener);
   }, [show]);
-  const finish = useCallback((request: Intent, accepted: boolean) => {
-    if (pending.current !== request) return;
-    pending.current = undefined;
-    setIntent(undefined);
-    if (accepted) request.onTransfer?.();
-    request.finish?.(accepted);
-    if (!accepted && request.file)
-      showToast("文件还没载入。请先完成当前编辑，再回「课件与模型」打开。");
-    else if (!accepted && request.practice)
-      showToast("请先完成工作室里的编辑，再回课件重试。");
-    else if (!accepted && request.ask)
-      showToast("请先打开内容或完成当前编辑，再引用到对话。");
-  }, []);
+  const finish = useCallback(
+    (request: Intent, accepted: boolean) => {
+      if (pending.current !== request) return;
+      pending.current = undefined;
+      setIntent(undefined);
+      if (request.fromSession) {
+        if (
+          request.signal?.aborted ||
+          request.fromSession !== session ||
+          !live(session, owner)
+        )
+          return;
+        if (accepted) show({ page: "study" });
+        request.onTransfer?.(accepted);
+        return;
+      }
+      request.finish?.(accepted);
+      if (!accepted && request.file)
+        showToast("文件还没载入。请先完成当前编辑，再回「课件与模型」打开。");
+      else if (!accepted && request.practice)
+        showToast("请先完成工作室里的编辑，再回课件重试。");
+      else if (!accepted && request.ask)
+        showToast("请先打开内容或完成当前编辑，再引用到对话。");
+    },
+    [show, session, owner],
+  );
   const end = async () => {
     if (
       !(await showConfirm(
@@ -531,7 +564,17 @@ export function CampusWorkspace({
                     recent={recent}
                     active={visible}
                     owner={owner}
-                    intent={visible ? intent : undefined}
+                    intent={
+                      intent?.fromSession
+                        ? intent.fromSession === session &&
+                          intent.fromSession === slot.session &&
+                          intent.page === slot.page
+                          ? intent
+                          : undefined
+                        : visible
+                        ? intent
+                        : undefined
+                    }
                     dispatch={show}
                     done={finish}
                   />

@@ -119,7 +119,7 @@ import {
   savedAttachmentIssue,
   attachmentPrefixPercent,
   attachmentPages,
-  DOCUMENT_SEND_CHARACTERS,
+  documentSendLimit,
   DOCUMENT_SEND_PAGES,
   characterPrefix,
   fileSizeLabel,
@@ -1929,7 +1929,7 @@ function _Chat() {
   ): Promise<DocumentAttachment | undefined> {
     const maxCharacters = Math.max(
       0,
-      Math.min(DOCUMENT_SEND_CHARACTERS, budget.limit) - alreadyAttached,
+      documentSendLimit(budget) - alreadyAttached,
     );
     const maxPages = Math.max(0, DOCUMENT_SEND_PAGES - alreadyPages);
     if (!maxCharacters || (!maxPages && attachmentKind(file) === "pdf"))
@@ -2178,12 +2178,7 @@ function _Chat() {
         } catch (error) {
           if (!active()) return;
           if (error instanceof AttachmentFileSizeError) {
-            const budget = currentBudget();
-            errors.push(
-              `${file.name}：${error.message}${attachmentLimitLabel(budget)}${
-                budget.hint
-              }`,
-            );
+            errors.push(`${file.name}：${error.message}`);
             continue;
           }
           errors.push(

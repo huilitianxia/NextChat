@@ -30,6 +30,7 @@ export type Slot = {
   initialTopic?: string;
 };
 export type Intent = CampusRequest & {
+  fromSession?: string;
   practice?: unknown;
   finish?: (ok: boolean) => void;
   ask?: boolean;
@@ -76,6 +77,7 @@ export function ToolFrame({
   const path = campusUrl(page);
   const src = path + (initialTopic ? "#" + initialTopic : "");
   const delivered = useRef(new WeakSet<Intent>());
+  const loadingFor = useRef(new WeakSet<Intent>());
   const trusted = useCallback(() => {
     const doc = ref.current?.contentDocument;
     return doc?.location.origin === window.location.origin &&
@@ -104,13 +106,20 @@ export function ToolFrame({
     return () => window.clearTimeout(timeout);
   }, [phase, attempt]);
   useEffect(() => {
-    if (
-      !active ||
-      !intent ||
-      phase === "loading" ||
-      delivered.current.has(intent)
-    )
+    if (!intent || intent.signal?.aborted || delivered.current.has(intent))
       return;
+    if (!active && !(page === "study" && intent.fromSession === session))
+      return;
+    if (phase === "loading") {
+      loadingFor.current.add(intent);
+      return;
+    }
+    if (phase === "error" && intent.file && !loadingFor.current.has(intent)) {
+      loadingFor.current.add(intent);
+      setPhase("loading");
+      retry((n) => n + 1);
+      return;
+    }
     delivered.current.add(intent);
     const doc = trusted();
     if (!doc || phase === "error" || !live(session, owner))
@@ -124,7 +133,7 @@ export function ToolFrame({
       }),
     );
     done(intent, accepted);
-  }, [active, done, intent, owner, phase, session, trusted]);
+  }, [active, done, intent, owner, phase, session, trusted, page]);
   useEffect(() => {
     const doc = trusted();
     if (!active || phase !== "ready" || !doc || !live(session, owner)) return;
