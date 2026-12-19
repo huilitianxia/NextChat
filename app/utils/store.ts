@@ -7,6 +7,7 @@ import { nanoid } from "nanoid";
 import {
   indexedDBStorage,
   lightweightStorage,
+  protectLocalRecord,
 } from "@/app/utils/indexedDB-storage";
 import {
   currentIdentity,
@@ -63,7 +64,11 @@ export function createPersistStore<T extends object, M>(
   const oldOonRehydrateStorage = persistOptions?.onRehydrateStorage;
   persistOptions.onRehydrateStorage = (state) => {
     oldOonRehydrateStorage?.(state);
-    return () => state.setHasHydrated(true);
+    const key = scoped ? identityStorageKey(originalName) : originalName;
+    return (_, error) => {
+      if (error && storage === indexedDBStorage) protectLocalRecord(key);
+      state.setHasHydrated(true);
+    };
   };
 
   const store = create(

@@ -1106,13 +1106,7 @@ function _Chat() {
   const [showExport, setShowExport] = useState(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const [userInput, setUserInput] = useChatDraft(
-    session.id,
-    session.initialPrompt,
-  );
-  useEffect(() => {
-    if (userInput) draft.touched = true;
-  }, [draft, userInput]);
+  const [userInput, setUserInput] = useChatDraft(session);
   useStudioBridge(session.id, setUserInput);
   const { active: withTools, sheet } = useCampusWorkspace();
   const sheetSwipe = useSwipe("y", (down) =>

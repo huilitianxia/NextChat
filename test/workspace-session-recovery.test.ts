@@ -64,6 +64,30 @@ test("an empty saved list or unusable index still has a selected conversation", 
   expect(restore([chat().currentSession()], -7).currentSessionIndex).toBe(0);
 });
 
+test("missing session settings can be rebuilt without replacing the actual messages", () => {
+  const message = createMessage({ content: "保留问题" });
+  const restored = restore([{ id: "old", messages: [message] } as ChatSession]);
+  expect(restored.sessions[0].messages[0]).toEqual(message);
+  expect(restored.sessions[0].mask.context).toEqual([]);
+  expect(restored.sessions[0].mask.modelConfig.model).toBeTruthy();
+  expect(restored.sessions[0].stat.charCount).toBe(0);
+});
+
+test("one damaged conversation does not prevent the others from being read", () => {
+  const a = chat().currentSession();
+  const saved = [
+    null,
+    a,
+    { id: "broken", messages: {} },
+    { ...a, messages: [null] },
+  ] as unknown as ChatSession[];
+  const restored = restore(saved);
+  expect(restored.sessions).toHaveLength(2);
+  expect(restored.sessions[0]).toEqual(a);
+  expect(restored.sessions[1].id).not.toEqual(a.id);
+  expect(restored.sessions[1].messages).toEqual([]);
+});
+
 test("undo merges one conversation and keeps later edits, deletions and selection", () => {
   const a = chat().currentSession();
   chat().newSession();

@@ -6,19 +6,57 @@ export const STORAGE_FULL_MESSAGE =
   "浏览器存储空间已满。新内容仍在当前页面，可先复制或导出，再释放存储空间。";
 
 let lastStorageError = 0;
+let pendingWarning = "";
+let stalled = false;
+const protectedRecords = new Set<string>();
+
+// An unavailable or unreadable record must never be replaced by a freshly
+// initialized (empty) store. Only this tab enters temporary mode.
+export function protectLocalRecord(name: string) {
+  protectedRecords.add(name);
+  reportStorageError(new Error("unreadable local record"));
+}
+
+export function takeStorageWarning() {
+  const message = pendingWarning;
+  pendingWarning = "";
+  return message;
+}
+
+async function readDatabase(name: string) {
+  if (stalled) throw new Error("storage unavailable");
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      get<string>(name),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => {
+          // A blocked IDB open can prevent every subsequent store from
+          // hydrating. Do not queue writes against the unopened database.
+          stalled = true;
+          reject(new Error("database open timed out"));
+        }, 8000);
+      }),
+    ]);
+  } catch (error) {
+    protectedRecords.add(name);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 export function reportStorageError(error: unknown) {
-  if (typeof window === "undefined" || Date.now() - lastStorageError < 4000)
+  if (typeof window === "undefined" || Date.now() - lastStorageError < 30000)
     return;
   lastStorageError = Date.now();
   const quota =
     (error as { name?: string } | null)?.name === "QuotaExceededError";
+  pendingWarning = quota
+    ? STORAGE_FULL_MESSAGE
+    : "无法完整读写本地资料，新内容可能只保留在本页。离开前请先复制或导出。";
   window.dispatchEvent(
-    new CustomEvent(STORAGE_ERROR_EVENT, {
-      detail: quota
-        ? STORAGE_FULL_MESSAGE
-        : "本地存储暂不可用，当前页面的新内容可能无法保存。",
-    }),
+    new CustomEvent(STORAGE_ERROR_EVENT, { detail: pendingWarning }),
   );
 }
 
@@ -59,11 +97,11 @@ export async function readLocalRecord(name: string): Promise<string | null> {
   try {
     await writes.get(name);
     const legacy = legacyItem(name);
-    const saved = await get<string>(name);
+    const saved = await readDatabase(name);
     const pendingWrite = writes.get(name);
     if (pendingWrite) {
       await pendingWrite;
-      return (await get<string>(name)) ?? null;
+      return (await readDatabase(name)) ?? null;
     }
     if (
       legacy !== null &&
@@ -85,6 +123,8 @@ export function writeLocalRecord(name: string, value: string | null) {
   const operation = (writes.get(name) ?? Promise.resolve())
     .catch(() => {})
     .then(async () => {
+      if (stalled || protectedRecords.has(name))
+        throw new Error("storage protected");
       if (value === null) await del(name);
       else await set(name, value);
       removeLegacy(name);
@@ -120,14 +160,14 @@ export const lightweightStorage = {
     const local = legacyItem(name);
     let saved: string | undefined;
     try {
-      saved = await get<string>(name);
+      saved = await readDatabase(name);
       if (saved == null) return local;
       const preferred =
         local !== null && lastUpdated(local) > lastUpdated(saved)
           ? local
           : saved;
       window.localStorage.setItem(name, preferred);
-      await del(name);
+      if (window.localStorage.getItem(name) === preferred) await del(name);
       return preferred;
     } catch (error) {
       if (local === null) reportStorageError(error);
@@ -142,8 +182,11 @@ export const lightweightStorage = {
       return;
     try {
       window.localStorage.setItem(name, value);
+      if (window.localStorage.getItem(name) !== value)
+        throw new Error("storage not writable");
       // A previous write may have fallen back to IndexedDB in private mode.
-      void del(name).catch(() => {});
+      if (!stalled && !protectedRecords.has(name))
+        void del(name).catch(() => {});
     } catch (error) {
       reportStorageError(error);
       await indexedDBStorage.setItem(name, value);

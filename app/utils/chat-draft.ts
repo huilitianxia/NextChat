@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { SetStateAction } from "react";
+import type { ChatSession } from "../store/chat";
+import { composerDraft } from "./composer-draft";
 import { hideCredentials } from "./local-privacy";
 import { UNFINISHED_INPUT } from "../constant";
 import { currentIdentity, identityStorageKey } from "./identity-storage";
@@ -9,13 +11,15 @@ import {
   writeLocalRecord,
 } from "./indexedDB-storage";
 
-export function useChatDraft(sessionId: string, initialPrompt = "") {
+export function useChatDraft(session: ChatSession) {
+  const draft = composerDraft(session);
+  const { id: sessionId, initialPrompt = "" } = session;
   const owner = currentIdentity();
   const key = identityStorageKey(UNFINISHED_INPUT(sessionId), owner);
   const initial = useRef(initialPrompt);
-  const edited = useRef(false);
-  const current = useRef("");
-  const [value, setValue] = useState("");
+  const edited = useRef(draft.text !== undefined);
+  const [value, setValue] = useState(() => draft.text?.value ?? "");
+  const current = useRef(value);
 
   const setDraft = useCallback(
     (next: SetStateAction<string>) => {
@@ -25,17 +29,21 @@ export function useChatDraft(sessionId: string, initialPrompt = "") {
         typeof next === "function" ? next(current.current) : next;
       setValue(current.current);
       if (owner !== "locked") {
-        void writeLocalRecord(
-          key,
-          hideCredentials(current.current) || null,
-        ).catch(reportStorageError);
+        const saved = { value: hideCredentials(current.current) };
+        draft.touched = true;
+        draft.text = saved;
+        void writeLocalRecord(key, saved.value || null)
+          .then(() => {
+            if (draft.text === saved) draft.text = undefined;
+          })
+          .catch(reportStorageError);
       }
     },
-    [key, owner],
+    [key, owner, draft],
   );
 
   useEffect(() => {
-    if (owner === "locked") return;
+    if (owner === "locked" || edited.current) return;
     let active = true;
     void readLocalRecord(key).then((saved) => {
       if (!active || edited.current || currentIdentity() !== owner) return;

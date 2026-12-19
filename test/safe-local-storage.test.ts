@@ -1,3 +1,4 @@
+import { jest } from "@jest/globals";
 import { safeLocalStorage } from "../app/utils";
 
 describe("safeLocalStorage", () => {
@@ -36,5 +37,21 @@ describe("safeLocalStorage", () => {
     storage.setItem("k", "first");
     storage.setItem("k", "second");
     expect(storage.getItem("k")).toBe("second");
+  });
+
+  test("also tolerates denied operations after the object itself was obtained", () => {
+    const block = () => {
+      throw new DOMException("blocked", "SecurityError");
+    };
+    try {
+      jest.spyOn(Storage.prototype, "getItem").mockImplementation(block);
+      jest.spyOn(Storage.prototype, "setItem").mockImplementation(block);
+      jest.spyOn(Storage.prototype, "removeItem").mockImplementation(block);
+      expect(storage.getItem("lang")).toBeNull();
+      expect(() => storage.setItem("lang", "cn")).not.toThrow();
+      expect(() => storage.removeItem("lang")).not.toThrow();
+    } finally {
+      jest.restoreAllMocks();
+    }
   });
 });

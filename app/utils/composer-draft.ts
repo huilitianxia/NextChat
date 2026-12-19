@@ -25,6 +25,9 @@ function createDraft() {
   }
   return {
     touched: false,
+    // Keep the redacted text locally while a database write is pending or
+    // unavailable. Empty text is meaningful (a cleared or sent draft).
+    text: undefined as { value: string } | undefined,
     subscribe(notify: () => void) {
       listeners.add(notify);
       return () => listeners.delete(notify);

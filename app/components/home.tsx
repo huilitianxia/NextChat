@@ -44,7 +44,10 @@ import { useAccessStore } from "../store";
 import clsx from "clsx";
 import { useFinale } from "../store/finale";
 import { useCampusUI } from "../store/campus";
-import { STORAGE_ERROR_EVENT } from "../utils/indexedDB-storage";
+import {
+  STORAGE_ERROR_EVENT,
+  takeStorageWarning,
+} from "../utils/indexedDB-storage";
 import { showToast } from "./ui-lib";
 
 export function Loading(props: { noLogo?: boolean; startup?: boolean }) {
@@ -218,9 +221,12 @@ function Screen() {
   const isAuth = location.pathname === Path.Auth;
   const access = useAccessStore();
   useEffect(() => {
-    const onStorageError = (event: Event) =>
-      showToast((event as CustomEvent<string>).detail);
+    const onStorageError = () => {
+      const warning = takeStorageWarning();
+      if (warning) showToast(warning, undefined, 6500);
+    };
     window.addEventListener(STORAGE_ERROR_EVENT, onStorageError);
+    onStorageError();
     return () =>
       window.removeEventListener(STORAGE_ERROR_EVENT, onStorageError);
   }, []);

@@ -76,8 +76,8 @@ export const useWorkspacePreferences = create<
 }));
 registerIdentityStore(async (id) => {
   useWorkspacePreferences.setState(read(id));
-  if (typeof localStorage === "undefined") return;
   try {
+    if (typeof localStorage === "undefined") return;
     if (id === "locked")
       localStorage.removeItem("nextchat:appearance:identity");
     else localStorage.setItem("nextchat:appearance:identity", id);

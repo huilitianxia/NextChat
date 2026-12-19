@@ -72,3 +72,41 @@ test("moves an existing light access record to localStorage for reload", async (
   expect(localStorage.getItem("access")).toBe(access);
   expect(database.has("access")).toBe(false);
 });
+
+test("an unreadable history cannot be overwritten by an empty initialized store", async () => {
+  database.set("unavailable-chat", "previous data");
+  get.mockRejectedValueOnce(new DOMException("blocked", "SecurityError"));
+  expect(await readLocalRecord("unavailable-chat")).toBeNull();
+  await indexedDBStorage.setItem(
+    "unavailable-chat",
+    JSON.stringify({ state: { _hasHydrated: true, sessions: [] } }),
+  );
+  expect(database.get("unavailable-chat")).toBe("previous data");
+  await writeLocalRecord("different-session", "separate");
+  expect(database.get("different-session")).toBe("separate");
+});
+
+test("a blocked open has a single bounded delay and late reads cannot write over stored material", async () => {
+  jest.useFakeTimers();
+  try {
+    const current = "already saved";
+    database.set("slow-store", current);
+    let release!: (value: string) => void;
+    get.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          release = resolve;
+        }),
+    );
+    const read = readLocalRecord("slow-store");
+    await jest.advanceTimersByTimeAsync(8200);
+    expect(await read).toBeNull();
+    expect(await readLocalRecord("same-database")).toBeNull();
+    await expect(writeLocalRecord("slow-store", "unsafe")).rejects.toThrow();
+    release(current);
+    await Promise.resolve();
+    expect(database.get("slow-store")).toBe(current);
+  } finally {
+    jest.useRealTimers();
+  }
+});

@@ -64,7 +64,10 @@ import {
   registerIdentityStore,
 } from "../utils/identity-storage";
 import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
-import { reportStorageError } from "../utils/indexedDB-storage";
+import {
+  protectLocalRecord,
+  reportStorageError,
+} from "../utils/indexedDB-storage";
 import { workflowInstruction } from "../config/workflow-templates";
 import {
   activeSummary,
@@ -303,6 +306,82 @@ function recoverInterruptedSession(session: ChatSession) {
 }
 
 let historyGeneration = 0;
+
+// A legacy conversation can be missing its display/model settings. Rebuild
+// those defaults without discarding other conversations or their messages.
+function restoreSessions(saved: ChatSession[], fallback: ChatSession[]) {
+  const usable: ChatSession[] = [];
+  const seen = new Set<string>();
+  let damaged = !Array.isArray(saved);
+  function validMessage(m: ChatMessage) {
+    return (
+      !!m &&
+      typeof m.role === "string" &&
+      (typeof m.content === "string" ||
+        (Array.isArray(m.content) &&
+          m.content.every(
+            (part) =>
+              !!part &&
+              (part.type === "text"
+                ? typeof part.text === "string"
+                : part.type === "image_url" &&
+                  typeof part.image_url?.url === "string"),
+          )))
+    );
+  }
+  for (const item of Array.isArray(saved) ? saved : []) {
+    if (!item || !Array.isArray(item.messages)) {
+      damaged = true;
+      continue;
+    }
+    let session = item;
+    if (!item.messages.every(validMessage)) {
+      damaged = true;
+      session = { ...session, messages: item.messages.filter(validMessage) };
+    }
+    if (
+      !item.mask?.modelConfig?.model ||
+      !Array.isArray(item.mask?.context) ||
+      !item.mask.context.every(validMessage) ||
+      !item.stat ||
+      typeof item.topic !== "string" ||
+      !item.id ||
+      typeof item.id !== "string" ||
+      seen.has(item.id)
+    ) {
+      const initial = createEmptySession();
+      const context = Array.isArray(item.mask?.context)
+        ? item.mask.context.filter(validMessage)
+        : [];
+      if (item.mask?.context && context.length !== item.mask.context.length)
+        damaged = true;
+      session = {
+        ...initial,
+        ...session,
+        id:
+          typeof item.id === "string" && item.id && !seen.has(item.id)
+            ? item.id
+            : initial.id,
+        topic: typeof item.topic === "string" ? item.topic : initial.topic,
+        stat: { ...initial.stat, ...item.stat },
+        mask: {
+          ...initial.mask,
+          ...item.mask,
+          context,
+          modelConfig: item.mask?.modelConfig?.model
+            ? { ...initial.mask.modelConfig, ...item.mask.modelConfig }
+            : initial.mask.modelConfig,
+        },
+      };
+    }
+    seen.add(session.id);
+    usable.push(recoverInterruptedSession(session));
+  }
+  // Never save a partial recovery over the original source.
+  if (damaged) protectLocalRecord(identityStorageKey(StoreKey.Chat));
+  return usable.length ? usable : fallback;
+}
+
 function invalidateHistoryActions() {
   historyGeneration++;
   resetComposerDrafts();
@@ -1096,10 +1175,8 @@ export const useChatStore = createPersistStore(
     version: 3.3,
     merge(persistedState, state) {
       const merged = { ...state, ...(persistedState as Partial<typeof state>) };
-      merged.sessions =
-        Array.isArray(merged.sessions) && merged.sessions.length
-          ? merged.sessions.map(recoverInterruptedSession)
-          : state.sessions;
+      merged.sessions = restoreSessions(merged.sessions, state.sessions);
+      if (typeof merged.lastInput !== "string") merged.lastInput = "";
       if (
         !Number.isInteger(merged.currentSessionIndex) ||
         merged.currentSessionIndex < 0 ||
