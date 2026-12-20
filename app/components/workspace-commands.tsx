@@ -6,7 +6,7 @@ import { openCampus, openStudio } from "../utils/studio-bridge";
 import { WORKFLOWS } from "../config/workflow-templates";
 import { MAJOR_LABELS } from "../config/user-profiles";
 import { Path } from "../constant";
-import { useChatStore } from "../store";
+import { useAccessStore, useChatStore } from "../store";
 import { currentIdentity } from "../utils/identity-storage";
 import { useCampusUI } from "../store/campus";
 import { useWorkspacePreferences } from "../store/workspace-preferences";
@@ -33,6 +33,9 @@ export default function WorkspaceCommands({
   const navigate = useNavigate(),
     preferences = useWorkspacePreferences();
   const owner = currentIdentity();
+  const handoffReady = useAccessStore(
+    (state) => state.identityVerified && !!state.accessCode,
+  );
   useEffect(() => {
     const timer = setTimeout(() => input.current?.focus(), 60);
     return () => clearTimeout(timer);
@@ -74,6 +77,16 @@ export default function WorkspaceCommands({
         "物理化学 化工原理 反应级数 作图 药学 临床 模拟问诊 MWORKS Quartus Multisim 建筑声学 展板",
       run: () => openStudio(),
     },
+    ...(handoffReady
+      ? [
+          {
+            id: "handoff",
+            title: "跨设备续聊",
+            keywords: "手机 电脑 同步 扫码 迁移 传送 接收 续聊码",
+            run: () => navigate(Path.Chat, { state: { handoff: "" } }),
+          },
+        ]
+      : []),
     {
       id: "zen",
       title: "切换专注阅读",

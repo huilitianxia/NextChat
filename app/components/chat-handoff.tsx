@@ -258,6 +258,13 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                   <strong>在手机和电脑之间接着聊</strong>
                   <p>
                     两台设备用同一访问密码。每次只传一段对话，后续修改不会自动更新。
+                    <a
+                      href="/continue.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      查看续聊指南
+                    </a>
                   </p>
                 </div>
               </div>

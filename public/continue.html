@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fdfdfb" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="把校园工作台里的一段问答从电脑带到手机，也可以从手机传回电脑。"
+    />
+    <title>跨设备续聊 · 校园工作台</title>
+    <link rel="icon" href="data:," />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --paper: #fdfdfb;
+        --ink: #153934;
+        --body: #465f5d;
+        --green: #116659;
+        --border: #d8e4db;
+        --soft: #e5efe8;
+        --warm: #99501c;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        font:
+          16px/1.72 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
+        color: var(--body);
+        -webkit-text-size-adjust: 100%;
+      }
+      main {
+        margin: auto;
+        max-width: 852px;
+        padding: max(14px, env(safe-area-inset-top))
+          max(22px, env(safe-area-inset-right))
+          max(22px, env(safe-area-inset-bottom))
+          max(22px, env(safe-area-inset-left));
+      }
+      header,
+      .brand,
+      .action,
+      footer,
+      .step {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+        gap: 1em;
+      }
+      header {
+        min-height: 56px;
+        margin-bottom: 18px;
+      }
+      .brand {
+        font-weight: 720;
+        color: var(--ink);
+        font-size: 18px;
+        gap: 10px;
+      }
+      a {
+        color: var(--green);
+        font-size: 14px;
+        font-weight: 600;
+        text-underline-offset: 4px;
+      }
+      a:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #df9c41;
+        outline-offset: 4px;
+        border-radius: 5px;
+      }
+      header a {
+        padding: 10px 0;
+        text-decoration: none;
+      }
+      h1,
+      h2,
+      p,
+      ol,
+      figure {
+        margin: 0;
+      }
+      h1,
+      h2,
+      b,
+      strong {
+        color: var(--ink);
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 26px;
+        padding: 30px 38px;
+        border-radius: 28px;
+        background: linear-gradient(115deg, #e7f3eb, #f1f4ea);
+        border: 1px solid #d8e7d8;
+      }
+      h1 {
+        margin: 4px 0 12px;
+        font-size: clamp(27px, 4.7vw, 38px);
+        letter-spacing: -0.04em;
+        line-height: 1.34;
+      }
+      .hero p {
+        max-width: 25em;
+      }
+      .action {
+        justify-content: center;
+        gap: 18px;
+        margin-top: 20px;
+        border-radius: 14px;
+        min-height: 48px;
+        padding: 0 22px;
+        background: var(--green);
+        color: white;
+        font-size: 16px;
+        text-decoration: none;
+        width: max-content;
+      }
+      .action:hover {
+        background: #0b5047;
+      }
+      .action:active,
+      summary:active {
+        opacity: 0.8;
+      }
+      .action svg {
+        width: 20px;
+        height: 20px;
+      }
+      figure {
+        display: grid;
+        justify-items: center;
+        gap: 5px;
+        line-height: 1.45;
+        font-size: 13px;
+      }
+      figure svg {
+        display: block;
+        border-radius: 13px;
+        max-width: 100%;
+        height: auto;
+      }
+      ol {
+        padding: 6px 8px 0;
+        list-style: none;
+      }
+      .step {
+        align-items: flex-start;
+        gap: 18px;
+        padding: 22px 0;
+      }
+      .step + .step {
+        border-top: 1px solid var(--border);
+      }
+      .num {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        background: var(--soft);
+        color: var(--green);
+        border-radius: 50%;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      h2 {
+        font-size: 19px;
+        line-height: 1.5;
+        margin: 2px 0 5px;
+      }
+      .step p + p {
+        margin-top: 6px;
+      }
+      aside {
+        padding: 16px 20px;
+        background: #fbf3e8;
+        border-radius: 16px;
+        font-size: 14px;
+        color: #61472f;
+      }
+      aside b {
+        color: var(--warm);
+      }
+      details {
+        margin: 5px 8px 0;
+        border-bottom: 1px solid var(--border);
+      }
+      summary {
+        color: var(--ink);
+        font-weight: 600;
+        cursor: pointer;
+        padding: 14px 0;
+        line-height: 1.6;
+      }
+      details p {
+        margin-bottom: 14px;
+        font-size: 15px;
+      }
+      footer {
+        font-size: 13px;
+        margin: 18px 8px 0;
+        flex-wrap: wrap;
+      }
+      .print {
+        display: none;
+      }
+      @media (max-width: 620px) {
+        main {
+          padding-inline: max(16px, env(safe-area-inset-left))
+            max(16px, env(safe-area-inset-right));
+        }
+        header {
+          margin-bottom: 10px;
+          min-height: 42px;
+        }
+        body {
+          font-size: 15px;
+          line-height: 1.7;
+        }
+        .hero {
+          display: block;
+          border-radius: 20px;
+          padding: 20px;
+        }
+        .hero h1 {
+          margin: 0 0 8px;
+        }
+        .action {
+          margin-top: 14px;
+          width: 100%;
+        }
+        figure {
+          display: none;
+        }
+        ol {
+          padding: 3px 2px 0;
+        }
+        .step {
+          gap: 12px;
+          padding: 17px 0;
+        }
+        h2 {
+          font-size: 17px;
+          margin-top: 1px;
+        }
+        .num {
+          height: 29px;
+          width: 29px;
+          font-size: 14px;
+        }
+        aside {
+          padding: 14px 16px;
+        }
+        details,
+        footer {
+          margin-inline: 3px;
+        }
+        footer {
+          gap: 4px 16px;
+        }
+      }
+      @media print {
+        @page {
+          size: A4;
+          margin: 14mm;
+        }
+        * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        main {
+          padding: 0;
+        }
+        header {
+          margin-bottom: 8px;
+        }
+        .hero {
+          padding: 16px 24px;
+        }
+        .action,
+        header a,
+        details,
+        footer {
+          display: none;
+        }
+        .print {
+          display: block;
+          margin-top: 14px;
+          font-size: 14px;
+        }
+        .step {
+          padding: 14px 0;
+        }
+        figure {
+          display: grid;
+        }
+      }
+    </style>
+  </head>
+  <body id="campus-handoff-guide">
+    <main>
+      <header>
+        <div class="brand">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="34"
+            height="34"
+            aria-hidden="true"
+            viewBox="0 0 64 64"
+          >
+            <rect width="64" height="64" rx="14" fill="#E7F9F7" />
+            <g transform="translate(8 9)">
+              <path
+                d="M22.8 38.2C23.4 31.8 20.4 28.7 15.4 26.5C8.2 23.4 4.4 17.8 3.2 8.8C2.9 7.2 4.1 6.8 5.3 7.6C11.2 11.4 20.7 10.6 24 20.9C25.8 14.2 30.4 11.3 36 9.5C40.1 8.2 42.2 6.5 43.3 5C44.2 3.9 45.5 4.3 45.4 5.9C44.7 16.7 40 24 32 27.4C28 29 26.5 31.4 26.1 36.4L22.8 38.2Z"
+                fill="#29BFB7"
+              />
+              <path
+                d="M24 20.9C26.6 26.2 31.2 24.3 37 21.2C32.7 25.6 26.3 29.6 26.1 36.4L22.8 38.2C23.4 31.8 20.4 28.7 15.4 26.5C8.2 23.4 4.4 17.8 3.2 8.8C2.9 7.2 4.1 6.8 5.3 7.6C11.2 11.4 20.7 10.6 24 20.9Z"
+                fill="#128B9F"
+              />
+              <path
+                d="M3.2 8.8C4.4 17.8 8.2 23.4 15.4 26.5C20.4 28.7 23.4 31.8 22.8 38.2L26.1 36.4C22.7 23 11 22.5 3.2 8.8Z"
+                fill="#15638A"
+              />
+              <path
+                d="M7 39.3C16 39.3 20.1 31.2 30.8 31.2C35.9 31.2 40.4 33.9 42.7 36C43.8 37 43.1 38 41.9 37.6C36.2 36 30.1 36.7 24 40.2C17.8 43.8 10.2 43.6 6.3 41.2C5 40.4 5.6 39.3 7 39.3Z"
+                fill="#0DA599"
+              />
+              <path
+                d="M23.1 1.3Q23.6-.2 24.2 1.3C25.3 5.9 26.8 7.2 30.3 8Q32.6 8.6 30.3 9.3C26.3 10.3 25.3 11.4 24.2 15.3Q23.6 17.1 23.1 15.3C22.2 11.3 20.9 10 17.1 9.3Q15.1 8.6 17.1 8C21.2 7 22.1 6 23.1 1.3Z"
+                fill="#EEA630"
+              />
+            </g>
+          </svg>
+          校园工作台
+        </div>
+        <a href="https://www.20060426.xyz/#/chat">进入问答 ↗</a>
+      </header>
+      <section class="hero" aria-labelledby="welcome">
+        <div>
+          <h1 id="welcome">换台设备，接着聊</h1>
+          <p>
+            电脑和手机各自保存对话。用同一访问密码登录，就能把选中的一段问答传到另一台设备。
+          </p>
+          <a class="action" href="https://www.20060426.xyz/#/continue"
+            >打开跨设备续聊<svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+          ></a>
+        </div>
+        <figure>
+          <svg height="164" width="164" viewBox="0 0 41 41" role="img">
+            <title>打开校园工作台的续聊入口</title>
+            <path
+              fill="#FFFFFF"
+              d="M0,0 h41v41H0z"
+              shape-rendering="crispEdges"
+            ></path>
+            <path
+              fill="#0d3734"
+              d="M4 4h7v1H4zM12 4h1v1H12zM14 4h7v1H14zM23 4h6v1H23zM30,4 h7v1H30zM4 5h1v1H4zM10 5h1v1H10zM17 5h1v1H17zM19 5h2v1H19zM22 5h1v1H22zM25 5h1v1H25zM28 5h1v1H28zM30 5h1v1H30zM36,5 h1v1H36zM4 6h1v1H4zM6 6h3v1H6zM10 6h1v1H10zM13 6h2v1H13zM19 6h2v1H19zM23 6h6v1H23zM30 6h1v1H30zM32 6h3v1H32zM36,6 h1v1H36zM4 7h1v1H4zM6 7h3v1H6zM10 7h1v1H10zM13 7h1v1H13zM15 7h2v1H15zM18 7h1v1H18zM20 7h1v1H20zM22 7h2v1H22zM25 7h1v1H25zM28 7h1v1H28zM30 7h1v1H30zM32 7h3v1H32zM36,7 h1v1H36zM4 8h1v1H4zM6 8h3v1H6zM10 8h1v1H10zM12 8h1v1H12zM15 8h1v1H15zM19 8h3v1H19zM24 8h3v1H24zM30 8h1v1H30zM32 8h3v1H32zM36,8 h1v1H36zM4 9h1v1H4zM10 9h1v1H10zM12 9h1v1H12zM14 9h1v1H14zM17 9h1v1H17zM19 9h1v1H19zM22 9h2v1H22zM25 9h1v1H25zM27 9h2v1H27zM30 9h1v1H30zM36,9 h1v1H36zM4 10h7v1H4zM12 10h1v1H12zM14 10h1v1H14zM16 10h1v1H16zM18 10h1v1H18zM20 10h1v1H20zM22 10h1v1H22zM24 10h1v1H24zM26 10h1v1H26zM28 10h1v1H28zM30,10 h7v1H30zM15 11h2v1H15zM19 11h1v1H19zM22 11h4v1H22zM27 11h1v1H27zM5 12h7v1H5zM13 12h3v1H13zM17 12h1v1H17zM19 12h3v1H19zM23 12h1v1H23zM27 12h1v1H27zM31 12h2v1H31zM36,12 h1v1H36zM4 13h3v1H4zM8 13h1v1H8zM11 13h1v1H11zM13 13h2v1H13zM19 13h3v1H19zM23 13h1v1H23zM26 13h3v1H26zM30 13h2v1H30zM33 13h2v1H33zM36,13 h1v1H36zM4 14h1v1H4zM6 14h1v1H6zM10 14h3v1H10zM15 14h1v1H15zM19 14h1v1H19zM21 14h1v1H21zM26 14h1v1H26zM28 14h2v1H28zM32 14h1v1H32zM34 14h1v1H34zM4 15h1v1H4zM6 15h1v1H6zM11 15h6v1H11zM21 15h4v1H21zM27 15h1v1H27zM32,15 h5v1H32zM4 16h1v1H4zM8 16h7v1H8zM16 16h3v1H16zM20 16h1v1H20zM24 16h6v1H24zM32 16h2v1H32zM35,16 h2v1H35zM4 17h2v1H4zM8 17h1v1H8zM13 17h2v1H13zM17 17h3v1H17zM21 17h2v1H21zM25 17h1v1H25zM28 17h1v1H28zM30 17h1v1H30zM34,17 h3v1H34zM6 18h2v1H6zM9 18h7v1H9zM17 18h1v1H17zM19 18h4v1H19zM24 18h2v1H24zM29 18h5v1H29zM35 18h1v1H35zM9 19h1v1H9zM11 19h1v1H11zM13 19h1v1H13zM15 19h5v1H15zM22 19h1v1H22zM25 19h1v1H25zM29 19h2v1H29zM32 19h1v1H32zM34 19h1v1H34zM4 20h3v1H4zM8 20h1v1H8zM10 20h1v1H10zM12 20h1v1H12zM15 20h4v1H15zM20 20h1v1H20zM24 20h1v1H24zM28 20h2v1H28zM31 20h2v1H31zM36,20 h1v1H36zM4 21h1v1H4zM11 21h1v1H11zM16 21h2v1H16zM19 21h2v1H19zM23 21h1v1H23zM25 21h7v1H25zM33 21h2v1H33zM36,21 h1v1H36zM5 22h2v1H5zM10 22h5v1H10zM19 22h1v1H19zM21 22h2v1H21zM25 22h1v1H25zM30 22h3v1H30zM34 22h1v1H34zM6 23h3v1H6zM13 23h1v1H13zM16 23h2v1H16zM21 23h3v1H21zM25 23h3v1H25zM29 23h1v1H29zM31 23h4v1H31zM36,23 h1v1H36zM4 24h1v1H4zM8 24h1v1H8zM10 24h1v1H10zM12 24h1v1H12zM15 24h5v1H15zM25 24h1v1H25zM28 24h2v1H28zM31 24h3v1H31zM36,24 h1v1H36zM4 25h1v1H4zM7 25h1v1H7zM9 25h1v1H9zM11 25h2v1H11zM14 25h1v1H14zM17 25h2v1H17zM21 25h2v1H21zM24 25h4v1H24zM30 25h1v1H30zM33 25h1v1H33zM36,25 h1v1H36zM4 26h1v1H4zM9 26h2v1H9zM18 26h3v1H18zM23 26h1v1H23zM26 26h1v1H26zM29 26h1v1H29zM32 26h2v1H32zM35 26h1v1H35zM4 27h1v1H4zM6 27h3v1H6zM11 27h2v1H11zM14 27h1v1H14zM16 27h5v1H16zM22 27h4v1H22zM29 27h2v1H29zM32,27 h5v1H32zM4 28h1v1H4zM6 28h1v1H6zM9 28h2v1H9zM12 28h1v1H12zM15 28h4v1H15zM20 28h5v1H20zM28 28h5v1H28zM12 29h1v1H12zM17 29h1v1H17zM23 29h1v1H23zM26 29h3v1H26zM32 29h1v1H32zM34,29 h3v1H34zM4 30h7v1H4zM12 30h1v1H12zM15 30h2v1H15zM18 30h1v1H18zM21 30h1v1H21zM26 30h3v1H26zM30 30h1v1H30zM32 30h1v1H32zM34 30h2v1H34zM4 31h1v1H4zM10 31h1v1H10zM12 31h3v1H12zM17 31h3v1H17zM24 31h1v1H24zM27 31h2v1H27zM32 31h4v1H32zM4 32h1v1H4zM6 32h3v1H6zM10 32h1v1H10zM12 32h1v1H12zM15 32h6v1H15zM22 32h1v1H22zM24 32h3v1H24zM28 32h6v1H28zM36,32 h1v1H36zM4 33h1v1H4zM6 33h3v1H6zM10 33h1v1H10zM12 33h2v1H12zM15 33h4v1H15zM21 33h2v1H21zM25 33h1v1H25zM27 33h1v1H27zM29 33h1v1H29zM32 33h1v1H32zM34 33h1v1H34zM36,33 h1v1H36zM4 34h1v1H4zM6 34h3v1H6zM10 34h1v1H10zM12 34h7v1H12zM21 34h2v1H21zM24 34h2v1H24zM27 34h5v1H27zM33 34h1v1H33zM4 35h1v1H4zM10 35h1v1H10zM12 35h5v1H12zM20 35h3v1H20zM25 35h1v1H25zM27 35h1v1H27zM29 35h2v1H29zM32 35h3v1H32zM4 36h7v1H4zM15 36h2v1H15zM21 36h1v1H21zM24 36h1v1H24zM27 36h2v1H27zM30 36h2v1H30zM35 36h1v1H35z"
+              shape-rendering="crispEdges"
+            ></path>
+          </svg>
+          <figcaption>扫码打开入口，里面没有对话</figcaption>
+        </figure>
+      </section>
+      <ol>
+        <li class="step">
+          <span class="num" aria-hidden="true">1</span>
+          <div>
+            <h2>在有记录的设备上生成续聊码</h2>
+            <p>
+              用原来聊天的浏览器打开工作台。手机先点左上角菜单，在「最近的对话」旁点<b>「续聊」</b>，选中对话，等回答结束后点<b>「生成续聊码」</b>。
+            </p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">2</span>
+          <div>
+            <h2>把这段对话发给自己</h2>
+            <p>
+              <b>短对话</b
+              >可以用手机相机扫刚生成的码，或点「复制续聊链接」，在另一台设备的问答输入框粘贴。
+            </p>
+            <p>
+              <b>长对话</b
+              >可以点「下载加密文件」。把文件发给自己，在另一台设备点问答框的回形针，选择这个文件。
+            </p>
+          </div>
+        </li>
+        <li class="step">
+          <span class="num" aria-hidden="true">3</span>
+          <div>
+            <h2>核对标题，点「接收并继续聊」</h2>
+            <p>
+              记录会加入这台设备的历史。手动续聊只传这一次的问答文字，后续想传回去，再操作一次即可。
+            </p>
+          </div>
+        </li>
+      </ol>
+      <aside>
+        <b>续聊码、链接和文件只发给自己。</b>
+        知道你访问密码的人拿到它们也能读对话。附件、图片和草稿留在原设备，回复里引用的文字会一起传送。
+      </aside>
+      <details>
+        <summary>登录后没看到原来的对话，怎么办？</summary>
+        <p>
+          先回到原来聊天的设备，确认用的是同一个浏览器、同一个浏览器用户和原来的访问密码。微信内置浏览器、桌面应用和手机浏览器可能各自保存记录。找到原对话前，先别清空浏览器数据或卸载应用。
+        </p>
+      </details>
+      <details>
+        <summary>扫码打开了微信页面，怎么在常用浏览器里继续？</summary>
+        <p>
+          回原设备复制续聊链接，在常用浏览器或已安装工作台的问答框粘贴。也可以点「续聊」里的「在这里接收」选择文件。如果文件名已被改过，请用「选择续聊文件」打开。
+        </p>
+      </details>
+      <details>
+        <summary>能传全部对话和学习手账吗？</summary>
+        <p>
+          在「设置与数据」里找到「跨设备迁移」，按提示导出加密漫游包。去另一台设备的同一位置导入。若侧栏显示「同步」，还可以分别在两台设备上选择自动同步对话。
+        </p>
+      </details>
+      <p class="print">
+        续聊入口　https://www.20060426.xyz/#/continue<br />找不到记录时，请先回到原来的设备和浏览器，暂时不要清除数据。
+      </p>
+      <footer>
+        <span>校园工作台 · 跨设备续聊</span
+        ><a href="https://www.20060426.xyz/#/continue"
+          >www.20060426.xyz/#/continue</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>

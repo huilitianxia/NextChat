@@ -2814,6 +2814,18 @@ function _Chat() {
                 <StudyIcon name="library" />
                 学习成果
               </button>
+              {accessStore.identityVerified && accessStore.accessCode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobilePanel(null);
+                    setHandoff("");
+                  }}
+                >
+                  <StudyIcon name="devices" />
+                  跨设备续聊
+                </button>
+              )}
               <button type="button" onClick={() => setMobilePanel("theme")}>
                 外观
               </button>
@@ -4333,7 +4345,7 @@ function _Chat() {
           onClose={() => setHandoff(undefined)}
           onContinue={() => {
             setHandoff(undefined);
-            navigate(Path.Chat);
+            navigate(Path.Chat, { replace: true });
           }}
         />
       )}
