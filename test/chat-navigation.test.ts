@@ -1,6 +1,8 @@
 import {
   captureTurn,
   pageStart,
+  readingLocation,
+  rememberReading,
   revealTurn,
   visibleHeadings,
 } from "../app/utils/chat-navigation";
@@ -63,6 +65,25 @@ test("focuses only the requested heading, removes temporary markers and respects
   expect(list.scrollTop).toBe(708);
 });
 
+test("a tab can restore its clipped position without storing conversation text or marking a search result", () => {
+  const { list, visible } = windowFixture();
+  const key = "reading-own-thread";
+  rememberReading(key, list, false);
+  const where = readingLocation(key, "own-thread");
+  expect(where).toMatchObject({
+    messageId: "visible",
+    offset: -19,
+    sessionId: "own-thread",
+  });
+  expect(sessionStorage.getItem(key)).not.toContain("章节");
+  visible.getBoundingClientRect = () => ({ top: 500, bottom: 655 }) as DOMRect;
+  const stop = revealTurn(list, where!, () => true);
+  expect(list.scrollTop).toBe(919);
+  expect(list.querySelector("[data-collected]")).toBeNull();
+  stop?.();
+  rememberReading(key, list, true);
+  expect(readingLocation(key, "own-thread")).toBeUndefined();
+});
 test("heading order skips hidden reasoning, indented code and nested fences", () => {
   const text = [
     "<think>",

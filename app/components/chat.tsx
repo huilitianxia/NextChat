@@ -3,6 +3,8 @@ import { conversationTitle } from "../utils/conversation-title";
 import { handoffInput, transferFileKind } from "../utils/handoff-entry";
 import {
   captureTurn,
+  readingLocation,
+  rememberReading,
   pageStart,
   revealTurn,
   type TurnLocation,
@@ -196,7 +198,7 @@ import { RealtimeChat } from "@/app/components/realtime-chat";
 import clsx from "clsx";
 import campusStyles from "./campus.module.scss";
 import { assertSafePrompt } from "../utils/security-guard";
-import { currentIdentity } from "../utils/identity-storage";
+import { currentIdentity, identityStorageKey } from "../utils/identity-storage";
 import { useChatDraft } from "../utils/chat-draft";
 import { composerDraft } from "../utils/composer-draft";
 import {
@@ -1205,7 +1207,14 @@ function _Chat() {
   useEffect(() => {
     if (navigator.platform?.toUpperCase().includes("MAC")) setCommandKey("⌘");
   }, []);
-  const [locate, setLocate] = useState<TurnLocation>();
+  const readerOwner = currentIdentity();
+  const bookmark = identityStorageKey(
+    "chat-reading-" + session.id,
+    readerOwner,
+  );
+  const [locate, setLocate] = useState<TurnLocation | undefined>(() =>
+    readingLocation(bookmark, session.id),
+  );
   const pendingCommand = useCampusUI((state) => state.command);
   useEffect(() => {
     if (!pendingCommand) return;
@@ -1862,6 +1871,19 @@ function _Chat() {
   const latestVisible =
     msgRenderIndex + messages.length >= renderMessages.length;
 
+  useLayoutEffect(() => {
+    const list = scrollRef.current;
+    if (!list || readerOwner === "locked") return;
+    const save = () => {
+      if (currentIdentity() === readerOwner)
+        rememberReading(bookmark, list, autoScroll.current);
+    };
+    window.addEventListener("pagehide", save);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      save();
+    };
+  }, [bookmark, readerOwner, autoScroll]);
   const previousPage = useRef(msgRenderIndex);
   useLayoutEffect(() => {
     if (previousPage.current === msgRenderIndex) return;
@@ -1953,7 +1975,8 @@ function _Chat() {
     );
     if (idx < 0) {
       setLocate(undefined);
-      showToast("在当前对话中找不到这条记录。");
+      if (locate.offset === undefined)
+        showToast("在当前对话中找不到这条记录。");
       return;
     }
     const list = scrollRef.current;
@@ -1995,7 +2018,7 @@ function _Chat() {
   const clientConfig = useMemo(() => getClientConfig(), []);
 
   // The lazy chat pane may mount after a student has started typing in a tool.
-  const autoFocus = !isMobileScreen && !withTools;
+  const autoFocus = !isMobileScreen && !withTools && !locate;
   const showMaxIcon = !isMobileScreen && !clientConfig?.isApp;
 
   useCommand({

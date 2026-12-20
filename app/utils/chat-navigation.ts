@@ -1,8 +1,12 @@
 import type { StudyLocation } from "./study-collection";
 import { splitReasoning } from "./reasoning";
 import { hideCredentials } from "./local-privacy";
+import { readTabRecord, saveTabRecord } from "./tab-storage";
 
-export type TurnLocation = StudyLocation & { heading?: number };
+export type TurnLocation = StudyLocation & {
+  heading?: number;
+  offset?: number;
+};
 
 export function visibleHeadings(raw: string) {
   const titles: string[] = [];
@@ -32,22 +36,63 @@ export function pageStart(requested: number, count: number, pageSize: number) {
 // Scroll anchoring is disabled for streamed messages. When a page is added
 // above the viewport or dropped from it, keep the first visible turn at the
 // same screen coordinate, even if the browser clamped scrollTop on removal.
-export function captureTurn(list: HTMLElement) {
+function visibleTurn(list: HTMLElement) {
   const top = list.getBoundingClientRect().top;
   for (const element of Array.from(
     list.querySelectorAll<HTMLElement>('[id^="turn-"]'),
   )) {
     const rect = element.getBoundingClientRect();
     if (rect.bottom <= top || rect.top >= top + list.clientHeight) continue;
-    const offset = rect.top - top;
-    return () => {
-      if (!list.contains(element)) return;
-      const delta =
-        element.getBoundingClientRect().top -
-        list.getBoundingClientRect().top -
-        offset;
-      if (Math.abs(delta) > 0.5) list.scrollTop += delta;
-    };
+    return { element, offset: rect.top - top };
+  }
+}
+
+export function captureTurn(list: HTMLElement) {
+  const anchor = visibleTurn(list);
+  if (!anchor) return;
+  const { element, offset } = anchor;
+  return () => {
+    if (!list.contains(element)) return;
+    const delta =
+      element.getBoundingClientRect().top -
+      list.getBoundingClientRect().top -
+      offset;
+    if (Math.abs(delta) > 0.5) list.scrollTop += delta;
+  };
+}
+
+// This bookmark contains only an id and an offset. A window has a different
+// absolute scrollTop whenever older pages have been unloaded.
+export function rememberReading(
+  key: string,
+  list: HTMLElement,
+  pinned: boolean,
+) {
+  if (!list.clientHeight) return;
+  if (pinned) {
+    saveTabRecord(key, null);
+    return;
+  }
+  const visible = visibleTurn(list);
+  if (!visible) return;
+  saveTabRecord(
+    key,
+    JSON.stringify([visible.element.id.slice(5), visible.offset]),
+  );
+}
+
+export function readingLocation(
+  key: string,
+  sessionId: string,
+): TurnLocation | undefined {
+  const raw = readTabRecord(key);
+  if (!raw) return;
+  try {
+    const [messageId, offset] = JSON.parse(raw);
+    if (typeof messageId === "string" && messageId && Number.isFinite(offset))
+      return { sessionId, kind: "全文", messageId, offset };
+  } catch {
+    /* Ignore an interrupted tab save. */
   }
 }
 
@@ -90,14 +135,20 @@ export function revealTurn(
     if (marker !== highlight) {
       marker?.removeAttribute("data-collected");
       marker = highlight;
-      marker.setAttribute("data-collected", "true");
+      if (location.offset === undefined)
+        marker.setAttribute("data-collected", "true");
     }
     const destination =
       location.kind === "全文" && (location.heading ?? -1) < 0 ? item : marker;
-    const delta =
-      destination.getBoundingClientRect().top -
-      list.getBoundingClientRect().top -
-      14;
+    const rect = destination.getBoundingClientRect();
+    const offset =
+      location.offset === undefined
+        ? 14
+        : Math.max(
+            16 - (rect.bottom - rect.top),
+            Math.min(location.offset, list.clientHeight / 2),
+          );
+    const delta = rect.top - list.getBoundingClientRect().top - offset;
     if (Math.abs(delta) > 0.5) list.scrollTop += delta;
   }
   if (typeof MutationObserver !== "undefined") {
