@@ -32,6 +32,9 @@ const nextConfig = {
   },
   experimental: {
     forceSwcTransforms: true,
+    // Load the private store SDK with Node. Webpack in Next 14.1 cannot
+    // parse the native private-field checks used by its HTTP client.
+    serverComponentsExternalPackages: ["@vercel/blob"],
     outputFileTracingExcludes: { "**": ["android-app/**/*"] },
   },
 };
@@ -44,7 +47,9 @@ if (mode !== "export") {
         headers: [
           {
             key: "Content-Disposition",
-            value: `attachment; filename="lesson-pack.zip"; filename*=UTF-8''${encodeURIComponent("课堂样例包.zip")}`,
+            value: `attachment; filename="lesson-pack.zip"; filename*=UTF-8''${encodeURIComponent(
+              "课堂样例包.zip",
+            )}`,
           },
         ],
       },

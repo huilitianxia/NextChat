@@ -8,12 +8,14 @@ export function retryAfter(request: NextRequest, now = Date.now()) {
   const path = request.nextUrl.pathname;
   const group = path.startsWith("/api/auth/")
     ? "auth"
+    : path === "/api/chat-sync"
+    ? "sync"
     : path === "/api/image-generate" || path === "/api/image-edit"
     ? "art"
     : request.method === "GET" || request.method === "HEAD"
     ? "read"
     : "write";
-  const limit = { auth: 12, read: 120, write: 40, art: 6 }[group];
+  const limit = { auth: 12, read: 120, write: 40, art: 6, sync: 30 }[group];
   const trustedIp =
     process.env.VERCEL === "1"
       ? request.headers.get("x-vercel-forwarded-for") ||

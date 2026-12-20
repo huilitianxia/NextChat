@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getFriendAccessConfig,
+  canSyncProfile,
   matchFriendProfile,
   MAX_ACCESS_CODE_LENGTH,
   identityIdForCode,
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest) {
     return response({
       ...profile,
       identityId: await identityIdForCode(body.code),
+      ...(canSyncProfile(body.code, config) ? { canSync: true } : {}),
     });
   } catch {
     return response({ error: "访问密码格式不正确" }, 400);

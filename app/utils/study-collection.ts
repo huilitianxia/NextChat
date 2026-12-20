@@ -1,4 +1,5 @@
 import type { ChatMessage, ChatSession } from "../store/chat";
+import { conversationTitle } from "./conversation-title";
 import { attachmentPreview } from "./attachment-policy";
 import { codeBlocks, hasTables } from "./doc-io";
 import { presentationKey, readSlideReply } from "./deck-schema";
@@ -62,7 +63,7 @@ export function savedWork(sessions: readonly CollectionSession[]) {
       )
         continue;
       const raw = words(m);
-      const topic = session.topic;
+      const topic = conversationTitle(session);
       const date = String(m.date || "").slice(0, 40);
       const time = Date.parse(date);
       const add = (
@@ -216,7 +217,7 @@ export function findMessages(
   const results: CollectedItem[] = [];
   const ordered = sessions.slice().sort((a, b) => b.lastUpdate - a.lastUpdate);
   for (const session of ordered) {
-    const topic = session.topic || "未命名对话";
+    const topic = conversationTitle(session);
     const title = topic.toLowerCase();
     let showedTitle = false;
     for (let i = session.messages.length - 1; i >= 0; i--) {

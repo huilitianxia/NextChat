@@ -393,6 +393,27 @@ function WorkspaceApp() {
   useHtmlLang();
   const accessHydrated = useAccessStore((state) => state._hasHydrated);
   const configHydrated = useAppConfig((state) => state._hasHydrated);
+  const syncOwner = useAccessStore((state) =>
+    state.identityVerified && state.canSync
+      ? state.friendProfile?.identityId
+      : null,
+  );
+  useEffect(() => {
+    if (!syncOwner) return;
+    let active = true;
+    let stop: (() => void) | undefined;
+    import("../store/chat-sync")
+      .then(({ startChatSync }) => {
+        if (active) stop = startChatSync(syncOwner);
+      })
+      .catch(() => {
+        /* A missing optional chunk must not block local chat. */
+      });
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [syncOwner]);
 
   useEffect(() => {
     if (accessHydrated && configHydrated) useAccessStore.getState().fetch();

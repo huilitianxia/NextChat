@@ -161,6 +161,19 @@ export async function identityIdForCode(code: string): Promise<string> {
   ).join("");
 }
 
+// Call only after matchFriendProfile succeeds. Visitors using the generic CODE
+// are never offered a shared history store, even if a token exists.
+export function canSyncProfile(code: string, config: AccessConfig) {
+  const key = code.trim();
+  return Boolean(
+    process.env.CAMPUS_SYNC_READ_WRITE_TOKEN?.trim() &&
+      key &&
+      config.valid &&
+      config.required &&
+      !config.codes.has(key),
+  );
+}
+
 export async function matchFriendProfile(
   code: string,
   config = getFriendAccessConfig(),

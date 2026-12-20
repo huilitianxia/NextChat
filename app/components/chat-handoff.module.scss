@@ -73,6 +73,30 @@
   .notice {
     color: var(--primary);
   }
+  .recent {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) 24px;
+    background: var(--surface-soft);
+    text-align: left;
+    gap: 4px;
+    small {
+      grid-column: 1;
+      font-weight: 400;
+    }
+    span {
+      grid-column: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    span:last-child {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      color: var(--primary);
+      font-size: 18px;
+    }
+  }
   .error {
     color: var(--error-color);
   }
@@ -100,6 +124,56 @@
       width: 18px;
       height: 18px;
     }
+  }
+}
+.options {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  summary {
+    cursor: pointer;
+    padding-block: 10px;
+    font-weight: 600;
+    span {
+      float: right;
+      font-weight: 400;
+      color: var(--primary);
+    }
+  }
+  .choice,
+  .cloudRow {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 10px;
+    font-weight: 500;
+    cursor: pointer;
+    span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    input[type="checkbox"] {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--primary);
+    }
+  }
+  .cloudRow {
+    justify-content: space-between;
+    cursor: default;
+    button {
+      flex: none;
+    }
+  }
+  .choices {
+    max-height: min(28dvh, 216px);
+    overflow: auto;
+    overscroll-behavior: contain;
   }
 }
 .intro {

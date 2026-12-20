@@ -9,6 +9,7 @@ import {
 } from "@hello-pangea/dnd";
 
 import { useChatStore, DEFAULT_TOPIC } from "../store";
+import { conversationTitle } from "../utils/conversation-title";
 
 import Locale from "../locales";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -164,7 +165,7 @@ export function ChatList(props: { narrow?: boolean }) {
           >
             {sessions.map((item, i) => (
               <ChatItem
-                title={item.topic}
+                title={conversationTitle(item, DEFAULT_TOPIC)}
                 time={item.lastUpdate}
                 count={item.messages.length}
                 key={item.id}

@@ -1,4 +1,5 @@
 import { checkAbort } from "../utils/check-abort";
+import { conversationTitle } from "../utils/conversation-title";
 import { ContextMeter } from "./context-meter";
 import {
   hideCredentials,
@@ -3041,9 +3042,7 @@ function _Chat() {
                     ? compactTools
                       ? "新对话"
                       : null
-                    : !session.topic
-                    ? DEFAULT_TOPIC
-                    : session.topic}
+                    : conversationTitle(session, DEFAULT_TOPIC)}
                 </div>
               </div>
               <div

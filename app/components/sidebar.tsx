@@ -267,6 +267,14 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
   const navigate = useNavigate();
   const chatStore = useChatStore();
   const profile = useAccessStore((state) => state.friendProfile);
+  const canSync = useAccessStore((state) => state.canSync);
+  const hasIdentity = useAccessStore(
+    (state) => state.identityVerified && !!state.accessCode,
+  );
+  useEffect(() => {
+    if (canSync && props.drawer)
+      window.dispatchEvent(new Event("campus:history-opened"));
+  }, [canSync, props.drawer]);
   const mobile = useMobileScreen();
 
   return (
@@ -360,7 +368,7 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
               onClick={() => navigate(Path.Chat, { state: { handoff: "" } })}
             >
               <StudyIcon name="devices" />
-              续聊
+              {canSync ? "同步" : "续聊"}
             </button>
             <button
               type="button"
@@ -378,6 +386,22 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
       </SideBarHeader>
       <SideBarBody>
         <ChatList narrow={shouldNarrow} />
+        {hasIdentity &&
+          !shouldNarrow &&
+          !chatStore.sessions.some((s) => s.messages.length) && (
+            <button
+              type="button"
+              className={styles.deviceHint}
+              onClick={() => navigate(Path.Chat, { state: { handoff: "" } })}
+            >
+              <StudyIcon name="devices" />
+              <span>
+                <strong>在另一台设备聊过？</strong>
+                {canSync ? "开启同步或手动接收" : "用续聊链接或加密文件接收"}
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
       </SideBarBody>
       <SideBarTail
         primaryAction={

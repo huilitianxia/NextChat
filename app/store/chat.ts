@@ -67,6 +67,10 @@ import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
 import { REOPENED_REPLY } from "../utils/concurrent-history";
 import { transferPlan, type Transcript } from "../utils/chat-transcript";
 import {
+  firstTurnSyncMark,
+  type SyncMark,
+} from "../utils/chat-sync-preference";
+import {
   protectLocalRecord,
   reportStorageError,
 } from "../utils/indexedDB-storage";
@@ -141,6 +145,7 @@ export interface ChatStat {
 }
 
 export interface ChatSession {
+  syncMark?: SyncMark;
   handoffOf?: string;
   lastUploadNumber?: number;
   lastRequestTokens?: number;
@@ -402,6 +407,16 @@ export const useChatStore = createPersistStore(
     }
 
     const methods = {
+      applySyncedChats(sessions: ChatSession[]) {
+        const activeId = get().currentSession().id;
+        set({
+          sessions,
+          currentSessionIndex: Math.max(
+            0,
+            sessions.findIndex((s) => s.id === activeId),
+          ),
+        });
+      },
       acceptTranscript(incoming: Transcript) {
         const sessions = get().sessions.slice();
         const plan = transferPlan(sessions, incoming);
@@ -811,6 +826,16 @@ export const useChatStore = createPersistStore(
         // save user's and bot's message
         get().updateTargetSession(session, (session) => {
           const savedUserMessage = uploads.record({ ...userMessage });
+          // An old/imported chat is never implicitly selected just because
+          // the student asks a follow-up after enabling new-chat sync.
+          if (
+            !session.messages.length &&
+            !session.syncMark &&
+            useAccessStore.getState().canSync
+          ) {
+            const mark = firstTurnSyncMark(owner, session.id);
+            if (mark) session.syncMark = mark;
+          }
           botMessage.reportUploadIds = uploads.visibleIds(sendMessages);
           session.lastUploadNumber = uploads.lastNumber;
           session.lastRequestTokens = gauge.total;
@@ -1108,6 +1133,8 @@ export const useChatStore = createPersistStore(
 
         // should summarize topic after chating more than 50 words
         const SUMMARIZE_MIN_LEN = 50;
+        const originalTitle = session.topic;
+        const lastQuestion = messages.at(-1)?.id;
         if (
           (config.enableAutoGenerateTitle &&
             session.topic === DEFAULT_TOPIC &&
@@ -1153,12 +1180,18 @@ export const useChatStore = createPersistStore(
             onFinish(message, responseRes) {
               if (owner !== currentIdentity()) return;
               if (responseRes?.status === 200) {
-                get().updateTargetSession(
-                  session,
-                  (session) =>
-                    (session.topic =
-                      message.length > 0 ? trimTopic(message) : DEFAULT_TOPIC),
-                );
+                const nextTitle = trimTopic(message.trim());
+                if (!nextTitle) return;
+                get().updateTargetSession(session, (current) => {
+                  // A slow title request must not replace a student's rename
+                  // or the result of a later turn on either device.
+                  if (
+                    current.topic === originalTitle &&
+                    current.messages.at(-1)?.id === lastQuestion
+                  ) {
+                    current.topic = nextTitle;
+                  }
+                });
               }
             },
           });

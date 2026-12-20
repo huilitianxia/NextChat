@@ -74,6 +74,7 @@ const DEFAULT_ACCESS_STATE = {
   accessCode: "",
   friendProfile: null as FriendProfile | null,
   identityVerified: false,
+  canSync: false,
   configReady: false,
   startupError: "",
   sessionExpired: false,
@@ -278,7 +279,11 @@ export const useAccessStore = createPersistStore(
         .applyServerDefault(get().defaultModel || DEFAULT_CHAT_MODEL);
       // Campus defaults are pinned; per-conversation allowed model choices remain intact.
       useAppConfig.getState().setDefaultModel(DEFAULT_CHAT_MODEL);
-      set({ identityVerified: true, sessionExpired: false });
+      set({
+        identityVerified: true,
+        sessionExpired: false,
+        canSync: data.canSync === true,
+      });
     },
     clearIdentity() {
       verificationVersion++;
@@ -287,6 +292,7 @@ export const useAccessStore = createPersistStore(
       set({
         accessCode: "",
         friendProfile: null,
+        canSync: false,
         identityVerified: false,
         sessionExpired: false,
         useCustomConfig: false,

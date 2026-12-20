@@ -115,7 +115,8 @@ export function Settings() {
           </button>
         </div>
         <p>
-          对话默认保存在此浏览器。换手机或电脑时，可在「最近的对话」旁点「续聊」。
+          对话默认保存在此浏览器。换手机或电脑时，可在「最近的对话」旁点「
+          {access.canSync ? "同步" : "续聊"}」。
         </p>
       </section>
       <section className={styles.card} aria-label="显示与模型">
@@ -155,7 +156,11 @@ export function Settings() {
         <div className={styles.row}>
           <div>
             <strong>跨设备续聊</strong>
-            <span>选一段对话，扫码或用加密文件在另一台设备继续。</span>
+            <span>
+              {access.canSync
+                ? "在自己的设备上开启自动同步，或用续聊码传一段对话。"
+                : "选一段对话，扫码或用加密文件在另一台设备继续。"}
+            </span>
           </div>
           <button
             type="button"
