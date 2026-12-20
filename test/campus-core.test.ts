@@ -1,8 +1,9 @@
 /** @jest-environment node */
 import { jest } from "@jest/globals";
 const database = new Map<string, any>();
+const read = jest.fn(async (key: string) => database.get(key));
 jest.unstable_mockModule("idb-keyval", () => ({
-  get: async (key: string) => database.get(key),
+  get: read,
   update: async (key: string, apply: (before: unknown) => unknown) => {
     database.set(key, apply(database.get(key)));
   },
@@ -14,6 +15,7 @@ jest.unstable_mockModule("idb-keyval", () => ({
   },
 }));
 const { activateIdentity } = await import("../app/utils/identity-storage");
+const { prepareReferences } = await import("../app/utils/chat-references");
 const {
   splitChunks,
   rankChunks,
@@ -134,6 +136,35 @@ test("received files cannot be indexed as course material, and local previews ma
   ).not.toContain(secret);
   await removeReferenceDocument("private", doc.id);
   expect(await retrieveReferences("private", "建筑声学")).toEqual([]);
+});
+test("unavailable or malformed storage cannot block ordinary questions or claim citations", async () => {
+  read.mockRejectedValueOnce(new Error("Storage blocked"));
+  const missing = await prepareReferences("locked-library", "建筑声学");
+  expect(missing.unavailable).toBe(true);
+  expect(missing.sources).toEqual([]);
+  expect(missing.context).toContain("不能声称");
+  database.set("nextchat:rag:test-a:damaged", { wrong: true });
+  const broken = await prepareReferences("damaged", "复习声学");
+  expect(broken.unavailable).toBe(true);
+  expect(database.get("nextchat:rag:test-a:damaged")).toEqual({ wrong: true });
+  expect(await prepareReferences("empty", "建筑声学")).toEqual({
+    sources: [],
+    context: "",
+  });
+});
+test("an unresponsive library read expires, and account changes never reuse a previous result", async () => {
+  jest.useFakeTimers();
+  try {
+    read.mockImplementationOnce(() => new Promise(() => {}));
+    const blocked = prepareReferences("blocked", "物理");
+    await jest.advanceTimersByTimeAsync(5200);
+    expect((await blocked).unavailable).toBe(true);
+    const old = prepareReferences("slow", "物理");
+    await activateIdentity("test-b");
+    await expect(old).rejects.toThrow("身份已切换");
+  } finally {
+    jest.useRealTimers();
+  }
 });
 test("concurrent library additions honor the 10-document limit", async () => {
   const results = await Promise.allSettled(

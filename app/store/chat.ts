@@ -36,6 +36,7 @@ import Locale, { getLang } from "../locales";
 import { createPersistStore } from "../utils/store";
 import { estimateTokenLength } from "../utils/token";
 import { applyInputTemplate } from "../utils/input-template";
+import { prepareReferences } from "../utils/chat-references";
 import { readTabRecord, saveTabRecord } from "../utils/tab-storage";
 import { ModelConfig, ModelType, useAppConfig } from "./config";
 import { useAccessStore } from "./access";
@@ -128,6 +129,7 @@ export type ChatMessage = RequestMessage & {
   sources?: SourceChunk[];
   webSources?: WebSource[];
   searchNotice?: string;
+  libraryUnavailable?: boolean;
   imageRevision?: ImageRevision;
   quizRecords?: import("../utils/quiz-progress").QuizRecords;
   reportDraft?: import("../utils/report-draft").ReportDraft;
@@ -710,13 +712,11 @@ export const useChatStore = createPersistStore(
         const sendSimulation = pythonSimulation
           ? (await import("../client/python-chat")).requestPythonChat
           : undefined;
-        const { retrieveReferences, referenceContext } = await import(
-          "../utils/local-rag"
-        );
-        const sources =
-          owner === "locked"
-            ? []
-            : await retrieveReferences(session.id, content);
+        const {
+          sources,
+          context: rag,
+          unavailable: libraryUnavailable,
+        } = await prepareReferences(session.id, content);
         if (
           owner !== currentIdentity() ||
           get().currentSession().id !== session.id
@@ -759,6 +759,7 @@ export const useChatStore = createPersistStore(
           streaming: true,
           model: modelConfig.model,
           sources,
+          libraryUnavailable,
           reasoningEffort: useWorkspacePreferences.getState().effort,
         });
 
@@ -795,8 +796,7 @@ export const useChatStore = createPersistStore(
           get().currentSession().id !== session.id
         )
           throw new Error("身份已切换，请重新发送。");
-        const specialist = workflowInstruction(session.workflowId),
-          rag = referenceContext(sources);
+        const specialist = workflowInstruction(session.workflowId);
         let gauge = tokenGauge(
           estimateContext(recentMessages, requestUserMessage, specialist, rag)
             .total,

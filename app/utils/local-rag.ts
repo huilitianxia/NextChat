@@ -14,7 +14,11 @@ import {
   AttachmentTextBuffer,
   attachmentCharacterCount,
 } from "./attachment-policy";
-import { STORAGE_FULL_MESSAGE, reportStorageError } from "./indexedDB-storage";
+import {
+  STORAGE_FULL_MESSAGE,
+  reportStorageError,
+  databaseStalled,
+} from "./indexedDB-storage";
 export type ReferenceDocument = {
   id: string;
   name: string;
@@ -37,9 +41,33 @@ export async function listReferenceDocuments(
   session: string,
 ): Promise<ReferenceDocument[]> {
   const owner = requireOwner();
-  const docs = await get<ReferenceDocument[]>(key(session, owner));
+  const unavailable = () =>
+    new Error("暂时无法读取本会话资料库，请检查浏览器存储权限后重试。");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let docs: ReferenceDocument[] | undefined;
+  try {
+    if (databaseStalled()) throw unavailable();
+    docs = await Promise.race([
+      get<ReferenceDocument[]>(key(session, owner)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(unavailable()), 3200);
+      }),
+    ]);
+  } catch {
+    throw unavailable();
+  } finally {
+    clearTimeout(timer);
+  }
   if (currentIdentity() !== owner)
     throw new Error("身份已切换，资料操作已取消。");
+  if (
+    docs != null &&
+    (!Array.isArray(docs) ||
+      docs.some(
+        (d) => !d || typeof d.name !== "string" || !Array.isArray(d.chunks),
+      ))
+  )
+    throw new Error("本会话资料索引不完整，原有数据已保留。");
   return docs ?? [];
 }
 export function splitChunks(text: string, size = 800, overlap = 150): string[] {

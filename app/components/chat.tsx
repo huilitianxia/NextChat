@@ -1,6 +1,7 @@
 import { checkAbort } from "../utils/check-abort";
 import { conversationTitle } from "../utils/conversation-title";
 import { handoffInput, transferFileKind } from "../utils/handoff-entry";
+import { REFERENCE_MISSING } from "../utils/chat-references";
 import {
   captureTurn,
   readingLocation,
@@ -3766,6 +3767,15 @@ function _Chat() {
                                   sources={message.sources}
                                   links={message.webSources}
                                 />
+                                {message.libraryUnavailable &&
+                                  !message.isError && (
+                                    <p
+                                      role="status"
+                                      className={campusStyles.notice}
+                                    >
+                                      {REFERENCE_MISSING}
+                                    </p>
+                                  )}
                                 {message.searchNotice && (
                                   <p className={campusStyles.notice}>
                                     {message.searchNotice}

@@ -9,6 +9,7 @@ export const STORAGE_FULL_MESSAGE =
 let lastStorageError = 0;
 let pendingWarning = "";
 let stalled = false;
+export const databaseStalled = () => stalled;
 const protectedRecords = new Set<string>();
 
 // An unavailable or unreadable record must never be replaced by a freshly

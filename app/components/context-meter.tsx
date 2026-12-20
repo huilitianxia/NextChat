@@ -9,6 +9,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ChatSession, fillTemplateWith, useChatStore } from "../store/chat";
+import { prepareReferences } from "../utils/chat-references";
 import { workflowInstruction } from "../config/workflow-templates";
 import {
   contextWindow,
@@ -114,14 +115,9 @@ export function ContextMeter({
     const owner = currentIdentity();
     const timer = setTimeout(async () => {
       try {
-        const { retrieveReferences, referenceContext } = await import(
-          "../utils/local-rag"
-        );
-        const [history, sources] = await Promise.all([
+        const [history, references] = await Promise.all([
           useChatStore.getState().getMessagesWithMemory(session),
-          owner === "locked"
-            ? Promise.resolve([])
-            : retrieveReferences(session.id, content),
+          prepareReferences(session.id, content),
         ]);
         const text = fillTemplateWith(content, session.mask.modelConfig);
         const draft = {
@@ -142,10 +138,14 @@ export function ContextMeter({
               history,
               draft,
               workflowInstruction(session.workflowId),
-              referenceContext(sources),
+              references.context,
             ),
           );
-          setError("");
+          setError(
+            references.unavailable
+              ? "资料库暂不可用，估算未包含检索片段。"
+              : "",
+          );
         }
       } catch (e) {
         if (active) {
