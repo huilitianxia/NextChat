@@ -317,6 +317,18 @@
   min-width: 0;
   max-width: 55vw;
   > header {
+    align-items: center;
+    > div {
+      min-width: 0;
+    }
+    button {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+      font-size: 18px;
+      line-height: 1;
+      padding: 0;
+    }
     display: flex;
     justify-content: space-between;
     padding: 16px;
@@ -333,15 +345,26 @@
     }
     strong {
       font-size: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
   .toolbar {
     padding: 0 12px;
     font-size: 12px;
     gap: 5px;
+    justify-content: center;
+    button {
+      min-height: 38px;
+      padding-inline: 9px;
+    }
     input {
-      width: 56px;
-      padding: 5px;
+      width: 48px;
+      padding: 5px 2px;
+      min-height: 38px;
+      text-align: center;
+      font-size: 16px;
     }
     label {
       flex-direction: row;
@@ -351,6 +374,9 @@
 }
 .pdfScroll {
   overflow: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+  overflow-anchor: none;
   flex: 1;
   min-height: 0;
   padding: 12px;
@@ -484,6 +510,34 @@
     z-index: 10000;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
+    box-sizing: border-box;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    > header {
+      padding: 9px 12px;
+    }
+    .toolbar {
+      margin: 7px 0;
+      gap: 5px;
+      padding-inline: 8px;
+      button {
+        min-height: 41px;
+        font-size: 13px;
+        padding-inline: 8px;
+      }
+    }
+  }
+}
+@media (max-width: 360px) {
+  .pdfPane .toolbar {
+    gap: 3px;
+    font-size: 11px;
+    button {
+      padding-inline: 5px;
+      font-size: 12px;
+    }
+    input {
+      width: 39px;
+    }
   }
 }
 @media (max-width: 600px) {

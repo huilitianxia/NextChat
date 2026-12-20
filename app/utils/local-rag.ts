@@ -360,6 +360,26 @@ export async function addReferenceDocument(session: string, file: File) {
   );
 }
 
+// Imported conversations can have citation snapshots without a local
+// reference library. Let the reader check the cited page without re-indexing
+// the whole file or silently adding it to the next model request.
+export async function checkCitationPdf(file: File, source: SourceChunk) {
+  if (
+    !source.page ||
+    file.size > 25 * 1024 * 1024 ||
+    attachmentKind(file) !== "pdf"
+  )
+    throw new Error("请选择不超过 25 MB 的原 PDF。");
+  const pages = await pagesFromFile(file);
+  const original = pages.find((p) => p.page === source.page);
+  const normalize = (text: string) =>
+    hideCredentials(text).replace(/\s/g, "").normalize("NFKC");
+  const needle = normalize(source.text);
+  if (!original || !needle || !normalize(original.text).includes(needle))
+    throw new Error("这份 PDF 在引用页找不到原文，请核对文件版本。");
+  return file.slice(0, file.size, "application/pdf");
+}
+
 export async function attachReferencePdf(
   session: string,
   id: string,

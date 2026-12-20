@@ -322,7 +322,7 @@ function Screen() {
         {!zen &&
           (pdf ? (
             <PdfSplitViewer
-              key={`pdf-${access.friendProfile?.identityId || "public"}`}
+              key={`pdf-${pdf.owner}-${pdf.sessionId}-${pdf.source.id}`}
             />
           ) : hasArtifact ? (
             <ArtifactPreview
