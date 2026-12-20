@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useAccessStore, useChatStore } from "../store";
 import { copyToClipboard } from "../utils";
@@ -22,11 +22,16 @@ import { StudyIcon } from "./study-icon";
 import { conversationTitle } from "../utils/conversation-title";
 import { hasRetry } from "../utils/chat-retry";
 import { lazyModal } from "./lazy-modal";
+import { isWeChatBrowser, shareableFile } from "./wechat-download";
 import styles from "./chat-handoff.module.scss";
 
 const SyncPanel = lazyModal(() => import("./chat-sync-panel"), "自动同步");
 
-type Props = { token: string; onClose: () => void; onContinue: () => void };
+type Props = {
+  token: string | File;
+  onClose: () => void;
+  onContinue: () => void;
+};
 
 // Fractional module widths introduce uneven stripes in dense codes on
 // laptop screens. Keep every dark/light module an integer physical pixel count.
@@ -185,6 +190,34 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
     "校园工作台-续聊-" +
     new Date().toISOString().slice(0, 10) +
     ".campus-chat.txt";
+  const file = useMemo(
+    () =>
+      packet ? new Blob([packet.token], { type: "text/plain" }) : undefined,
+    [packet],
+  );
+  const shareFile = useMemo(
+    () => file && shareableFile(file, filename),
+    [file, filename],
+  );
+  function share() {
+    if (!shareFile || busy) return;
+    void run(
+      async () => {
+        credentials();
+        try {
+          await navigator.share({ files: [shareFile] });
+          return true;
+        } catch (err) {
+          if ((err as Error)?.name === "AbortError") return false;
+          throw new Error("未能打开系统分享，请下载加密文件后发给自己。");
+        }
+      },
+      (shared) => {
+        if (shared)
+          setNotice("在另一台设备的问答框添加刚才的文件，核对后接收。");
+      },
+    );
+  }
   const qr =
     packet && packet.url && packet.url.length <= QR_LIMIT ? packet.url : "";
   return (
@@ -301,7 +334,7 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                             </button>
                           </>
                         )}
-                        {packet && (
+                        {packet && file && (
                           <>
                             {qr ? (
                               <DeviceCode value={qr} />
@@ -316,6 +349,7 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                               {packet.url && (
                                 <button
                                   type="button"
+                                  disabled={busy}
                                   className={styles.primary}
                                   onClick={() =>
                                     void run(
@@ -347,16 +381,11 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                                         "../utils/doc-io"
                                       );
                                       credentials();
-                                      await saveFile(
-                                        new Blob([packet.token], {
-                                          type: "text/plain;charset=utf-8",
-                                        }),
-                                        filename,
-                                      );
+                                      await saveFile(file, filename);
                                     },
                                     () =>
                                       setNotice(
-                                        "已请求保存。请在另一台设备的「续聊」中选择「在这里接收」。",
+                                        "已请求保存。在另一台设备的问答框添加文件，就能预览并接收。",
                                       ),
                                   )
                                 }
@@ -364,6 +393,20 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                                 下载加密文件
                               </button>
                             </div>
+                            {shareFile && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={share}
+                              >
+                                用系统分享加密文件
+                              </button>
+                            )}
+                            {isWeChatBrowser(navigator.userAgent) && (
+                              <small>
+                                微信内无法保存时，请从右上角菜单在浏览器打开工作台。原对话需在创建它的浏览器中传送。
+                              </small>
+                            )}
                             <small>
                               只发给自己。知道访问密码的人拿到链接或文件就能读取对话。
                             </small>
@@ -416,7 +459,7 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                   ) : (
                     <>
                       <p>
-                        在原设备点「最近的对话」旁的「续聊」。打开续聊链接可以直接预览，也可以选择收到的加密文件。
+                        在原设备点「续聊」生成链接或文件。除了在这里接收，也可以直接在问答框粘贴链接或添加加密文件。
                       </p>
                       <label className={styles.file}>
                         <StudyIcon name="attach" />

@@ -35,7 +35,7 @@ export function AuthPage() {
       setPassword("");
       navigate(destination, {
         replace: true,
-        ...(handoff ? { state: { handoff } } : {}),
+        ...(typeof handoff === "string" ? { state: { handoff } } : {}),
       });
     } catch (error) {
       setError(
@@ -61,6 +61,8 @@ export function AuthPage() {
               ? "之前的访问密码已失效，请重新输入。"
               : handoff
               ? "用原设备的访问密码登录，预览这段对话后再决定是否接收。"
+              : handoff === ""
+              ? "用两台设备共用的访问密码登录，打开跨设备续聊。"
               : "输入访问密码，进入你的学习空间。"}
           </p>
           <label htmlFor="friend-password">访问密码</label>

@@ -1,5 +1,6 @@
 import { checkAbort } from "../utils/check-abort";
 import { conversationTitle } from "../utils/conversation-title";
+import { handoffInput, transferFileKind } from "../utils/handoff-entry";
 import {
   browserOffline,
   OFFLINE_HINT,
@@ -226,6 +227,7 @@ const ImageAnnotator = lazyModal(
   "图片精修画布",
 );
 const PhotoCapture = lazyModal(() => import("./photo-capture"), "拍照识题");
+const HandoffPreview = lazyModal(() => import("./chat-handoff"), "跨设备续聊");
 const DocumentRevision = lazyModal(
   () => import("./document-revision"),
   "修改并导出",
@@ -1161,6 +1163,7 @@ function _Chat() {
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [userInput, setUserInput] = useChatDraft(session);
+  const [handoff, setHandoff] = useState<File | string>();
   useStudioBridge(session.id, setUserInput);
   const { active: withTools, sheet } = useCampusWorkspace();
   const sheetSwipe = useSwipe("y", (down) =>
@@ -1401,6 +1404,12 @@ function _Chat() {
     if (uploadInProgress.current || preparing.current) return;
     if (userInput.trim() === "" && !attachImages.length && !documents.length)
       return;
+    const packet = handoffInput(userInput);
+    if (packet) {
+      setHandoff(packet);
+      setUserInput("");
+      return;
+    }
     const redacted = hideCredentials(userInput);
     if (redacted !== userInput) {
       setUserInput(redacted);
@@ -2100,6 +2109,20 @@ function _Chat() {
     preparedImages?: ReadonlyMap<File, string>,
   ) {
     if (!files.length || uploadInProgress.current || preparing.current) return;
+    const transfer = files.find((file) => transferFileKind(file.name));
+    if (transfer) {
+      if (files.length > 1)
+        return reportAttachmentError(
+          "请单独选择一个续聊文件或漫游包，其他文件稍后再添加。",
+        );
+      if (transferFileKind(transfer.name) === "vault")
+        return reportAttachmentError(
+          "这是加密漫游包。请从「设置与数据 → 跨设备迁移」打开。",
+        );
+      setAttachmentError("");
+      setHandoff(transfer);
+      return;
+    }
     const controller = new AbortController();
     uploadController.current = controller;
     const owner = currentIdentity();
@@ -2346,6 +2369,12 @@ function _Chat() {
     if (files.length) {
       event.preventDefault();
       void addFiles(files);
+      return;
+    }
+    const packet = handoffInput(event.clipboardData.getData("text/plain"));
+    if (packet) {
+      event.preventDefault();
+      setHandoff(packet);
     }
   }
 
@@ -4265,6 +4294,16 @@ function _Chat() {
           </div>
         </div>
       </div>
+      {handoff !== undefined && (
+        <HandoffPreview
+          token={handoff}
+          onClose={() => setHandoff(undefined)}
+          onContinue={() => {
+            setHandoff(undefined);
+            navigate(Path.Chat);
+          }}
+        />
+      )}
       {showExport && (
         <ExportMessageModal onClose={() => setShowExport(false)} />
       )}

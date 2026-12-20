@@ -252,13 +252,19 @@ function Screen() {
   if (!config._hasHydrated || !access._hasHydrated || !access.configReady) {
     return <PagePending title="工作台" />;
   }
-  if (location.pathname.startsWith("/continue=")) {
-    const token = location.pathname.slice("/continue=".length);
+  if (
+    location.pathname === "/continue" ||
+    location.pathname.startsWith("/continue=")
+  ) {
+    const token =
+      location.pathname === "/continue"
+        ? ""
+        : location.pathname.slice("/continue=".length) || "invalid";
     return (
       <Navigate
         to={Path.Chat}
         replace
-        state={{ handoff: token && token.length <= 6000 ? token : "invalid" }}
+        state={{ handoff: token.length <= 6000 ? token : "invalid" }}
       />
     );
   }

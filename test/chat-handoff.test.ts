@@ -14,6 +14,8 @@ import {
   type Transcript,
 } from "../app/utils/chat-transcript";
 import type { ChatSession } from "../app/store/chat";
+import { handoffInput, transferFileKind } from "../app/utils/handoff-entry";
+import { hideCredentials } from "../app/utils/local-privacy";
 const identity = { owner: "student-A", code: "only-in-tests" };
 const turns: Transcript["messages"] = [
   { id: "q1", role: "user", date: "2026-12-21", content: "复习什么？" },
@@ -48,6 +50,34 @@ test("an entire conversation survives a QR handoff with no password or plaintext
   expect(link).not.toContain("声学");
   expect(await decodeHandoff(link.split("=")[1], identity)).toEqual(chat);
   expect(await encodeHandoff(chat, identity)).not.toBe(envelope);
+});
+test("pasted transfers go to a local preview and mixed prompts hide the envelope", () => {
+  const link = handoffUrl("https://school.test", envelope);
+  for (const paste of [link, link.slice(link.indexOf("#")), envelope]) {
+    expect(handoffInput("  " + paste + "\n")).toBe(envelope);
+    expect(handoffInput("请分析 " + paste)).toBeUndefined();
+    expect(hideCredentials("请分析 " + paste)).not.toContain(envelope);
+    expect(hideCredentials(paste)).toContain("续聊密文已隐藏");
+  }
+  expect(handoffInput("https://school.test/#/chat")).toBeUndefined();
+  expect(handoffInput("https://school.test/#/continue=")).toBe("invalid");
+  expect(handoffInput("C1T.2.3")).toBeUndefined();
+  expect(hideCredentials("化学 C1T 和 C1Z")).toBe("化学 C1T 和 C1Z");
+});
+test("distinguishes browser-renamed handoffs, backups and ordinary coursework", () => {
+  for (const name of [
+    "复习.campus-chat.txt",
+    "a.CAMPUS-CHAT (13).TXT",
+    "b (2).campus-chat.txt",
+  ])
+    expect(transferFileKind(name)).toBe("chat");
+  expect(transferFileKind("备份.campus-vault")).toBe("vault");
+  for (const name of [
+    "资料.txt",
+    "文档.campus-chat.txt.pdf",
+    "campus-chat.txt.old",
+  ])
+    expect(transferFileKind(name)).toBeUndefined();
 });
 test("different identities, edited bytes and different purposes never import the packet", async () => {
   await expect(
