@@ -354,6 +354,16 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
             最近的对话
             <button
               type="button"
+              className={styles.handoff}
+              aria-label="跨设备续聊"
+              title="在手机和电脑之间接着聊"
+              onClick={() => navigate(Path.Chat, { state: { handoff: "" } })}
+            >
+              <StudyIcon name="devices" />
+              续聊
+            </button>
+            <button
+              type="button"
               aria-label="搜索历史对话"
               title="搜索提问、回复和附件文字"
               onClick={() => {

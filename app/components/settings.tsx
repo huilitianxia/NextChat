@@ -114,7 +114,9 @@ export function Settings() {
             切换访问身份
           </button>
         </div>
-        <p>对话保存在当前浏览器，切换身份会保留本机历史。</p>
+        <p>
+          对话默认保存在此浏览器。换手机或电脑时，可在「最近的对话」旁点「续聊」。
+        </p>
       </section>
       <section className={styles.card} aria-label="显示与模型">
         <div className={styles.row}>
@@ -150,6 +152,19 @@ export function Settings() {
       </section>
       <section className={styles.card} aria-label="本地数据">
         <h2>本地数据</h2>
+        <div className={styles.row}>
+          <div>
+            <strong>跨设备续聊</strong>
+            <span>选一段对话，扫码或用加密文件在另一台设备继续。</span>
+          </div>
+          <button
+            type="button"
+            className={styles.link}
+            onClick={() => navigate(Path.Settings, { state: { handoff: "" } })}
+          >
+            打开续聊
+          </button>
+        </div>
         <LegacyData />
         <div className={styles.transfer}>
           <strong>跨设备迁移</strong>

@@ -8,7 +8,7 @@ import styles from "./auth.module.scss";
 
 export function AuthPage() {
   const navigate = useNavigate();
-  const tool = useLocation().state?.tool;
+  const { tool, handoff } = useLocation().state ?? {};
   const destination =
     isUtility(tool) || tool === "models"
       ? Path.Chat + "?tool=" + tool
@@ -33,7 +33,10 @@ export function AuthPage() {
     try {
       await verifyAccessCode(password);
       setPassword("");
-      navigate(destination, { replace: true });
+      navigate(destination, {
+        replace: true,
+        ...(handoff ? { state: { handoff } } : {}),
+      });
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "暂时无法验证，请稍后重试。",
@@ -56,6 +59,8 @@ export function AuthPage() {
           <p className={styles["intro"]}>
             {sessionExpired
               ? "之前的访问密码已失效，请重新输入。"
+              : handoff
+              ? "用原设备的访问密码登录，预览这段对话后再决定是否接收。"
               : "输入访问密码，进入你的学习空间。"}
           </p>
           <label htmlFor="friend-password">访问密码</label>

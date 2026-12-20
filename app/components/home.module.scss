@@ -422,6 +422,18 @@
     width: 17px;
     height: 17px;
   }
+  button.handoff {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-inline-start: auto;
+    gap: 5px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--primary);
+    padding-inline: 7px;
+    white-space: nowrap;
+  }
   font-size: 13px;
   color: var(--text-secondary);
   font-weight: 600;

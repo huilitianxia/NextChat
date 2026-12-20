@@ -30,6 +30,7 @@ import {
   Route,
   Routes,
   useLocation,
+  useNavigate,
   Navigate,
 } from "react-router-dom";
 import { utilityFromSearch } from "../utils/studio-bridge";
@@ -210,7 +211,10 @@ export function WindowContent(props: {
   );
 }
 
+const HandoffDialog = lazyModal(() => import("./chat-handoff"), "跨设备续聊");
+
 function Screen() {
+  const navigate = useNavigate();
   const config = useAppConfig();
   const zen = useFinale((state) => state.zen);
   const pdf = useFinale((state) => state.pdf);
@@ -248,11 +252,25 @@ function Screen() {
   if (!config._hasHydrated || !access._hasHydrated || !access.configReady) {
     return <PagePending title="工作台" />;
   }
+  if (location.pathname.startsWith("/continue=")) {
+    const token = location.pathname.slice("/continue=".length);
+    return (
+      <Navigate
+        to={Path.Chat}
+        replace
+        state={{ handoff: token && token.length <= 6000 ? token : "invalid" }}
+      />
+    );
+  }
+  const handoff =
+    typeof location.state?.handoff === "string"
+      ? location.state.handoff
+      : undefined;
   if (!isAuth && !access.isAuthorized()) {
     return (
       <Navigate
         to={Path.Auth}
-        state={{ tool: utilityFromSearch(location.search) }}
+        state={{ tool: utilityFromSearch(location.search), handoff }}
         replace
       />
     );
@@ -311,6 +329,16 @@ function Screen() {
         <FinaleHub
           key={`finale-${access.friendProfile?.identityId || "public"}`}
         />
+        {handoff !== undefined && (
+          <HandoffDialog
+            key={access.friendProfile?.identityId}
+            token={handoff}
+            onClose={() =>
+              navigate(location.pathname + location.search, { replace: true })
+            }
+            onContinue={() => navigate(Path.Chat, { replace: true })}
+          />
+        )}
       </>
     );
   };

@@ -65,6 +65,7 @@ import {
 } from "../utils/identity-storage";
 import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
 import { REOPENED_REPLY } from "../utils/concurrent-history";
+import { transferPlan, type Transcript } from "../utils/chat-transcript";
 import {
   protectLocalRecord,
   reportStorageError,
@@ -140,6 +141,7 @@ export interface ChatStat {
 }
 
 export interface ChatSession {
+  handoffOf?: string;
   lastUploadNumber?: number;
   lastRequestTokens?: number;
   contextWindow?: ContextWindow;
@@ -167,7 +169,7 @@ export const BOT_HELLO: ChatMessage = createMessage({
   content: Locale.Store.BotHello,
 });
 
-function createEmptySession(): ChatSession {
+export function createEmptySession(): ChatSession {
   return {
     id: nanoid(),
     topic: DEFAULT_TOPIC,
@@ -400,6 +402,40 @@ export const useChatStore = createPersistStore(
     }
 
     const methods = {
+      acceptTranscript(incoming: Transcript) {
+        const sessions = get().sessions.slice();
+        const plan = transferPlan(sessions, incoming);
+        if (plan.kind === "open" || plan.kind === "append") {
+          const index = sessions.findIndex((s) => s.id === plan.id);
+          if (index < 0) return;
+          if (plan.kind === "append") {
+            const current = sessions[index];
+            sessions[index] = {
+              ...current,
+              messages: current.messages.concat(
+                incoming.messages.slice(plan.start),
+              ),
+              lastUpdate: Math.max(current.lastUpdate, incoming.lastUpdate),
+            };
+          }
+          set({ sessions, currentSessionIndex: index });
+          return;
+        }
+        const fresh = createEmptySession();
+        const session: ChatSession = {
+          ...fresh,
+          ...incoming,
+          ...(plan.kind === "copy"
+            ? {
+                id: fresh.id,
+                handoffOf: incoming.id,
+                topic: incoming.topic + "（续聊副本）",
+              }
+            : {}),
+        };
+        set({ sessions: [session, ...sessions], currentSessionIndex: 0 });
+      },
+
       forkSession() {
         // 获取当前会话
         const currentSession = get().currentSession();

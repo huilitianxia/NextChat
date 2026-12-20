@@ -17,11 +17,9 @@ export function bytesBase64(bytes: Uint8Array) {
   return btoa(str);
 }
 export function base64Bytes(value: string) {
-  if (
-    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(
-      value,
-    )
-  )
+  // Avoid a repeated group per four characters. Some mobile JS engines
+  // exhaust the regexp stack on otherwise valid multi-megabyte backups.
+  if (value.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(value))
     throw new Error("漫游包编码无效。");
   return Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
 }
@@ -69,9 +67,19 @@ export async function encryptVault(
   passphrase: string,
   api?: Crypto,
 ): Promise<VaultEnvelope> {
+  return encryptVaultBytes(
+    new TextEncoder().encode(JSON.stringify(payload)),
+    passphrase,
+    api,
+  );
+}
+export async function encryptVaultBytes(
+  bytes: Uint8Array,
+  passphrase: string,
+  api?: Crypto,
+): Promise<VaultEnvelope> {
   if (passphrase.length < 8 || passphrase.length > 1024)
     throw new Error("漫游口令需要 8–1,024 个字符。");
-  const bytes = new TextEncoder().encode(JSON.stringify(payload));
   if (bytes.length > VAULT_MAX_BYTES)
     throw new Error("漫游数据超过 50 MB，请减少选中的会话。");
   const c = provider(api),
@@ -99,6 +107,18 @@ export async function decryptVault(
   passphrase: string,
   api?: Crypto,
 ): Promise<unknown> {
+  const plain = await decryptVaultBytes(input, passphrase, api);
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(plain));
+  } catch {
+    throw new Error("口令错误，或漫游包已损坏 / 被修改。");
+  }
+}
+export async function decryptVaultBytes(
+  input: unknown,
+  passphrase: string,
+  api?: Crypto,
+): Promise<Uint8Array> {
   const e = input as VaultEnvelope;
   if (
     !e ||
@@ -131,7 +151,7 @@ export async function decryptVault(
         key,
         data,
       );
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(plain));
+    return new Uint8Array(plain);
   } catch {
     throw new Error("口令错误，或漫游包已损坏 / 被修改。");
   }
