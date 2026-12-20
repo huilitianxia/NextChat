@@ -35,6 +35,7 @@ import {
 import Locale, { getLang } from "../locales";
 import { createPersistStore } from "../utils/store";
 import { estimateTokenLength } from "../utils/token";
+import { applyInputTemplate } from "../utils/input-template";
 import { ModelConfig, ModelType, useAppConfig } from "./config";
 import { useAccessStore } from "./access";
 import { collectModelsWithDefaultModel } from "../utils/model";
@@ -240,47 +241,18 @@ function countMessages(msgs: ChatMessage[]) {
 }
 
 export function fillTemplateWith(input: string, modelConfig: ModelConfig) {
-  const cutoff =
-    KnowledgeCutOffDate[modelConfig.model] ?? KnowledgeCutOffDate.default;
-  // Find the model in the DEFAULT_MODELS array that matches the modelConfig.model
-  const modelInfo = DEFAULT_MODELS.find((m) => m.name === modelConfig.model);
-
-  var serviceProvider = "OpenAI";
-  if (modelInfo) {
-    // TODO: auto detect the providerName from the modelConfig.model
-
-    // Directly use the providerName from the modelInfo
-    serviceProvider = modelInfo.provider.providerName;
-  }
-
-  const vars = {
-    ServiceProvider: serviceProvider,
-    cutoff,
-    model: modelConfig.model,
+  const template = modelConfig.template ?? DEFAULT_INPUT_TEMPLATE;
+  if (template === "{{input}}") return input;
+  const model = modelConfig.model;
+  const info = DEFAULT_MODELS.find((m) => m.name === model);
+  return applyInputTemplate(template, {
+    ServiceProvider: info?.provider.providerName ?? "OpenAI",
+    cutoff: KnowledgeCutOffDate[model] ?? KnowledgeCutOffDate.default,
+    model,
     time: new Date().toString(),
     lang: getLang(),
-    input: input,
-  };
-
-  let output = modelConfig.template ?? DEFAULT_INPUT_TEMPLATE;
-
-  // remove duplicate
-  if (input.startsWith(output)) {
-    output = "";
-  }
-
-  // must contains {{input}}
-  const inputVar = "{{input}}";
-  if (!output.includes(inputVar)) {
-    output += "\n" + inputVar;
-  }
-
-  Object.entries(vars).forEach(([name, value]) => {
-    const regex = new RegExp(`{{${name}}}`, "g");
-    output = output.replace(regex, value.toString()); // Ensure value is a string
+    input,
   });
-
-  return output;
 }
 
 async function getMcpSystemPrompt(_accessCode: string): Promise<string> {
