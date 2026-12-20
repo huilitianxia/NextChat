@@ -13,7 +13,7 @@ import { useMobileScreen } from "../utils";
 import { useMobileViewport } from "../utils/mobile-viewport";
 import { IosInstallHint } from "./ios-install-hint";
 
-import { Path, SlotID, ServiceProvider } from "../constant";
+import { Path, SlotID, ServiceProvider, StoreKey } from "../constant";
 import {
   PageBoundary,
   PagePending,
@@ -41,12 +41,14 @@ import { useAppConfig } from "../store/config";
 import { AuthPage } from "./auth";
 import { getClientConfig } from "../config/client";
 import { type ClientApi, getClientApi } from "../client/api";
-import { useAccessStore } from "../store";
+import { useAccessStore, useChatStore } from "../store";
+import { identityStorageKey } from "../utils/identity-storage";
 import clsx from "clsx";
 import { useFinale } from "../store/finale";
 import { useCampusUI } from "../store/campus";
 import {
   STORAGE_ERROR_EVENT,
+  listenForHistory,
   takeStorageWarning,
 } from "../utils/indexedDB-storage";
 import { showToast } from "./ui-lib";
@@ -399,6 +401,18 @@ function WorkspaceApp() {
   useHtmlLang();
   const accessHydrated = useAccessStore((state) => state._hasHydrated);
   const configHydrated = useAppConfig((state) => state._hasHydrated);
+  const localOwner = useAccessStore((state) =>
+    state.identityVerified ? state.friendProfile?.identityId : undefined,
+  );
+  useEffect(() => {
+    if (!localOwner) return;
+    return listenForHistory(
+      identityStorageKey(StoreKey.Chat, localOwner),
+      (raw) => {
+        useChatStore.getState().followOtherTab(localOwner, raw);
+      },
+    );
+  }, [localOwner]);
   const syncOwner = useAccessStore((state) =>
     state.identityVerified && state.canSync
       ? state.friendProfile?.identityId

@@ -166,6 +166,76 @@ export const indexedDBStorage = {
   },
 } satisfies StateStorage;
 
+let viewingCommit: string | undefined;
+let historySaved: ((name: string) => void) | undefined;
+
+// The notification carries no messages or credentials. Every reader loads
+// its own verified partition. A purely visual refresh must not save an older
+// snapshot over another window, or cause a ping-pong of writes.
+export function listenForHistory(name: string, display: (raw: string) => void) {
+  let closed = false;
+  let channel: BroadcastChannel | undefined;
+  let readTimer: number | undefined, writeTimer: number | undefined;
+  let request = 0;
+  const schedule = () => {
+    const sequence = ++request;
+    window.clearTimeout(readTimer);
+    readTimer = window.setTimeout(async () => {
+      if (closed || stalled || protectedRecords.has(name)) return;
+      const raw = await readLocalRecord(name);
+      if (closed || sequence !== request || !raw || protectedRecords.has(name))
+        return;
+      if (writes.has(name)) return schedule();
+      try {
+        viewingCommit = name;
+        display(raw);
+      } catch {
+        // A mixed-version or damaged record is left untouched for recovery.
+      } finally {
+        viewingCommit = undefined;
+      }
+    }, 100);
+  };
+  try {
+    if (typeof BroadcastChannel !== "undefined") {
+      channel = new BroadcastChannel("campus-history/" + name);
+      channel.onmessage = (event) => {
+        if (event.data === 1) schedule();
+      };
+    }
+  } catch {
+    /* Browsers with partitioning restrictions can still use focus. */
+  }
+  const notify = (saved: string) => {
+    if (saved !== name || !channel || closed) return;
+    window.clearTimeout(writeTimer);
+    writeTimer = window.setTimeout(() => {
+      try {
+        channel?.postMessage(1);
+      } catch {
+        /* closing window */
+      }
+    }, 280);
+  };
+  const resume = () => {
+    if (document.visibilityState !== "hidden") schedule();
+  };
+  historySaved = notify;
+  if (!channel) window.addEventListener("focus", resume);
+  window.addEventListener("pageshow", resume);
+  document.addEventListener("visibilitychange", resume);
+  return () => {
+    closed = true;
+    if (historySaved === notify) historySaved = undefined;
+    channel?.close();
+    window.clearTimeout(readTimer);
+    window.clearTimeout(writeTimer);
+    window.removeEventListener("pageshow", resume);
+    window.removeEventListener("focus", resume);
+    document.removeEventListener("visibilitychange", resume);
+  };
+}
+
 // A conversation list is shared by windows, but each window may be working
 // on a different snapshot. Read and merge inside a single IDB transaction.
 export function createHistoryStorage() {
@@ -185,6 +255,10 @@ export function createHistoryStorage() {
       try {
         const serialized = historySnapshot(value);
         if (serialized === null) return;
+        if (viewingCommit === name) {
+          snapshot.before = serialized;
+          return;
+        }
         await enqueueWrite(name, async () => {
           if (snapshot.before === serialized) return;
           let removed = false;
@@ -196,6 +270,7 @@ export function createHistoryStorage() {
           // Advance only after the transaction commits. Pending writes for a
           // previous identity retain their own key, never the new snapshot.
           snapshot.before = serialized;
+          if (snapshot === active) historySaved?.(name);
           if (removed && snapshot === active) {
             storageWarning(
               "这段对话已在其他页面删除。新消息只保留在当前页，离开前请先复制或导出。",

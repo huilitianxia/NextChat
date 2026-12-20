@@ -1,5 +1,7 @@
 import { jest } from "@jest/globals";
+import type { ChatSession } from "../app/store/chat";
 import {
+  followCommittedTurns,
   historySnapshot,
   mergeHistory,
   REOPENED_REPLY,
@@ -21,6 +23,50 @@ const serialize = (sessions: object[], currentSessionIndex = 0) =>
     state: { sessions, currentSessionIndex, _hasHydrated: true },
   });
 
+test("live tabs receive completed turns without deleting or reordering local work", () => {
+  const a = row("a", "one", "mine") as ChatSession;
+  const original = JSON.stringify(a);
+  const b = row("new", "intro") as ChatSession;
+  const hidden = row("hidden", "in-progress") as ChatSession;
+  hidden.messages[1].streaming = true;
+  const localOnly = row("draft") as ChatSession;
+  const incoming = row("a", "one", "theirs", "mine") as ChatSession;
+  const next = followCommittedTurns(
+    [a, localOnly],
+    [b, hidden, incoming],
+    () => false,
+  )!;
+  expect(next.map((s) => s.id)).toEqual(["new", "a", "draft"]);
+  expect(next[1].messages.map((m) => m.id)).toEqual(
+    incoming.messages.map((m) => m.id),
+  );
+  expect(next[1].messages[4]).toBe(a.messages[2]);
+  expect(next[2]).toBe(localOnly);
+  expect(JSON.stringify(a)).toBe(original);
+  expect(
+    followCommittedTurns(next, [incoming, b], () => false),
+  ).toBeUndefined();
+  expect(followCommittedTurns([a], [incoming], () => true)).toBeUndefined();
+  incoming.messages[0].content = "another edit";
+  expect(followCommittedTurns([a], [incoming], () => false)).toBeUndefined();
+});
+
+test("an interrupted reader gets the final answer once, never another tab's partial reply", () => {
+  const pending = row("a", "first") as ChatSession;
+  pending.messages[0].isError = true;
+  Object.assign(pending.messages[1], {
+    isError: true,
+    replyNotice: REOPENED_REPLY,
+    content: "partial",
+  });
+  expect(
+    followCommittedTurns([pending], [pending], () => false),
+  ).toBeUndefined();
+  const complete = row("a", "first") as ChatSession;
+  const result = followCommittedTurns([pending], [complete], () => false)!;
+  expect(result[0].messages).toEqual(complete.messages);
+  expect(result[0].messages[0].isError).toBeUndefined();
+});
 test("different windows keep independent additions and newer per-session settings", () => {
   const a = row("a", "initial");
   const b = row("b");

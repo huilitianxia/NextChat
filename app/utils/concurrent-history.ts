@@ -3,6 +3,8 @@ import type { ChatMessage, ChatSession } from "../store/chat";
 export const REOPENED_REPLY =
   "上次回复已中断。若其他页面还在生成，请回到原页面查看，或点击「重新生成」。";
 
+export const CHAT_STORAGE_VERSION = 3.3;
+
 type RecordEnvelope = {
   state: {
     sessions: ChatSession[];
@@ -48,6 +50,86 @@ function byId<T extends { id: string }>(rows: T[]) {
 
 function unchanged(a: unknown, b: unknown) {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+
+// Another tab's completed turns can be displayed without reloading. Do not
+// switch conversations, apply deletes, accept edits to an existing message or
+// swap local settings while the reader is working. A concurrent turn may have
+// been inserted before ours, so check order and content, not just length.
+export function followCommittedTurns(
+  local: ChatSession[],
+  stored: ChatSession[],
+  busy: (row: ChatSession) => boolean,
+) {
+  const open = byId(local);
+  const additions: ChatSession[] = [];
+  const updates = new Map<string, ChatSession>();
+  for (const remote of stored) {
+    if (
+      !remote.messages.length ||
+      remote.messages.some(
+        (m) => !m.id || m.streaming || m.replyNotice === REOPENED_REPLY,
+      )
+    )
+      continue;
+    const current = open.get(remote.id);
+    if (!current) {
+      byId(remote.messages);
+      additions.push(remote);
+      continue;
+    }
+    const interrupted = current.messages.some(
+      (m) => m.replyNotice === REOPENED_REPLY,
+    );
+    if (
+      (remote.messages.length <= current.messages.length && !interrupted) ||
+      remote.messages.length < current.messages.length ||
+      current.clearContextIndex !== remote.clearContextIndex ||
+      current.messages.some((m) => m.streaming) ||
+      busy(current)
+    )
+      continue;
+    const storedById = byId(remote.messages);
+    const localById = byId(current.messages);
+    const messages: ChatMessage[] = [];
+    let cursor = 0;
+    for (const message of remote.messages) {
+      const old = localById.get(message.id);
+      if (!old) {
+        messages.push(message);
+        continue;
+      }
+      if (current.messages[cursor] !== old) break;
+      const interruptedQuestion =
+        old.role === "user" &&
+        old.isError &&
+        current.messages[cursor + 1]?.replyNotice === REOPENED_REPLY;
+      const finishing =
+        old.replyNotice === REOPENED_REPLY && message.role === "assistant";
+      if (
+        old.role !== message.role ||
+        (!finishing && !unchanged(old.content, message.content))
+      )
+        break;
+      messages.push(finishing || interruptedQuestion ? message : old);
+      cursor++;
+    }
+    if (
+      cursor !== current.messages.length ||
+      messages.length !== storedById.size
+    )
+      continue;
+    updates.set(remote.id, {
+      ...current,
+      lastUpdate: Math.max(current.lastUpdate, remote.lastUpdate),
+      lastUploadNumber:
+        Math.max(current.lastUploadNumber || 0, remote.lastUploadNumber || 0) ||
+        undefined,
+      messages,
+    });
+  }
+  if (!updates.size && !additions.length) return;
+  return [...additions, ...local.map((row) => updates.get(row.id) ?? row)];
 }
 
 // Apply only fields this tab changed. Older tabs must not reset a newer

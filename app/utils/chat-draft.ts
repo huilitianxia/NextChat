@@ -3,6 +3,7 @@ import type { SetStateAction } from "react";
 import type { ChatSession } from "../store/chat";
 import { composerDraft } from "./composer-draft";
 import { hideCredentials } from "./local-privacy";
+import { readTabRecord, saveTabRecord } from "./tab-storage";
 import { UNFINISHED_INPUT } from "../constant";
 import { currentIdentity, identityStorageKey } from "./identity-storage";
 import {
@@ -17,8 +18,11 @@ export function useChatDraft(session: ChatSession) {
   const owner = currentIdentity();
   const key = identityStorageKey(UNFINISHED_INPUT(sessionId), owner);
   const initial = useRef(initialPrompt);
-  const edited = useRef(draft.text !== undefined);
-  const [value, setValue] = useState(() => draft.text?.value ?? "");
+  const [tabText] = useState(() =>
+    owner === "locked" ? undefined : readTabRecord(key),
+  );
+  const edited = useRef(draft.text !== undefined || tabText !== undefined);
+  const [value, setValue] = useState(() => draft.text?.value ?? tabText ?? "");
   const current = useRef(value);
 
   const setDraft = useCallback(
@@ -32,9 +36,10 @@ export function useChatDraft(session: ChatSession) {
         const saved = { value: hideCredentials(current.current) };
         draft.touched = true;
         draft.text = saved;
+        const cached = saveTabRecord(key, saved.value || null);
         void writeLocalRecord(key, saved.value || null)
           .then(() => {
-            if (draft.text === saved) draft.text = undefined;
+            if (cached && draft.text === saved) draft.text = undefined;
           })
           .catch(reportStorageError);
       }

@@ -17,6 +17,7 @@ jest.unstable_mockModule("idb-keyval", () => ({ get, set, del, update }));
 
 const {
   createHistoryStorage,
+  listenForHistory,
   indexedDBStorage,
   lightweightStorage,
   readLocalRecord,
@@ -122,6 +123,39 @@ test("only a committed write advances the snapshot and old identity writes stay 
   expect(database.get("two")).toBe(record(["second"]));
 });
 
+test("a peer refresh rebases the tab without writing back, allowing a later explicit local deletion", async () => {
+  const key = "other-tabs";
+  const data = (names: string[]) =>
+    JSON.stringify({
+      version: 3.3,
+      state: {
+        _hasHydrated: true,
+        currentSessionIndex: 0,
+        sessions: names.map((id) => ({ id, messages: [], lastUpdate: 1 })),
+      },
+    });
+  const history = createHistoryStorage();
+  database.set(key, data(["a"]));
+  await history.getItem(key);
+  const display = jest.fn((value: string) => {
+    void history.setItem(key, value);
+  });
+  jest.useFakeTimers();
+  const stop = listenForHistory(key, display);
+  try {
+    database.set(key, data(["a", "b"]));
+    update.mockClear();
+    window.dispatchEvent(new Event("pageshow"));
+    await jest.advanceTimersByTimeAsync(170);
+    expect(display).toHaveBeenCalledWith(data(["a", "b"]));
+    expect(update).not.toHaveBeenCalled();
+    await history.setItem(key, data(["a"]));
+    expect(database.get(key)).toBe(data(["a"]));
+  } finally {
+    stop();
+    jest.useRealTimers();
+  }
+});
 test("a blocked open has a single bounded delay and late reads cannot write over stored material", async () => {
   jest.useFakeTimers();
   try {

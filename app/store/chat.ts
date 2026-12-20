@@ -36,6 +36,7 @@ import Locale, { getLang } from "../locales";
 import { createPersistStore } from "../utils/store";
 import { estimateTokenLength } from "../utils/token";
 import { applyInputTemplate } from "../utils/input-template";
+import { readTabRecord, saveTabRecord } from "../utils/tab-storage";
 import { ModelConfig, ModelType, useAppConfig } from "./config";
 import { useAccessStore } from "./access";
 import { collectModelsWithDefaultModel } from "../utils/model";
@@ -65,10 +66,15 @@ import {
   registerIdentityStore,
 } from "../utils/identity-storage";
 import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
-import { REOPENED_REPLY } from "../utils/concurrent-history";
+import {
+  REOPENED_REPLY,
+  CHAT_STORAGE_VERSION,
+  followCommittedTurns,
+} from "../utils/concurrent-history";
 import {
   beginRetry,
   finishRetry,
+  hasRetry,
   retryTarget,
   retryHistory,
   browserOffline,
@@ -387,6 +393,42 @@ export const useChatStore = createPersistStore(
     }
 
     const methods = {
+      followOtherTab(owner: string, raw: string) {
+        if (
+          !get()._hasHydrated ||
+          identityChanging() ||
+          currentIdentity() !== owner ||
+          !useAccessStore.getState().identityVerified
+        )
+          return;
+        const record = JSON.parse(raw);
+        if (
+          record?.version !== CHAT_STORAGE_VERSION ||
+          !record.state?._hasHydrated ||
+          !Array.isArray(record.state.sessions)
+        )
+          return;
+        const sessions = record.state.sessions as ChatSession[];
+        // Skip incomplete legacy snapshots. Only normal startup recovery may
+        // repair data, and it must keep a damaged record protected.
+        if (
+          sessions.some(
+            (row) =>
+              !row?.id ||
+              !row.mask?.modelConfig?.model ||
+              !Array.isArray(row.messages) ||
+              !row.stat ||
+              !Array.isArray(row.mask.context),
+          )
+        )
+          return;
+        const next = followCommittedTurns(
+          get().sessions,
+          restoreSessions(sessions, []),
+          hasRetry,
+        );
+        if (next) methods.applySyncedChats(next);
+      },
       applySyncedChats(sessions: ChatSession[]) {
         const activeId = get().currentSession().id;
         // The composer keys pending files and conversions by session object.
@@ -1252,7 +1294,7 @@ export const useChatStore = createPersistStore(
   },
   {
     name: StoreKey.Chat,
-    version: 3.3,
+    version: CHAT_STORAGE_VERSION,
     merge(persistedState, state) {
       const merged = { ...state, ...(persistedState as Partial<typeof state>) };
       merged.sessions = restoreSessions(merged.sessions, state.sessions);
@@ -1264,13 +1306,15 @@ export const useChatStore = createPersistStore(
       )
         merged.currentSessionIndex = 0;
       try {
-        const activeId = window.localStorage.getItem(
-          identityStorageKey(SESSION_INDEX_KEY),
-        );
+        const key = identityStorageKey(SESSION_INDEX_KEY);
+        const activeId = readTabRecord(key) ?? window.localStorage.getItem(key);
         const index = merged.sessions.findIndex(
           (session) => session.id === activeId,
         );
         if (index >= 0) merged.currentSessionIndex = index;
+        const selected = merged.sessions[merged.currentSessionIndex]?.id;
+        if (selected && currentIdentity() !== "locked")
+          saveTabRecord(key, selected);
       } catch {
         // Older saves retain the selected index in the database.
       }
@@ -1353,8 +1397,9 @@ useChatStore.subscribe((state, previous) => {
   )
     return;
   const active = state.sessions[state.currentSessionIndex]?.id;
-  if (!active || active === previous.sessions[previous.currentSessionIndex]?.id)
-    return;
+  if (!active) return;
+  if (active === previous.sessions[previous.currentSessionIndex]?.id) return;
+  saveTabRecord(identityStorageKey(SESSION_INDEX_KEY), active);
   try {
     window.localStorage.setItem(identityStorageKey(SESSION_INDEX_KEY), active);
   } catch (error) {
