@@ -3059,6 +3059,20 @@ function _Chat() {
             key={session.id}
             sessionId={session.id}
             onClose={() => setLibraryOpen(false)}
+            onQuote={(source) => {
+              const quoted =
+                source.label + "\n" + source.text.replace(/^/gm, "> ");
+              setUserInput(
+                (current) =>
+                  (current.trim() ? current.trimEnd() + "\n\n" : "") +
+                  quoted +
+                  "\n\n",
+              );
+              setLibraryOpen(false);
+              requestAnimationFrame(
+                () => inputRef.current?.focus({ preventScroll: true }),
+              );
+            }}
           />
         )}
         {audioOpen && (

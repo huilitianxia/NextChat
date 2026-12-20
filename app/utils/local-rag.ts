@@ -1,5 +1,7 @@
-import { get, set, del } from "idb-keyval";
+import { get, update, del } from "idb-keyval";
 import { currentIdentity } from "./identity-storage";
+import { hideCredentials } from "./local-privacy";
+import { transferFileKind } from "./handoff-entry";
 import type { SourceChunk } from "./campus-types";
 import {
   readDocumentAttachment,
@@ -8,7 +10,10 @@ import {
   usablePdfPageText,
   ScannedPdfError,
 } from "./attachments";
-import { attachmentCharacterCount } from "./attachment-policy";
+import {
+  AttachmentTextBuffer,
+  attachmentCharacterCount,
+} from "./attachment-policy";
 import { STORAGE_FULL_MESSAGE, reportStorageError } from "./indexedDB-storage";
 export type ReferenceDocument = {
   id: string;
@@ -16,8 +21,10 @@ export type ReferenceDocument = {
   chunks: SourceChunk[];
   characters: number;
   addedAt: number;
-  locator: "page" | "paragraph";
-  pdfData?: ArrayBuffer;
+  locator: "page" | "paragraph" | "slide";
+  pdfData?: ArrayBuffer | Blob;
+  redacted?: boolean;
+  notice?: string;
 };
 const key = (session: string, owner = currentIdentity()) =>
   `nextchat:rag:${owner}:${session}`;
@@ -29,16 +36,30 @@ const requireOwner = () => {
 export async function listReferenceDocuments(
   session: string,
 ): Promise<ReferenceDocument[]> {
-  return (await get(key(session, requireOwner()))) ?? [];
+  const owner = requireOwner();
+  const docs = await get<ReferenceDocument[]>(key(session, owner));
+  if (currentIdentity() !== owner)
+    throw new Error("身份已切换，资料操作已取消。");
+  return docs ?? [];
 }
 export function splitChunks(text: string, size = 800, overlap = 150): string[] {
-  if (size < 1 || overlap < 0 || overlap >= size)
+  if (
+    !Number.isSafeInteger(size) ||
+    !Number.isSafeInteger(overlap) ||
+    size < 1 ||
+    overlap < 0 ||
+    overlap >= size
+  )
     throw new Error("切片参数无效");
   const chunks = [];
-  for (let offset = 0; offset < text.length; offset += size - overlap) {
-    const part = text.slice(offset, offset + size).trim();
+  const chars = Array.from(text);
+  for (let offset = 0; offset < chars.length; offset += size - overlap) {
+    const part = chars
+      .slice(offset, offset + size)
+      .join("")
+      .trim();
     if (part) chunks.push(part);
-    if (offset + size >= text.length) break;
+    if (offset + size >= chars.length) break;
   }
   return chunks;
 }
@@ -95,20 +116,56 @@ export function rankChunks(
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 }
-async function pagesFromFile(
-  file: File,
-): Promise<{ text: string; page?: number; paragraph?: number }[]> {
-  if (attachmentKind(file) !== "pdf") {
-    const { text } = await readDocumentAttachment(file, {
+const MAX_TEXT = 60_000;
+type ReferencePart = {
+  text: string;
+  page?: number;
+  paragraph?: number;
+  notice?: string;
+};
+
+async function pagesFromFile(file: File): Promise<ReferencePart[]> {
+  const kind = attachmentKind(file);
+  if (kind === "pptx") {
+    const { extractPresentationText } = await import(
+      "./presentation-attachment"
+    );
+    const buffer = new AttachmentTextBuffer(MAX_TEXT);
+    const { pageStarts } = await extractPresentationText(
+      await file.arrayBuffer(),
+      buffer,
+    );
+    if (buffer.characterCount > MAX_TEXT)
+      throw new Error("课件文字超过 60,000 字符，可用整份研读。");
+    // Use the slide order reported by the presentation parser. The body may
+    // contain headings that look just like delimiters or supplementary Unicode.
+    const chars = Array.from(buffer.text);
+    return pageStarts
+      .map((start, i) => ({
+        text: chars
+          .slice(start, pageStarts[i + 1])
+          .join("")
+          .trim()
+          .replace(/^\[第 \d+ 张幻灯片\]\s*/, ""),
+        paragraph: i + 1,
+      }))
+      .filter((part) => part.text.trim());
+  }
+  if (kind !== "pdf") {
+    const { text, notice } = await readDocumentAttachment(file, {
       supportsVision: false,
       maxImages: 0,
-      maxCharacters: 60_000,
+      maxCharacters: MAX_TEXT,
     });
     // Word reflows with fonts/printers: do not invent fixed PDF page numbers.
     return text
       .split(/\n\s*\n/)
       .filter((value) => value.trim())
-      .map((text, i) => ({ text, paragraph: i + 1 }));
+      .map((text, i) => ({
+        text,
+        paragraph: i + 1,
+        ...(i === 0 && notice ? { notice } : {}),
+      }));
   }
   const pdfjs = await import("pdfjs-dist");
   const assets = `/pdfjs/${pdfjs.version}/`;
@@ -140,7 +197,7 @@ async function pagesFromFile(
         if (raw.trim() && !text.trim()) throw new ScannedPdfError();
         length += text.length;
         readable += attachmentCharacterCount(text.replace(/\s/g, ""));
-        if (length > 60000)
+        if (length > MAX_TEXT)
           throw new Error("资料文字超过 60,000 字符，请拆分后添加。");
         if (text.trim()) pages.push({ text, page: i });
       } finally {
@@ -154,28 +211,72 @@ async function pagesFromFile(
     await task.destroy();
   }
 }
+type Change<T> = (
+  docs: ReferenceDocument[],
+  pdfData?: Blob | ArrayBuffer,
+) => {
+  docs: ReferenceDocument[];
+  result: T;
+};
 const mutations = new Map<string, Promise<unknown>>();
+
+// Parse outside IndexedDB, then apply the change to the latest list in one
+// read/write transaction. Two tabs importing at once must not lose a file.
 function mutate<T>(
   session: string,
-  operation: (
-    docs: ReferenceDocument[],
-  ) => Promise<{ docs: ReferenceDocument[]; result: T }>,
+  prepare: () => Promise<Change<T>>,
+  pdf?: File,
 ): Promise<T> {
-  const owner = requireOwner(),
-    storageKey = key(session, owner);
+  const owner = requireOwner();
+  const storageKey = key(session, owner);
   const result = (mutations.get(storageKey) ?? Promise.resolve())
     .catch(() => {})
     .then(async () => {
-      const { docs, result } = await operation((await get(storageKey)) ?? []);
-      if (currentIdentity() !== owner)
-        throw new Error("身份已切换，资料操作已取消。");
+      const verify = () => {
+        if (currentIdentity() !== owner)
+          throw new Error("身份已切换，资料操作已取消。");
+      };
+      verify();
+      const change = await prepare();
+      verify();
+      let result!: T;
+      let validationError = false;
+      const write = (pdfData?: Blob | ArrayBuffer) =>
+        update<ReferenceDocument[]>(storageKey, (latest) => {
+          try {
+            verify();
+            const changed = change(latest ?? [], pdfData);
+            result = changed.result;
+            return changed.docs;
+          } catch (error) {
+            validationError = true;
+            throw error;
+          }
+        });
       try {
-        await set(storageKey, docs);
+        try {
+          await write(pdf?.slice(0, pdf.size, "application/pdf"));
+        } catch (error) {
+          // Some WebKit stores reject File/Blob writes (sometimes with a null
+          // transaction error). Retry only that representation, using the
+          // original byte-array format. The list is read afresh on each try.
+          const name = (error as Error)?.name;
+          if (
+            !pdf ||
+            validationError ||
+            (error != null &&
+              name !== "UnknownError" &&
+              name !== "DataCloneError" &&
+              name !== "AbortError")
+          )
+            throw error;
+          await write(await pdf.arrayBuffer());
+        }
       } catch (error) {
-        reportStorageError(error);
+        if (!validationError) reportStorageError(error);
         if ((error as Error)?.name === "QuotaExceededError")
           throw new Error(STORAGE_FULL_MESSAGE);
-        throw error;
+        throw error ?? new Error("无法保存资料，请检查本机存储后重试。");
       }
       return result;
     });
@@ -187,85 +288,129 @@ function mutate<T>(
     .catch(() => {});
   return result;
 }
-export async function addReferenceDocument(session: string, file: File) {
-  return mutate(session, async (docs) => {
-    if (file.size > 25 * 1024 * 1024) throw new Error("单份资料最多 25 MB。");
-    if (docs.length >= 10) throw new Error("每个会话最多挂载 10 份资料。");
-    if (docs.some((doc) => doc.name === file.name))
-      throw new Error("同名资料已存在，请先移除旧版本或重命名。");
-    const pages = await pagesFromFile(file),
-      id = crypto.randomUUID();
-    const name = file.name.replace(/[\[\]\r\n]/g, " ");
-    const chunks = pages.flatMap((part) =>
-      splitChunks(part.text).map(
-        (text, i): SourceChunk => ({
-          id: `${id}-${part.page ?? part.paragraph}-${i}`,
-          documentId: id,
-          name,
-          text,
-          page: part.page,
-          paragraph: part.paragraph,
-          label: part.page
-            ? `[${name} P.${part.page}]`
-            : `[${name} 段落${part.paragraph}]`,
-        }),
-      ),
-    );
-    const doc: ReferenceDocument = {
-      id,
-      name: file.name,
-      chunks,
-      addedAt: Date.now(),
-      characters: pages.reduce((sum, page) => sum + page.text.length, 0),
-      locator: pages[0]?.page ? "page" : "paragraph",
-      ...(attachmentKind(file) === "pdf"
-        ? { pdfData: await file.arrayBuffer() }
-        : {}),
-    };
-    return { docs: [...docs, doc], result: doc };
-  });
+
+function checkAddition(docs: ReferenceDocument[], filename: string) {
+  if (docs.length >= 10) throw new Error("每个会话最多保留 10 份资料。");
+  if (docs.some((doc) => doc.name === filename))
+    throw new Error("同名资料已存在，请先移除旧版本或重命名。");
 }
+
+export async function addReferenceDocument(session: string, file: File) {
+  if (transferFileKind(file.name))
+    throw new Error(
+      "续聊文件和加密漫游包不能当作课件。请从「续聊」或「跨设备迁移」接收。",
+    );
+  if (file.size > 25 * 1024 * 1024) throw new Error("单份资料最多 25 MB。");
+  return mutate<ReferenceDocument>(
+    session,
+    async () => {
+      const filename = hideCredentials(file.name);
+      checkAddition(await listReferenceDocuments(session), filename);
+      const pages = await pagesFromFile(file),
+        id = crypto.randomUUID();
+      const name = filename.replace(/[\[\]\r\n]/g, " ");
+      const locator = pages[0]?.page
+        ? "page"
+        : attachmentKind(file) === "pptx"
+        ? "slide"
+        : "paragraph";
+      let redacted = filename !== file.name;
+      const chunks = pages.flatMap((part) => {
+        const safe = hideCredentials(part.text);
+        if (safe !== part.text) redacted = true;
+        const label = part.page
+          ? "P." + part.page
+          : locator === "slide"
+          ? "第 " + part.paragraph + " 张"
+          : "段落" + part.paragraph;
+        return splitChunks(safe).map(
+          (text, i): SourceChunk => ({
+            id: id + "-" + (part.page ?? part.paragraph) + "-" + i,
+            documentId: id,
+            name,
+            text,
+            page: part.page,
+            paragraph: part.paragraph,
+            label: "[" + name + " " + label + "]",
+          }),
+        );
+      });
+      if (!chunks.length)
+        throw new Error("没有找到可以检索的文字，请换用可复制文字的版本。");
+      const doc: ReferenceDocument = {
+        id,
+        name: filename,
+        chunks,
+        addedAt: Date.now(),
+        characters: pages.reduce(
+          (sum, page) => sum + attachmentCharacterCount(page.text),
+          0,
+        ),
+        locator,
+        redacted,
+        notice: pages[0].notice,
+      };
+      return (latest, pdfData) => {
+        checkAddition(latest, filename);
+        const next = pdfData ? { ...doc, pdfData } : doc;
+        return { docs: [...latest, next], result: next };
+      };
+    },
+    attachmentKind(file) === "pdf" ? file : undefined,
+  );
+}
+
 export async function attachReferencePdf(
   session: string,
   id: string,
   file: File,
 ) {
-  return mutate(session, async (docs) => {
-    const doc = docs.find((item) => item.id === id);
-    if (
-      !doc ||
-      doc.locator !== "page" ||
-      attachmentKind(file) !== "pdf" ||
-      file.size > 25 * 1024 * 1024
-    )
-      throw new Error("请选择不超过 25 MB 的原 PDF。");
-    const pages = await pagesFromFile(file),
-      normalized = (text: string) => text.replace(/\s/g, "");
-    const first = doc.chunks[0];
-    if (
-      first &&
-      !pages.some(
-        (page) =>
-          page.page === first.page &&
-          normalized(page.text).includes(normalized(first.text).slice(0, 100)),
-      )
-    )
-      throw new Error("该 PDF 与保存的引用文本不符，请选择原文件。");
-    const next = { ...doc, pdfData: await file.arrayBuffer() };
-    return {
-      docs: docs.map((item) => (item.id === id ? next : item)),
-      result: next,
-    };
-  });
+  return mutate<ReferenceDocument>(
+    session,
+    async () => {
+      if (attachmentKind(file) !== "pdf" || file.size > 25 * 1024 * 1024)
+        throw new Error("请选择不超过 25 MB 的原 PDF。");
+      const pages = await pagesFromFile(file);
+      const normalized = (text: string) =>
+        hideCredentials(text).replace(/\s/g, "");
+      const byPage = new Map(
+        pages.map((page) => [page.page, normalized(page.text)]),
+      );
+      return (docs, pdfData) => {
+        const doc = docs.find((d) => d.id === id);
+        if (!doc || doc.locator !== "page")
+          throw new Error("原资料已移除，请重新添加。");
+        if (
+          !doc.chunks.length ||
+          !doc.chunks.every(
+            (chunk) => byPage.get(chunk.page)?.includes(normalized(chunk.text)),
+          )
+        )
+          throw new Error("该 PDF 与保存的引用文本不符，请选择原文件。");
+        const next = {
+          ...doc,
+          pdfData,
+        };
+        return {
+          docs: docs.map((item) => (item.id === id ? next : item)),
+          result: next,
+        };
+      };
+    },
+    file,
+  );
 }
 export async function copyReferenceDocuments(from: string, to: string) {
   const owner = requireOwner(),
     docs = await listReferenceDocuments(from);
   if (owner !== currentIdentity()) throw new Error("身份已切换。");
-  await mutate(to, async () => ({ docs, result: undefined }));
+  await mutate<void>(to, async () => (latest) => {
+    if (latest.length) throw new Error("目标会话已有资料，未覆盖原文件。");
+    return { docs, result: undefined };
+  });
 }
 export async function removeReferenceDocument(session: string, id: string) {
-  return mutate(session, async (docs) => ({
+  return mutate<void>(session, async () => (docs) => ({
     docs: docs.filter((doc) => doc.id !== id),
     result: undefined,
   }));
@@ -273,14 +418,111 @@ export async function removeReferenceDocument(session: string, id: string) {
 export async function clearReferenceDocuments(session: string) {
   await del(key(session, requireOwner()));
 }
+function safeSource(chunk: SourceChunk): SourceChunk {
+  return {
+    ...chunk,
+    text: hideCredentials(chunk.text),
+    name: hideCredentials(chunk.name),
+    label: hideCredentials(chunk.label),
+  };
+}
+
+// Page labels and filename digits aren't interchangeable. "第 2 页"
+// must not match a file named 2026.pdf or pages 20 to 29.
+function referenceLocation(text: string) {
+  const hit =
+    /第\s*(\d{1,5})\s*(张(?:幻灯片)?|页|段)|(?:^|\s)P\.\s*(\d{1,5})(?!\d)|段落\s*(\d{1,5})(?!\d)/i.exec(
+      text,
+    );
+  if (!hit) return;
+  const number = Number(hit[1] || hit[3] || hit[4]);
+  const unit = hit[2]?.[0] ?? (hit[3] ? "页" : "段");
+  return {
+    words: text.replace(hit[0], " "),
+    matches: (doc: ReferenceDocument, chunk: SourceChunk) => {
+      if (doc.locator === "page") return unit === "页" && chunk.page === number;
+      if (doc.locator === "slide")
+        return (unit === "张" || unit === "页") && chunk.paragraph === number;
+      return unit === "段" && chunk.paragraph === number;
+    },
+  };
+}
+
+// Local full-text lookup also covers one-character symbols and filenames.
+// It is deliberately independent from the ranked snippets used for Q&A.
+export function searchReferenceDocuments(
+  docs: ReferenceDocument[],
+  query: string,
+  limit = 6,
+) {
+  const location = referenceLocation(query);
+  const words = (location?.words ?? query)
+    .trim()
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 10);
+  const results: { source: SourceChunk; excerpt: string }[] = [];
+  if (!words.length && !location) return results;
+  for (const doc of docs) {
+    for (const chunk of doc.chunks) {
+      if (location && !location.matches(doc, chunk)) continue;
+      const source = safeSource(chunk);
+      const text = source.text.replace(/\s+/g, " ").trim();
+      const label = source.name.toLowerCase(),
+        lower = text.toLowerCase();
+      if (
+        !words.every(
+          (word) =>
+            lower.includes(word) ||
+            (!/^\d+$/.test(word) && label.includes(word)),
+        )
+      )
+        continue;
+      const offsets = words
+        .map((w) => lower.indexOf(w))
+        .filter((index) => index >= 0);
+      const start = offsets.length ? Math.max(0, Math.min(...offsets) - 28) : 0;
+      results.push({
+        source,
+        excerpt:
+          (start ? "…" : "") +
+          text.slice(start, start + 120) +
+          (text.length > start + 120 ? "…" : ""),
+      });
+      if (results.length > limit) return results;
+    }
+  }
+  return results;
+}
+
 export async function retrieveReferences(session: string, query: string) {
+  if (!query.trim()) return [];
   const owner = requireOwner(),
     docs = await listReferenceDocuments(session);
   if (owner !== currentIdentity()) throw new Error("身份已切换，请重新发送。");
+  // Only an explicit page in the question should narrow the lookup. Course
+  // material attached below it can contain many unrelated page references.
+  const question = query.split("\n[附件：", 1)[0].trim();
+  const location = referenceLocation(question);
+  if (location) {
+    const named = docs.filter((doc) =>
+      question.toLowerCase().includes(doc.name.toLowerCase()),
+    );
+    const choices = (named.length ? named : docs).flatMap((doc) =>
+      doc.chunks.filter((chunk) => location.matches(doc, chunk)),
+    );
+    if (!choices.length) return [];
+    const sorted = rankChunks(location.words, choices);
+    const ids = new Set(sorted.map((s) => s.id));
+    return [...sorted, ...choices.filter((s) => !ids.has(s.id))]
+      .slice(0, 4)
+      .map(safeSource);
+  }
   return rankChunks(
-    query,
+    hideCredentials(question || query),
     docs.flatMap((doc) => doc.chunks),
-  );
+  ).map(safeSource);
 }
 export function referenceContext(chunks: SourceChunk[]) {
   if (!chunks.length) return "";

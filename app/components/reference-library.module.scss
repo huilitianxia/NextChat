@@ -1,0 +1,118 @@
+.upload {
+  display: flex;
+  position: relative;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+  margin: 14px 0 8px;
+  padding: 12px 14px;
+  min-height: 50px;
+  box-sizing: border-box;
+  border-radius: 14px;
+  overflow: hidden;
+  color: var(--primary);
+  background: var(--surface-soft);
+  border: 1px dashed color-mix(in srgb, var(--primary) 52%, var(--line));
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  svg {
+    width: 19px;
+    height: 19px;
+  }
+  b {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+  span {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  &:focus-within {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  &[aria-busy="true"] {
+    opacity: 0.65;
+  }
+  @media (hover: none), (max-width: 420px) {
+    span {
+      display: none;
+    }
+  }
+}
+.lookup {
+  mark {
+    background: color-mix(in srgb, var(--primary) 16%, var(--surface-raised));
+    color: var(--primary);
+    border-radius: 3px;
+    font-weight: 600;
+  }
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+  input[type="search"] {
+    font-size: 16px;
+    min-height: 46px;
+  }
+  details {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 0 14px;
+    margin-block: 10px;
+    background: var(--surface-soft);
+    summary {
+      cursor: pointer;
+      padding: 12px 0;
+      color: var(--primary);
+      font-size: 14px;
+    }
+    summary span {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      margin-top: 5px;
+      line-height: 1.65;
+      font-size: 13px;
+      color: var(--text-secondary);
+      overflow: hidden;
+    }
+    &[open] summary span {
+      display: none;
+    }
+    p {
+      margin: 0 0 10px;
+      max-height: min(36dvh, 300px);
+      overflow: auto;
+      white-space: pre-wrap;
+      line-height: 1.7;
+      font-size: 14px;
+      color: var(--black);
+    }
+  }
+  button {
+    font: inherit;
+    font-size: 14px;
+    color: var(--primary);
+    border-radius: 12px;
+    background: var(--surface-raised);
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    border: 1px solid var(--line);
+    min-height: 44px;
+    cursor: pointer;
+  }
+}
+.documents li button {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.fallback {
+  overflow-wrap: anywhere;
+}

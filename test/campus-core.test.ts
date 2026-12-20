@@ -20,6 +20,8 @@ const {
   addReferenceDocument,
   listReferenceDocuments,
   retrieveReferences,
+  searchReferenceDocuments,
+  removeReferenceDocument,
   referenceContext,
 } = await import("../app/utils/local-rag");
 const { checkSecurityPrompt } = await import("../app/utils/security-guard");
@@ -72,6 +74,66 @@ test("reference libraries are isolated by both identity and session", async () =
   expect((await listReferenceDocuments("session-1"))[0].name).toBe(
     "lecture.txt",
   );
+});
+test("library lookup preserves supplementary Unicode and does not confuse filenames with page numbers", async () => {
+  expect(splitChunks("12🌊ab", 3, 1)).toEqual(["12🌊", "🌊ab"]);
+  const docs = (["page", "slide", "paragraph"] as const).map((locator, i) => ({
+    id: "d" + i,
+    name: "chapter2026-" + i,
+    locator,
+    characters: 50,
+    addedAt: 455,
+    chunks: [2, 20, 22].map((n) => ({
+      name: "chapter2026-" + i,
+      id: i + "-" + n,
+      documentId: "d" + i,
+      label: "loc" + i + "-" + n,
+      text: "单元 " + n + " 例题",
+      ...(i === 0 ? { page: n } : { paragraph: n }),
+    })),
+  }));
+  expect(
+    searchReferenceDocuments(docs, "chapter2026-1 第 2 张").map(
+      (x) => x.source.id,
+    ),
+  ).toEqual(["1-2"]);
+  expect(searchReferenceDocuments(docs, "P.2").map((x) => x.source.id)).toEqual(
+    ["0-2", "1-2"],
+  );
+  expect(
+    searchReferenceDocuments(docs, "段落2").map((x) => x.source.id),
+  ).toEqual(["2-2"]);
+  expect(searchReferenceDocuments(docs, "2026")).toHaveLength(0);
+  database.set("nextchat:rag:test-a:course", docs);
+  expect(
+    (await retrieveReferences("course", "请解释 chapter2026-1 第2张")).map(
+      (s) => s.id,
+    ),
+  ).toEqual(["1-2"]);
+  expect(
+    (
+      await retrieveReferences("course", "解释第 2 页\n[附件：讲义]\n第20页")
+    ).map((s) => s.id),
+  ).toEqual(["0-2", "1-2"]);
+});
+test("received files cannot be indexed as course material, and local previews mask copied secrets", async () => {
+  for (const name of ["课程.campus-chat (1).txt", "学习.campus-vault"]) {
+    await expect(
+      addReferenceDocument("private", new File(["sample"], name)),
+    ).rejects.toThrow("续聊文件");
+  }
+  const secret = "sk-" + "x".repeat(49);
+  const doc = await addReferenceDocument(
+    "private",
+    new File(["建筑声学练习 " + secret], "lecture.txt", { type: "text/plain" }),
+  );
+  expect(doc.redacted).toBe(true);
+  expect(JSON.stringify(doc)).not.toContain(secret);
+  expect(
+    referenceContext(await retrieveReferences("private", "建筑声学")),
+  ).not.toContain(secret);
+  await removeReferenceDocument("private", doc.id);
+  expect(await retrieveReferences("private", "建筑声学")).toEqual([]);
 });
 test("concurrent library additions honor the 10-document limit", async () => {
   const results = await Promise.allSettled(

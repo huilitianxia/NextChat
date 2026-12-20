@@ -10,7 +10,7 @@ export default function PdfSplitViewer() {
   const selected = useFinale((s) => s.pdf),
     canvas = useRef<HTMLCanvasElement>(null),
     area = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<ArrayBuffer | null>(null),
+  const [data, setData] = useState<ArrayBuffer | Blob | null>(null),
     [page, setPage] = useState(1),
     [count, setCount] = useState(1),
     [width, setWidth] = useState(500),
@@ -69,9 +69,11 @@ export default function PdfSplitViewer() {
       const pdfjs = await import("pdfjs-dist"),
         base = `/pdfjs/${pdfjs.version}/`;
       pdfjs.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.mjs";
+      const bytes =
+        data instanceof Blob ? await data.arrayBuffer() : data.slice(0);
       if (!active) return;
       task = pdfjs.getDocument({
-        data: new Uint8Array(data.slice(0)),
+        data: new Uint8Array(bytes),
         isEvalSupported: false,
         cMapUrl: base + "cmaps/",
         cMapPacked: true,

@@ -7,9 +7,11 @@ import { openCampus } from "../utils/studio-bridge";
 export function WholeCourseButton({
   file,
   onTransfer,
+  library = false,
 }: {
   file?: File;
   onTransfer: () => void;
+  library?: boolean;
 }) {
   const [phase, setPhase] = useState<"idle" | "waiting" | "failed">("idle");
   const pending = useRef<AbortController>();
@@ -66,9 +68,13 @@ export function WholeCourseButton({
       </button>
       <p style={{ margin: "8px 0 0", fontSize: 13 }} role="status">
         {phase === "failed"
-          ? "研读页暂时无法接收课件。文件和选页还在，可重试或按下方范围添加。"
+          ? library
+            ? "研读页暂时无法接收课件，请重试或改传文字版文件。"
+            : "研读页暂时无法接收课件。文件和选页还在，可重试或按下方范围添加。"
           : phase === "waiting"
-          ? "文件还在本机。取消导入或改为按页添加会停止打开。"
+          ? library
+            ? "文件还在本机。关闭资料库会取消本次打开。"
+            : "文件还在本机。取消导入或改为按页添加会停止打开。"
           : "可读完整份课件、导出提纲或选一页提问。不会自动发送。"}
       </p>
     </div>
