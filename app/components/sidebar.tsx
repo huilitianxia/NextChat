@@ -9,6 +9,7 @@ import SettingsIcon from "../icons/settings.svg";
 import { TideMark } from "./studio-symbol";
 import { useCampusUI } from "../store/campus";
 import { StudyIcon } from "./study-icon";
+import { currentIdentity } from "../utils/identity-storage";
 import DeleteIcon from "../icons/delete.svg";
 import DragIcon from "../icons/drag.svg";
 
@@ -419,8 +420,15 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
               icon={<DeleteIcon />}
               aria="删除当前对话"
               onClick={async () => {
-                if (await showConfirm(Locale.Home.DeleteChat)) {
-                  chatStore.deleteSession(chatStore.currentSessionIndex);
+                const id = chatStore.currentSession().id;
+                const owner = currentIdentity();
+                if (
+                  (await showConfirm(Locale.Home.DeleteChat)) &&
+                  currentIdentity() === owner
+                ) {
+                  const store = useChatStore.getState();
+                  const index = store.sessions.findIndex((s) => s.id === id);
+                  if (index >= 0) store.deleteSession(index);
                 }
               }}
             />

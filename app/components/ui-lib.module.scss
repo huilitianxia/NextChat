@@ -130,6 +130,15 @@
 
       .modal-header-action {
         cursor: pointer;
+        display: grid;
+        place-items: center;
+        background: none;
+        padding: 0;
+        border: 0;
+        color: var(--text-secondary);
+        svg path {
+          stroke: currentColor !important;
+        }
 
         &:not(:last-child) {
           margin-right: 20px;
@@ -144,6 +153,8 @@
 
   .modal-content {
     max-height: 40vh;
+    min-height: 0;
+    overscroll-behavior: contain;
     padding: var(--modal-padding);
     overflow: auto;
   }
@@ -168,6 +179,38 @@
   }
 }
 
+@media (max-width: 1023.98px), (max-height: 550px) {
+  .modal-container {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(
+      var(--mobile-viewport-height, 100dvh) - env(safe-area-inset-top) - 10px
+    );
+    min-width: 0;
+    --modal-padding: 14px;
+    .modal-header,
+    .modal-footer {
+      flex-shrink: 0;
+    }
+    .modal-header {
+      padding-block: 8px;
+    }
+    .modal-header .modal-header-actions .modal-header-action {
+      min-height: 44px;
+      min-width: 44px;
+      &:not(:last-child) {
+        margin-right: 2px;
+      }
+    }
+    .modal-footer {
+      flex-wrap: wrap;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    }
+    .modal-footer .modal-actions button {
+      min-height: 44px;
+    }
+  }
+}
 @media screen and (max-width: 600px) {
   .modal-container {
     width: 100vw;
@@ -175,7 +218,7 @@
     border-bottom-right-radius: 0;
 
     .modal-content {
-      max-height: 50vh;
+      max-height: min(66dvh, var(--mobile-viewport-height, 100dvh));
     }
   }
 }

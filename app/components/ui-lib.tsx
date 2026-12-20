@@ -122,45 +122,102 @@ interface ModalProps {
   onClose?: () => void;
 }
 export function Modal(props: ModalProps) {
+  const titleId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(props.onClose);
+  close.current = props.onClose;
+  const [opener] = useState(() =>
+    typeof document === "undefined"
+      ? null
+      : (document.activeElement as HTMLElement | null),
+  );
   useEffect(() => {
+    const node = panel.current;
+    if (!node) return;
+    if (!node.contains(document.activeElement))
+      node.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        (e.key !== "Escape" && e.key !== "Tab")
+      )
+        return;
+      const panels = document.querySelectorAll(
+        "[data-workbench-modal],[data-campus-dialog]",
+      );
+      if (panels[panels.length - 1] !== node) return;
       if (e.key === "Escape") {
-        props.onClose?.();
+        e.preventDefault();
+        e.stopPropagation();
+        close.current?.();
+        return;
+      }
+      const focusable = Array.from(
+        node.querySelectorAll<HTMLElement>(
+          "button:not(:disabled),a[href],select:not(:disabled),input:not(:disabled),textarea:not(:disabled),[tabindex='0']",
+        ),
+      ).filter((el) => el.offsetWidth || el.offsetHeight);
+      const first = focusable[0],
+        last = focusable.at(-1);
+      if (!first || !last) {
+        e.preventDefault();
+      } else if (
+        document.activeElement === node ||
+        !node.contains(document.activeElement) ||
+        (e.shiftKey
+          ? document.activeElement === first
+          : document.activeElement === last)
+      ) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
       }
     };
-
-    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keydown", onKeyDown, true);
 
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keydown", onKeyDown, true);
+      if (opener?.isConnected && !node.contains(opener))
+        opener.focus({ preventScroll: true });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [opener]);
 
   const [isMax, setMax] = useState(!!props.defaultMax);
 
   return (
     <div
+      ref={panel}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      data-workbench-modal=""
       className={clsx(styles["modal-container"], {
         [styles["modal-container-max"]]: isMax,
       })}
     >
       <div className={styles["modal-header"]}>
-        <div className={styles["modal-title"]}>{props.title}</div>
+        <div id={titleId} className={styles["modal-title"]}>
+          {props.title}
+        </div>
 
         <div className={styles["modal-header-actions"]}>
-          <div
+          <button
+            type="button"
+            aria-label={isMax ? "还原窗口" : "放大窗口"}
             className={styles["modal-header-action"]}
             onClick={() => setMax(!isMax)}
           >
             {isMax ? <MinIcon /> : <MaxIcon />}
-          </div>
-          <div
+          </button>
+          <button
+            type="button"
+            aria-label="关闭窗口"
             className={styles["modal-header-action"]}
             onClick={props.onClose}
           >
             <CloseIcon />
-          </div>
+          </button>
         </div>
       </div>
 
@@ -335,6 +392,10 @@ export function showConfirm(content: any) {
   };
 
   return new Promise<boolean>((resolve) => {
+    const finish = (value: boolean) => {
+      resolve(value);
+      closeModal();
+    };
     root.render(
       <Modal
         title={Locale.UI.Confirm}
@@ -342,10 +403,8 @@ export function showConfirm(content: any) {
           <IconButton
             key="cancel"
             text={Locale.UI.Cancel}
-            onClick={() => {
-              resolve(false);
-              closeModal();
-            }}
+            aria={Locale.UI.Cancel}
+            onClick={() => finish(false)}
             icon={<CancelIcon />}
             tabIndex={0}
             bordered
@@ -354,11 +413,9 @@ export function showConfirm(content: any) {
           <IconButton
             key="confirm"
             text={Locale.UI.Confirm}
+            aria={Locale.UI.Confirm}
             type="primary"
-            onClick={() => {
-              resolve(true);
-              closeModal();
-            }}
+            onClick={() => finish(true)}
             icon={<ConfirmIcon />}
             tabIndex={0}
             autoFocus
@@ -366,7 +423,7 @@ export function showConfirm(content: any) {
             shadow
           ></IconButton>,
         ]}
-        onClose={closeModal}
+        onClose={() => finish(false)}
       >
         {content}
       </Modal>,
@@ -388,6 +445,7 @@ function PromptInput(props: {
   return (
     <textarea
       className={styles["modal-input"]}
+      aria-label="编辑消息内容"
       autoFocus
       value={input}
       onInput={(e) => onInput(e.currentTarget.value)}
@@ -407,8 +465,12 @@ export function showPrompt(content: any, value = "", rows = 3) {
     div.remove();
   };
 
-  return new Promise<string>((resolve) => {
+  return new Promise<string | null>((resolve) => {
     let userInput = value;
+    const finish = (value: string | null) => {
+      resolve(value);
+      closeModal();
+    };
 
     root.render(
       <Modal
@@ -417,9 +479,8 @@ export function showPrompt(content: any, value = "", rows = 3) {
           <IconButton
             key="cancel"
             text={Locale.UI.Cancel}
-            onClick={() => {
-              closeModal();
-            }}
+            aria={Locale.UI.Cancel}
+            onClick={() => finish(null)}
             icon={<CancelIcon />}
             bordered
             shadow
@@ -428,18 +489,16 @@ export function showPrompt(content: any, value = "", rows = 3) {
           <IconButton
             key="confirm"
             text={Locale.UI.Confirm}
+            aria={Locale.UI.Confirm}
             type="primary"
-            onClick={() => {
-              resolve(userInput);
-              closeModal();
-            }}
+            onClick={() => finish(userInput)}
             icon={<ConfirmIcon />}
             bordered
             shadow
             tabIndex={0}
           ></IconButton>,
         ]}
-        onClose={closeModal}
+        onClose={() => finish(null)}
       >
         <PromptInput
           onChange={(val) => (userInput = val)}

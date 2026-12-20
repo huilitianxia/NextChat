@@ -10,6 +10,7 @@ import {
 
 import { useChatStore, DEFAULT_TOPIC } from "../store";
 import { conversationTitle } from "../utils/conversation-title";
+import { currentIdentity } from "../utils/identity-storage";
 
 import Locale from "../locales";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -134,7 +135,6 @@ export function ChatList(props: { narrow?: boolean }) {
       state.moveSession,
     ],
   );
-  const chatStore = useChatStore();
   const navigate = useNavigate();
   const isMobileScreen = useMobileScreen();
 
@@ -177,11 +177,17 @@ export function ChatList(props: { narrow?: boolean }) {
                   selectSession(i);
                 }}
                 onDelete={async () => {
+                  const owner = currentIdentity();
                   if (
                     (!props.narrow && !isMobileScreen) ||
                     (await showConfirm(Locale.Home.DeleteChat))
                   ) {
-                    chatStore.deleteSession(i);
+                    if (currentIdentity() !== owner) return;
+                    const store = useChatStore.getState();
+                    const liveIndex = store.sessions.findIndex(
+                      (s) => s.id === item.id,
+                    );
+                    if (liveIndex >= 0) store.deleteSession(liveIndex);
                   }
                 }}
                 narrow={props.narrow}

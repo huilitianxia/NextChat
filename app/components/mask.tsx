@@ -258,21 +258,24 @@ export function MaskConfig(props: {
 }
 
 function ContextPromptItem(props: {
+  editingHistory?: boolean;
   index: number;
   prompt: ChatMessage;
   update: (prompt: ChatMessage) => void;
   remove: () => void;
 }) {
-  const [focusingInput, setFocusingInput] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const showActions = props.editingHistory || !expanded;
 
   return (
     <div className={chatStyle["context-prompt-row"]}>
-      {!focusingInput && (
+      {showActions && (
         <>
           <div className={chatStyle["context-drag"]}>
             <DragIcon />
           </div>
           <Select
+            aria-label={"第 " + (props.index + 1) + " 条消息的角色"}
             value={props.prompt.role}
             className={chatStyle["context-role"]}
             onChange={(e) =>
@@ -284,20 +287,29 @@ function ContextPromptItem(props: {
           >
             {ROLES.map((r) => (
               <option key={r} value={r}>
-                {r}
+                {r === "user"
+                  ? "提问"
+                  : r === "assistant"
+                  ? "回答"
+                  : r === "system"
+                  ? "系统"
+                  : r}
               </option>
             ))}
           </Select>
         </>
       )}
       <Input
+        aria-label={"第 " + (props.index + 1) + " 条消息内容"}
         value={getMessageTextContent(props.prompt)}
         type="text"
         className={chatStyle["context-content"]}
-        rows={focusingInput ? 5 : 1}
-        onFocus={() => setFocusingInput(true)}
+        rows={expanded ? 5 : 1}
+        onFocus={() => setExpanded(true)}
         onBlur={() => {
-          setFocusingInput(false);
+          // Keep the history editor stable after blur. Shrinking it between
+          // pointerdown and click moves the header out from under a finger.
+          if (!props.editingHistory) setExpanded(false);
           // If the selection is not removed when the user loses focus, some
           // extensions like "Translate" will always display a floating bar
           window?.getSelection()?.removeAllRanges();
@@ -309,9 +321,10 @@ function ContextPromptItem(props: {
           })
         }
       />
-      {!focusingInput && (
+      {showActions && (
         <IconButton
           icon={<DeleteIcon />}
+          aria={"删除第 " + (props.index + 1) + " 条消息"}
           className={chatStyle["context-delete-button"]}
           onClick={() => props.remove()}
           bordered
@@ -322,6 +335,7 @@ function ContextPromptItem(props: {
 }
 
 export function ContextPrompts(props: {
+  editingHistory?: boolean;
   context: ChatMessage[];
   updateContext: (updater: (context: ChatMessage[]) => void) => void;
 }) {
@@ -384,12 +398,15 @@ export function ContextPrompts(props: {
                         {...provided.dragHandleProps}
                       >
                         <ContextPromptItem
+                          editingHistory={props.editingHistory}
                           index={i}
                           prompt={c}
                           update={(prompt) => updateContextPrompt(i, prompt)}
                           remove={() => removeContextPrompt(i)}
                         />
-                        <div
+                        <button
+                          type="button"
+                          aria-label={"在第 " + (i + 1) + " 条消息后插入"}
                           className={chatStyle["context-prompt-insert"]}
                           onClick={() => {
                             addContextPrompt(
@@ -403,7 +420,7 @@ export function ContextPrompts(props: {
                           }}
                         >
                           <AddIcon />
-                        </div>
+                        </button>
                       </div>
                     )}
                   </Draggable>

@@ -409,8 +409,16 @@ export const useChatStore = createPersistStore(
     const methods = {
       applySyncedChats(sessions: ChatSession[]) {
         const activeId = get().currentSession().id;
+        // The composer keys pending files and conversions by session object.
+        // Keep that stable for local rows while publishing a new list.
+        const local = new Map(get().sessions.map((s) => [s.id, s]));
         set({
-          sessions,
+          sessions: sessions.map((updated) => {
+            const previous = local.get(updated.id);
+            return previous && previous !== updated
+              ? Object.assign(previous, updated)
+              : updated;
+          }),
           currentSessionIndex: Math.max(
             0,
             sessions.findIndex((s) => s.id === activeId),
@@ -425,13 +433,12 @@ export const useChatStore = createPersistStore(
           if (index < 0) return;
           if (plan.kind === "append") {
             const current = sessions[index];
-            sessions[index] = {
-              ...current,
+            Object.assign(current, {
               messages: current.messages.concat(
                 incoming.messages.slice(plan.start),
               ),
               lastUpdate: Math.max(current.lastUpdate, incoming.lastUpdate),
-            };
+            });
           }
           set({ sessions, currentSessionIndex: index });
           return;

@@ -1,5 +1,10 @@
 import { checkAbort } from "../utils/check-abort";
 import { conversationTitle } from "../utils/conversation-title";
+import {
+  captureConversation,
+  prepareConversationEdit,
+  timelinePatch,
+} from "../utils/conversation-edit";
 import { ContextMeter } from "./context-meter";
 import {
   hideCredentials,
@@ -893,18 +898,55 @@ export function ChatActions(props: {
 export function EditMessageModal(props: { onClose: () => void }) {
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
-  const [messages, setMessages] = useState(session.messages.slice());
+  const [before] = useState(() => captureConversation(session));
+  const [owner] = useState(currentIdentity);
+  const [messages, setMessages] = useState(before.messages);
+  const [topic, setTopic] = useState(
+    before.topic === DEFAULT_TOPIC ? "" : before.topic,
+  );
+  const [error, setError] = useState("");
+  const sameChat = before.id === session.id && owner === currentIdentity();
+  const { onClose } = props;
+  useEffect(() => {
+    if (!sameChat) onClose();
+  }, [sameChat, onClose]);
+  if (!sameChat) return null;
+  function confirm() {
+    const store = useChatStore.getState();
+    if (owner !== currentIdentity()) return;
+    try {
+      const live = store.currentSession();
+      const patch = prepareConversationEdit(live, before, {
+        id: before.id,
+        topic: topic.trim() || DEFAULT_TOPIC,
+        messages,
+      });
+      if (Object.keys(patch).length)
+        store.updateTargetSession(live, (s) => Object.assign(s, patch));
+      props.onClose();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "未能保存修改，请稍后重试。");
+    }
+  }
 
   return (
-    <div className="modal-mask">
+    <div className={clsx("modal-mask", styles["conversation-edit"])}>
       <Modal
         title={Locale.Chat.EditMessage.Title}
         onClose={props.onClose}
+        footer={
+          error && (
+            <div className={styles["edit-error"]} role="alert">
+              {error}
+            </div>
+          )
+        }
         actions={[
           <IconButton
             text={Locale.UI.Cancel}
             icon={<CancelIcon />}
             key="cancel"
+            aria={Locale.UI.Cancel}
             onClick={() => {
               props.onClose();
             }}
@@ -914,13 +956,8 @@ export function EditMessageModal(props: { onClose: () => void }) {
             text={Locale.UI.Confirm}
             icon={<ConfirmIcon />}
             key="ok"
-            onClick={() => {
-              chatStore.updateTargetSession(
-                session,
-                (session) => (session.messages = messages),
-              );
-              props.onClose();
-            }}
+            aria={Locale.UI.Confirm}
+            onClick={confirm}
           />,
         ]}
       >
@@ -931,17 +968,17 @@ export function EditMessageModal(props: { onClose: () => void }) {
           >
             <input
               type="text"
-              value={session.topic}
-              onInput={(e) =>
-                chatStore.updateTargetSession(
-                  session,
-                  (session) => (session.topic = e.currentTarget.value),
-                )
-              }
+              className={styles["edit-title"]}
+              aria-label={Locale.Chat.EditMessage.Topic.Title}
+              autoComplete="off"
+              placeholder={conversationTitle(before, DEFAULT_TOPIC)}
+              value={topic}
+              onChange={(e) => setTopic(e.currentTarget.value)}
             ></input>
           </ListItem>
         </List>
         <ContextPrompts
+          editingHistory
           context={messages}
           updateContext={(updater) => {
             const newMessages = messages.slice();
@@ -1549,20 +1586,29 @@ function _Chat() {
   };
 
   const deleteMessage = (msgId?: string) => {
-    chatStore.updateTargetSession(
-      session,
-      (session) =>
-        (session.messages = session.messages.filter((m) => m.id !== msgId)),
-    );
+    chatStore.updateTargetSession(session, (session) => {
+      if (!msgId || !session.messages.some((m) => m.id === msgId)) return;
+      Object.assign(
+        session,
+        timelinePatch(
+          session,
+          session.messages.filter((m) => m.id !== msgId),
+        ),
+      );
+    });
   };
 
   const editMessage = async (message: ChatMessage) => {
     setMessageMenu(undefined);
-    const newMessage = await showPrompt(
-      Locale.Chat.Actions.Edit,
-      getMessageTextContent(message),
-      10,
-    );
+    const owner = currentIdentity();
+    const original = getMessageTextContent(message);
+    const newMessage = await showPrompt(Locale.Chat.Actions.Edit, original, 10);
+    if (
+      newMessage === null ||
+      newMessage === original ||
+      owner !== currentIdentity()
+    )
+      return;
     let newContent: string | MultimodalContent[] = newMessage;
     const images = getMessageImages(message);
     if (images.length > 0) {
@@ -1581,14 +1627,30 @@ function _Chat() {
         .concat(session.messages)
         .find((m) => m.id === message.id);
       if (m) {
-        m.content = newContent;
+        if (m.streaming || getMessageTextContent(m) !== original) {
+          showToast("原消息已更新，未覆盖最新内容。");
+          return;
+        }
+        if (session.messages.includes(m)) {
+          Object.assign(
+            session,
+            timelinePatch(
+              session,
+              session.messages.map((current) =>
+                current === m ? { ...m, content: newContent } : current,
+              ),
+            ),
+          );
+        } else m.content = newContent;
       }
     });
   };
 
   const onDelete = async (msgId: string) => {
     setMessageMenu(undefined);
-    if (await showConfirm("删除这条消息？")) deleteMessage(msgId);
+    const owner = currentIdentity();
+    if ((await showConfirm("删除这条消息？")) && owner === currentIdentity())
+      deleteMessage(msgId);
   };
 
   const onResend = (message: ChatMessage) => {
@@ -3030,7 +3092,9 @@ function _Chat() {
                   styles["chat-body-title"],
                 )}
               >
-                <div
+                <button
+                  type="button"
+                  aria-label="编辑会话标题和消息"
                   className={clsx(
                     "window-header-main-title",
                     styles["chat-body-main-title"],
@@ -3043,7 +3107,7 @@ function _Chat() {
                       ? "新对话"
                       : null
                     : conversationTitle(session, DEFAULT_TOPIC)}
-                </div>
+                </button>
               </div>
               <div
                 className={clsx(styles.headerRail, mobileStyles.headerActions)}

@@ -35,8 +35,17 @@ export function CampusDialog({
       ?.focus({ preventScroll: true });
     const key = (event: KeyboardEvent) => {
       if (
-        Array.from(document.querySelectorAll("[data-campus-dialog]")).at(-1) !==
-        ref.current
+        event.defaultPrevented ||
+        event.isComposing ||
+        (event.key !== "Escape" && event.key !== "Tab")
+      )
+        return;
+      if (
+        Array.from(
+          document.querySelectorAll(
+            "[data-campus-dialog],[data-workbench-modal]",
+          ),
+        ).at(-1) !== ref.current
       )
         return;
       if (event.key === "Escape") {
