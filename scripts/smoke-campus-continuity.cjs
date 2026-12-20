@@ -253,7 +253,7 @@ async function handoffFlow(browser) {
     pc.button("添加图片、PDF、Word 或文本文件").click(),
   ]);
   await picker.setFiles({
-    name: "示例.campus-chat (2).txt",
+    name: "收到的文本文件.txt",
     mimeType: "text/plain",
     buffer: Buffer.from(back.slice(locationPrefix().length)),
   });

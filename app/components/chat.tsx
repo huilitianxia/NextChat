@@ -1,6 +1,11 @@
 import { checkAbort } from "../utils/check-abort";
 import { conversationTitle } from "../utils/conversation-title";
-import { handoffInput, transferFileKind } from "../utils/handoff-entry";
+import {
+  BACKUP_HINT,
+  detectTransferFile,
+  handoffInput,
+  isBackupText,
+} from "../utils/handoff-entry";
 import { REFERENCE_MISSING } from "../utils/chat-references";
 import {
   captureTurn,
@@ -1440,6 +1445,7 @@ function _Chat() {
     if (uploadInProgress.current || preparing.current) return;
     if (userInput.trim() === "" && !attachImages.length && !documents.length)
       return;
+    if (isBackupText(userInput)) return reportAttachmentError(BACKUP_HINT);
     const packet = handoffInput(userInput);
     if (packet) {
       setHandoff(packet);
@@ -2178,20 +2184,6 @@ function _Chat() {
     preparedImages?: ReadonlyMap<File, string>,
   ) {
     if (!files.length || uploadInProgress.current || preparing.current) return;
-    const transfer = files.find((file) => transferFileKind(file.name));
-    if (transfer) {
-      if (files.length > 1)
-        return reportAttachmentError(
-          "请单独选择一个续聊文件或漫游包，其他文件稍后再添加。",
-        );
-      if (transferFileKind(transfer.name) === "vault")
-        return reportAttachmentError(
-          "这是加密漫游包。请从「设置与数据 → 跨设备迁移」打开。",
-        );
-      setAttachmentError("");
-      setHandoff(transfer);
-      return;
-    }
     const controller = new AbortController();
     uploadController.current = controller;
     const owner = currentIdentity();
@@ -2217,7 +2209,21 @@ function _Chat() {
     const errors: string[] = [];
     let nextAudio: File | undefined;
     try {
-      for (const file of files.slice(0, MAX_FILES)) {
+      const selected = files.slice(0, MAX_FILES);
+      const transfer = (
+        await Promise.all(selected.map(detectTransferFile))
+      ).find(Boolean);
+      if (!active() || controller.signal.aborted) return;
+      if (transfer) {
+        if (files.length > 1)
+          return reportAttachmentError(
+            "请单独选择一个续聊文件或漫游包，其他文件稍后再添加。",
+          );
+        if (transfer === "vault") return reportAttachmentError(BACKUP_HINT);
+        setHandoff(selected[0]);
+        return;
+      }
+      for (const file of selected) {
         if (!active()) return;
         try {
           if (isAudioFile(file)) {
@@ -2440,7 +2446,12 @@ function _Chat() {
       void addFiles(files);
       return;
     }
-    const packet = handoffInput(event.clipboardData.getData("text/plain"));
+    const text = event.clipboardData.getData("text/plain");
+    if (isBackupText(text)) {
+      event.preventDefault();
+      return reportAttachmentError(BACKUP_HINT);
+    }
+    const packet = handoffInput(text);
     if (packet) {
       event.preventDefault();
       setHandoff(packet);

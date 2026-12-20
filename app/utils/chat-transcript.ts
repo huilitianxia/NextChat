@@ -138,7 +138,14 @@ export function transferPlan(local: ChatSession[], incoming: Transcript) {
       continue;
     conflict = true;
     if (session.messages.some((m) => m.streaming)) continue;
-    const snapshot = transcriptFor(session);
+    // A malformed legacy row must not make a valid incoming conversation
+    // impossible to preview. Keep the original and take the copy path.
+    let snapshot: Transcript | null;
+    try {
+      snapshot = transcriptFor(session);
+    } catch {
+      continue;
+    }
     if (!snapshot || snapshot.clearContextIndex !== incoming.clearContextIndex)
       continue;
     const start = Math.min(snapshot.messages.length, incoming.messages.length);

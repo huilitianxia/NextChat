@@ -1,7 +1,7 @@
 import { get, update, del } from "idb-keyval";
 import { currentIdentity } from "./identity-storage";
 import { hideCredentials } from "./local-privacy";
-import { transferFileKind } from "./handoff-entry";
+import { detectTransferFile } from "./handoff-entry";
 import type { SourceChunk } from "./campus-types";
 import {
   readDocumentAttachment,
@@ -324,10 +324,13 @@ function checkAddition(docs: ReferenceDocument[], filename: string) {
 }
 
 export async function addReferenceDocument(session: string, file: File) {
-  if (transferFileKind(file.name))
+  const owner = requireOwner();
+  if (await detectTransferFile(file))
     throw new Error(
       "续聊文件和加密漫游包不能当作课件。请从「续聊」或「跨设备迁移」接收。",
     );
+  if (currentIdentity() !== owner)
+    throw new Error("身份已切换，资料操作已取消。");
   if (file.size > 25 * 1024 * 1024) throw new Error("单份资料最多 25 MB。");
   return mutate<ReferenceDocument>(
     session,

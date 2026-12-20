@@ -14,7 +14,11 @@ import {
   type Transcript,
 } from "../app/utils/chat-transcript";
 import type { ChatSession } from "../app/store/chat";
-import { handoffInput, transferFileKind } from "../app/utils/handoff-entry";
+import {
+  detectTransferFile,
+  handoffInput,
+  transferFileKind,
+} from "../app/utils/handoff-entry";
 import { hideCredentials } from "../app/utils/local-privacy";
 const identity = { owner: "student-A", code: "only-in-tests" };
 const turns: Transcript["messages"] = [
@@ -98,6 +102,32 @@ test("different identities, edited bytes and different purposes never import the
   await expect(
     encodeHandoff(chat, { owner: "public", code: "user" }),
   ).rejects.toThrow();
+});
+test("recognizes renamed encrypted files and keeps ordinary class notes available", async () => {
+  const backup = JSON.stringify({
+    format: "campus-vault",
+    version: 1,
+    kdf: "PBKDF2-SHA256",
+    data: "abc".repeat(50),
+  });
+  expect(await detectTransferFile(new File([envelope], "传输助手.txt"))).toBe(
+    "chat",
+  );
+  expect(
+    await detectTransferFile(new File(["\ufeff" + envelope], "下载文件")),
+  ).toBe("chat");
+  expect(await detectTransferFile(new File([backup], "重新命名.json"))).toBe(
+    "vault",
+  );
+  expect(hideCredentials(backup)).not.toContain("abc");
+  expect(
+    await detectTransferFile(new File(["例题".repeat(130)], "小测.txt")),
+  ).toBeUndefined();
+});
+test("a damaged legacy copy does not crash the preview or replace the original", () => {
+  const local = { ...asSession(), lastUpdate: NaN };
+  expect(transferPlan([local], chat)).toEqual({ kind: "copy" });
+  expect(Number.isNaN(local.lastUpdate)).toBe(true);
 });
 test("oversize and damaged input fail before opening history", async () => {
   expect(verifyEnvelope("C1Z.unknown.bad.file")).toBe(false);

@@ -101,7 +101,7 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const operation = useRef({ sequence: 0 }).current;
-  const active = available.find((s) => s.id === id);
+  const active = available.find((s) => s.id === id) ?? available[0];
   const plan = incoming && transferPlan(sessions, incoming);
   const streaming =
     active && (hasRetry(active) || active.messages.some((m) => m.streaming));
@@ -304,7 +304,7 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                           <label>
                             选择要继续的对话
                             <select
-                              value={id}
+                              value={active?.id ?? ""}
                               disabled={busy}
                               onChange={(e) => {
                                 clear();
@@ -442,6 +442,13 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
                         </small>
                         <p>{incoming.messages[0].content.slice(0, 168)}</p>
                       </section>
+                      {incoming.messages.some((m) =>
+                        /〔(?:附件|图片|媒体)保留在原设备〕/.test(m.content),
+                      ) && (
+                        <small>
+                          这段对话用过文件或图片。续聊只传文字，需要看原件时请在这台设备重新添加。
+                        </small>
+                      )}
                       <p>
                         {plan.kind === "append"
                           ? "会接上 " +

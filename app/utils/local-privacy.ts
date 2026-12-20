@@ -1,5 +1,5 @@
 import type { DocumentAttachment } from "./attachments";
-import { redactHandoff } from "./handoff-entry";
+import { isBackupText, redactHandoff } from "./handoff-entry";
 
 // Conservative, local checks for common copy/paste mistakes. Never log, echo or
 // persist a matching value. This does not inspect images or identify individuals.
@@ -15,6 +15,7 @@ const keyBlock =
 export const privacyReview =
   "检测到疑似密钥或续聊密文，已在本机隐藏。尚未发送，请核对后再提交。";
 export function hideCredentials(value: string) {
+  if (isBackupText(value)) return "【加密漫游包已隐藏】";
   if (value.includes("C1")) value = redactHandoff(value);
   if (
     !/(?:sk-|gh[pousr]_|github_pat_|npm_|authorization|api_key|secret_access_key|github_token|private key-----)/i.test(
