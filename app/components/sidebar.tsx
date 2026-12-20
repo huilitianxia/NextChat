@@ -10,7 +10,6 @@ import { TideMark } from "./studio-symbol";
 import { useCampusUI } from "../store/campus";
 import { StudyIcon } from "./study-icon";
 import { currentIdentity } from "../utils/identity-storage";
-import DeleteIcon from "../icons/delete.svg";
 import DragIcon from "../icons/drag.svg";
 
 import Locale from "../locales";
@@ -417,7 +416,7 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
         secondaryAction={
           <div className={clsx(styles["sidebar-action"], styles.mobile)}>
             <IconButton
-              icon={<DeleteIcon />}
+              icon={<StudyIcon name="trash" />}
               aria="删除当前对话"
               onClick={async () => {
                 const id = chatStore.currentSession().id;

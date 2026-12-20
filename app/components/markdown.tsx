@@ -381,6 +381,46 @@ function MarkdownImage({
   return <img {...props} src={src} alt={alt || ""} />;
 }
 
+// Keep component types stable while an answer streams. Defining these
+// functions inline remounts every paragraph, link and media player per chunk.
+// WebKit can then clamp the reader's scroll position to zero during a commit.
+const renderers: React.ComponentProps<typeof ReactMarkdown>["components"] = {
+  table: MarkdownTable,
+  pre: PreCode,
+  code: CustomCode,
+  img: MarkdownImage,
+  p: ({ node: _, ...props }) => <p {...props} dir="auto" />,
+  a: ({ node, ...props }) => {
+    const originalHref = node.properties?.href;
+    if (
+      typeof originalHref === "string" &&
+      originalHref.startsWith("sandbox:/")
+    )
+      return <span>{props.children}</span>;
+    const href = props.href || "";
+    if (/\.(aac|mp3|opus|wav)$/.test(href))
+      return (
+        <figure>
+          <audio controls src={href} />
+        </figure>
+      );
+    if (/\.(3gp|3g2|webm|ogv|mpeg|mp4|avi)$/.test(href))
+      return (
+        <video controls width="99.9%">
+          <source src={href} />
+        </video>
+      );
+    const target = /^\/#/i.test(href) ? "_self" : props.target ?? "_blank";
+    return (
+      <a
+        {...props}
+        target={target}
+        rel={target === "_blank" ? "noopener noreferrer" : props.rel}
+      />
+    );
+  },
+};
+
 function _MarkDownContent(props: {
   content: string;
   streaming?: boolean;
@@ -410,39 +450,7 @@ function _MarkDownContent(props: {
               },
             ],
           ]}
-          components={{
-            table: MarkdownTable,
-            pre: PreCode,
-            code: CustomCode,
-            img: MarkdownImage,
-            p: (pProps) => <p {...pProps} dir="auto" />,
-            a: (aProps) => {
-              const originalHref = aProps.node.properties?.href;
-              if (
-                typeof originalHref === "string" &&
-                originalHref.startsWith("sandbox:/")
-              )
-                return <span>{aProps.children}</span>;
-              const href = aProps.href || "";
-              if (/\.(aac|mp3|opus|wav)$/.test(href)) {
-                return (
-                  <figure>
-                    <audio controls src={href}></audio>
-                  </figure>
-                );
-              }
-              if (/\.(3gp|3g2|webm|ogv|mpeg|mp4|avi)$/.test(href)) {
-                return (
-                  <video controls width="99.9%">
-                    <source src={href} />
-                  </video>
-                );
-              }
-              const isInternal = /^\/#/i.test(href);
-              const target = isInternal ? "_self" : aProps.target ?? "_blank";
-              return <a {...aProps} target={target} />;
-            },
-          }}
+          components={renderers}
         >
           {escapedContent}
         </ReactMarkdown>

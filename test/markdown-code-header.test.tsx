@@ -42,6 +42,23 @@ for (const name of ["three-dots", "copy", "confirm"]) {
 
 const { MarkdownContent, PreCode } = await import("../app/components/markdown");
 
+test("streaming keeps earlier paragraphs and links mounted while adding later text", () => {
+  const first = "复习要点 [教材](https://school.example/book)\n\n";
+  const { container, rerender } = render(
+    <MarkdownContent content={first + "下一段"} streaming />,
+  );
+  const para = container.querySelector("p")!;
+  const link = container.querySelector("a")!;
+  expect(para.getAttribute("dir")).toBe("auto");
+  expect(link.getAttribute("rel")).toContain("noopener");
+  rerender(<MarkdownContent content={first + "下一段继续"} streaming />);
+  expect(container.querySelector("p")).toBe(para);
+  expect(container.querySelector("a")).toBe(link);
+  rerender(<MarkdownContent content={first + "下一段继续，回答完毕。"} />);
+  expect(container.querySelector("p")).toBe(para);
+  expect(link.isConnected).toBe(true);
+});
+
 beforeEach(() => {
   jest.useFakeTimers();
   copy.mockResolvedValue(true);

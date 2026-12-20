@@ -1,5 +1,3 @@
-import DeleteIcon from "../icons/delete.svg";
-
 import styles from "./home.module.scss";
 import {
   DragDropContext,
@@ -118,7 +116,7 @@ export function ChatItem(props: {
               e.stopPropagation();
             }}
           >
-            <DeleteIcon />
+            <StudyIcon name="trash" />
           </button>
         </div>
       )}

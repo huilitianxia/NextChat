@@ -444,10 +444,21 @@ export function streamWithThink(
   let completionReason: string | undefined;
   let streamDeadline: ReturnType<typeof setTimeout> | undefined;
   const openAIChat = chatPath === ApiPath.OpenAI + "/" + OpenaiPath.ChatPath;
+  let paintFrame: number | undefined;
+  let lastPaint = -Infinity;
+  function queuePaint() {
+    if (!finished && !controller.signal.aborted && paintFrame === undefined)
+      paintFrame = requestAnimationFrame(animateResponseText);
+  }
+  function cancelPaint() {
+    if (paintFrame !== undefined) cancelAnimationFrame(paintFrame);
+    paintFrame = undefined;
+  }
 
   function fail(error: unknown) {
     if (finished || controller.signal.aborted) return;
     finished = true;
+    cancelPaint();
     clearTimeout(streamDeadline);
     failed = true;
     if (isInThinkingMode) remainText += "</think>\n\n";
@@ -457,30 +468,40 @@ export function streamWithThink(
     );
   }
 
-  // animate response to make it looks smooth
-  function animateResponseText() {
+  // Use the arrival cadence for the campus stream. Re-parsing all Markdown
+  // for one letter per frame can fall thousands of characters behind on a
+  // phone. Coalesce bursts and do no work while waiting for the first byte.
+  function animateResponseText(now: number) {
+    paintFrame = undefined;
     if (finished || controller.signal.aborted) {
-      responseText += remainText;
-      console.log("[Response Animation] finished");
-      if (!openAIChat && !failed && responseText.length === 0) {
+      if (!openAIChat && !failed && !(responseText + remainText).length) {
         options.onError?.(new Error("empty response from server"));
       }
       return;
     }
 
     if (remainText.length > 0) {
-      const fetchCount = Math.max(1, Math.round(remainText.length / 60));
+      const interval =
+        responseText.length > 12000
+          ? 100
+          : responseText.length > 4000
+          ? 65
+          : 32;
+      if (openAIChat && now - lastPaint < interval) return queuePaint();
+      lastPaint = now;
+      const fetchCount = openAIChat
+        ? remainText.length
+        : Math.max(1, Math.round(remainText.length / 60));
       const fetchText = remainText.slice(0, fetchCount);
       responseText += fetchText;
       remainText = remainText.slice(fetchCount);
       options.onUpdate?.(responseText, fetchText);
     }
 
-    requestAnimationFrame(animateResponseText);
+    if (!openAIChat) queuePaint();
   }
 
-  // start animaion
-  animateResponseText();
+  if (!openAIChat) queuePaint();
 
   const finish = () => {
     if (!finished) {
@@ -569,6 +590,7 @@ export function streamWithThink(
       }
       console.debug("[ChatAPI] end");
       finished = true;
+      if (openAIChat) cancelPaint();
       clearTimeout(streamDeadline);
       if (isInThinkingMode) {
         remainText += "</think>";
@@ -732,6 +754,7 @@ export function streamWithThink(
             }
             remainText += chunk.content;
           }
+          if (openAIChat) queuePaint();
         } catch (e) {
           if (openAIChat)
             throw e instanceof ChatReplyError

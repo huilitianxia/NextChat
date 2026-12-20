@@ -1282,6 +1282,8 @@ function _Chat() {
     null,
   );
   const [copiedMessage, setCopiedMessage] = useState<string | null>(null);
+  const copyTimer = useRef<number>();
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const dragDepth = useRef(0);
   const uploadInProgress = useRef(false);
   const uploadController = useRef<AbortController | null>(null);
@@ -1835,15 +1837,14 @@ function _Chat() {
 
     // A pending scroll event may arrive after the export bar changes the height.
     // Keep following our own position, but respect a real scroll away from it.
-    // WebKit can briefly reset scrollTop to zero when it replaces a streaming
-    // preview with the final Markdown. User scroll intent clears pinnedTop first.
+    // WebKit may shift the viewport by a few lines (or reset it entirely)
+    // when final Markdown and the export bar change the content height.
+    // Touch, wheel and keyboard input already clear the programmatic pin.
     if (
       isMobileScreen &&
       !isHitBottom &&
       pinnedTop.current !== undefined &&
-      pinnedTop.current > 4 &&
-      e.scrollTop === 0 &&
-      Math.abs(e.scrollHeight - pinnedHeight.current) > 64
+      Math.abs(e.scrollHeight - pinnedHeight.current) > 2
     ) {
       scrollDomToBottom();
       return;
@@ -3299,14 +3300,27 @@ function _Chat() {
                               data-copied={copiedMessage === message.id}
                               onClick={async () => {
                                 if (
-                                  await copyToClipboard(
+                                  (await copyToClipboard(
                                     messageForReuse(message),
-                                  )
-                                )
+                                  )) &&
+                                  mounted.current
+                                ) {
                                   setCopiedMessage(message.id);
+                                  window.clearTimeout(copyTimer.current);
+                                  copyTimer.current = window.setTimeout(
+                                    () => setCopiedMessage(null),
+                                    1800,
+                                  );
+                                }
                               }}
                             >
-                              <CopyIcon />
+                              <StudyIcon
+                                name={
+                                  copiedMessage === message.id
+                                    ? "check"
+                                    : "copy"
+                                }
+                              />
                               <span>
                                 {copiedMessage === message.id
                                   ? "已复制"

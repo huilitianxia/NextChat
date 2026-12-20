@@ -541,6 +541,12 @@
         color: var(--text-secondary);
         flex: 0 0 auto;
         scroll-snap-align: start;
+        &:hover,
+        &:focus-visible,
+        &:active {
+          color: var(--primary);
+          background: var(--second);
+        }
         &[aria-current] {
           color: var(--primary);
           background: var(--second);
