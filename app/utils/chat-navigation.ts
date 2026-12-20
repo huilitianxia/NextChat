@@ -1,0 +1,121 @@
+import type { StudyLocation } from "./study-collection";
+import { splitReasoning } from "./reasoning";
+import { hideCredentials } from "./local-privacy";
+
+export type TurnLocation = StudyLocation & { heading?: number };
+
+export function visibleHeadings(raw: string) {
+  const titles: string[] = [];
+  let fence = "";
+  for (const line of splitReasoning(raw).answer.split(/\r?\n/)) {
+    const code = /^ {0,3}(\x60{3,}|~{3,})(.*)$/.exec(line);
+    if (code) {
+      if (!fence) fence = code[1];
+      else if (
+        code[1][0] === fence[0] &&
+        code[1].length >= fence.length &&
+        !code[2].trim()
+      )
+        fence = "";
+    }
+    if (fence) continue;
+    const title = /^ {0,3}#{1,2}[ \t]+(.+)$/.exec(line)?.[1];
+    if (title) titles.push(hideCredentials(title).trim().slice(0, 140));
+  }
+  return titles;
+}
+
+export function pageStart(requested: number, count: number, pageSize: number) {
+  return Math.max(0, Math.min(count - pageSize, requested));
+}
+
+// Scroll anchoring is disabled for streamed messages. When a page is added
+// above the viewport or dropped from it, keep the first visible turn at the
+// same screen coordinate, even if the browser clamped scrollTop on removal.
+export function captureTurn(list: HTMLElement) {
+  const top = list.getBoundingClientRect().top;
+  for (const element of Array.from(
+    list.querySelectorAll<HTMLElement>('[id^="turn-"]'),
+  )) {
+    const rect = element.getBoundingClientRect();
+    if (rect.bottom <= top || rect.top >= top + list.clientHeight) continue;
+    const offset = rect.top - top;
+    return () => {
+      if (!list.contains(element)) return;
+      const delta =
+        element.getBoundingClientRect().top -
+        list.getBoundingClientRect().top -
+        offset;
+      if (Math.abs(delta) > 0.5) list.scrollTop += delta;
+    };
+  }
+}
+
+const targets: Record<TurnLocation["kind"], string> = {
+  全文: "[data-assistant-message], .markdown-body",
+  演示稿: '[aria-label="幻灯片预览"]',
+  自测: '[aria-label="答题进度"]',
+  资料: "details",
+  图片: '[aria-label="生成的图片"],[aria-label="修改后的图片"]',
+  报告: '[aria-label="报告预览"]',
+  图表: "table,svg[role=img]",
+};
+
+// Called after the target page has committed. Exports, images and Markdown
+// above the turn may still be loading and change its position independently.
+export function revealTurn(
+  list: HTMLElement,
+  location: TurnLocation,
+  active: () => boolean,
+) {
+  const item = document.getElementById("turn-" + location.messageId);
+  if (!item || !list.contains(item)) return;
+  let marker: Element | null = null;
+  let mutations: MutationObserver | undefined;
+  let sizes: ResizeObserver | undefined;
+  function show() {
+    if (!active() || !item || !list.contains(item)) return;
+    const target =
+      location.heading !== undefined && location.heading >= 0
+        ? item.querySelectorAll(".markdown-body h1,.markdown-body h2")[
+            location.heading
+          ]
+        : item.querySelector(targets[location.kind]);
+    if (target) mutations?.disconnect();
+    const section = target?.closest("section");
+    const highlight =
+      section && item.contains(section) && location.heading === undefined
+        ? section
+        : target || item;
+    if (marker !== highlight) {
+      marker?.removeAttribute("data-collected");
+      marker = highlight;
+      marker.setAttribute("data-collected", "true");
+    }
+    const destination =
+      location.kind === "全文" && (location.heading ?? -1) < 0 ? item : marker;
+    const delta =
+      destination.getBoundingClientRect().top -
+      list.getBoundingClientRect().top -
+      14;
+    if (Math.abs(delta) > 0.5) list.scrollTop += delta;
+  }
+  if (typeof MutationObserver !== "undefined") {
+    mutations = new MutationObserver(show);
+    mutations.observe(item, { subtree: true, childList: true });
+  }
+  if (typeof ResizeObserver !== "undefined") {
+    sizes = new ResizeObserver(show);
+    sizes.observe(list);
+    for (const turn of Array.from(list.querySelectorAll('[id^="turn-"]'))) {
+      sizes.observe(turn);
+      if (turn === item) break;
+    }
+  }
+  show();
+  return () => {
+    mutations?.disconnect();
+    sizes?.disconnect();
+    marker?.removeAttribute("data-collected");
+  };
+}

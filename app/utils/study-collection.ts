@@ -1,5 +1,6 @@
 import type { ChatMessage, ChatSession } from "../store/chat";
 import { conversationTitle } from "./conversation-title";
+import { hideCredentials } from "./local-privacy";
 import { attachmentPreview } from "./attachment-policy";
 import { codeBlocks, hasTables } from "./doc-io";
 import { presentationKey, readSlideReply } from "./deck-schema";
@@ -54,6 +55,7 @@ export function savedWork(sessions: readonly CollectionSession[]) {
   const items: CollectedItem[] = [];
   for (const session of sessions) {
     let lastRequest = "";
+    const topic = conversationTitle(session);
     for (const [i, m] of session.messages.entries()) {
       if (
         m.isError ||
@@ -63,7 +65,6 @@ export function savedWork(sessions: readonly CollectionSession[]) {
       )
         continue;
       const raw = words(m);
-      const topic = conversationTitle(session);
       const date = String(m.date || "").slice(0, 40);
       const time = Date.parse(date);
       const add = (
@@ -219,7 +220,8 @@ export function findMessages(
   for (const session of ordered) {
     const topic = conversationTitle(session);
     const title = topic.toLowerCase();
-    let showedTitle = false;
+    const firstResult = results.length;
+    let titleOnly: CollectedItem | undefined;
     for (let i = session.messages.length - 1; i >= 0; i--) {
       const m = session.messages[i];
       if (
@@ -240,7 +242,7 @@ export function findMessages(
             : raw)
         : raw;
       if (!prepared.trim()) continue;
-      const text = prepared
+      const text = hideCredentials(prepared)
         .replace(/data:image\/[\w.+-]+;base64,[a-z0-9+/=]+/gi, "[图片]")
         .replace(/\s+/g, " ")
         .trim();
@@ -248,27 +250,41 @@ export function findMessages(
       if (!tokens.every((t) => title.includes(t) || lower.includes(t)))
         continue;
       const hits = tokens.map((t) => lower.indexOf(t)).filter((n) => n >= 0);
-      if (!hits.length && showedTitle) continue;
+      // The first question can also be the display title. Never return an
+      // unrelated reply above the actual message just because its title fits.
+      if (!hits.length && (titleOnly || results.length > firstResult)) continue;
       const pos = hits.length ? Math.min(...hits) : 0;
       const start = Math.max(0, pos - 21),
         end = start + 98;
-      results.push({
+      const item: CollectedItem = {
         sessionId: session.id,
         messageId: m.id,
         kind: "全文",
         topic,
         title: topic.slice(0, 100),
         detail:
-          (assistant ? "回复 · " : "提问 · ") +
+          (!hits.length && tokens.length
+            ? "标题匹配 · "
+            : assistant
+            ? "回复 · "
+            : "提问 · ") +
           (start ? "…" : "") +
           text.slice(start, end) +
           (text.length > end ? "…" : ""),
         date: String(m.date || ""),
         sortTime: session.lastUpdate,
-      });
-      showedTitle = true;
+      };
+      if (!hits.length && tokens.length) {
+        titleOnly = item;
+        continue;
+      }
+      results.push(item);
       if (results.length > limit) return results;
       if (!tokens.length) break;
+    }
+    if (titleOnly && results.length === firstResult) {
+      results.push(titleOnly);
+      if (results.length > limit) return results;
     }
   }
   return results;

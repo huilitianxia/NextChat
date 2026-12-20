@@ -2,6 +2,12 @@ import { checkAbort } from "../utils/check-abort";
 import { conversationTitle } from "../utils/conversation-title";
 import { handoffInput, transferFileKind } from "../utils/handoff-entry";
 import {
+  captureTurn,
+  pageStart,
+  revealTurn,
+  type TurnLocation,
+} from "../utils/chat-navigation";
+import {
   browserOffline,
   OFFLINE_HINT,
   hasRetry,
@@ -38,6 +44,7 @@ import React, {
   RefObject,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -573,6 +580,13 @@ function useScrollToBottom(
     },
     [pauseMotion],
   );
+  const jumpLatest = useCallback(() => {
+    const list = scrollRef.current;
+    if (!autoScroll.current || !list) return;
+    list.scrollTop = list.scrollHeight;
+    pinnedTop.current = list.scrollTop;
+    pinnedHeight.current = list.scrollHeight;
+  }, [scrollRef]);
   const pinLatest = useCallback(() => {
     const list = scrollRef.current;
     if (!autoScroll.current || !list) return;
@@ -580,9 +594,7 @@ function useScrollToBottom(
       !mobile ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
-      list.scrollTop = list.scrollHeight;
-      pinnedTop.current = list.scrollTop;
-      pinnedHeight.current = list.scrollHeight;
+      jumpLatest();
       return;
     }
     // One animation follows a moving target. Native smooth scroll restarts
@@ -607,7 +619,7 @@ function useScrollToBottom(
       if (distance > 3) animation.current = requestAnimationFrame(advance);
     };
     animation.current = requestAnimationFrame(advance);
-  }, [scrollRef, mobile]);
+  }, [scrollRef, mobile, jumpLatest]);
   const scrollDomToBottom = useCallback(() => {
     if (!messages.length) return;
     setAutoScroll(true);
@@ -635,7 +647,15 @@ function useScrollToBottom(
     return () => observer.disconnect();
   }, [lastTurn, pinLatest, scrollRef]);
 
-  return { setAutoScroll, scrollDomToBottom, pinnedTop, pinnedHeight, touch };
+  return {
+    autoScroll,
+    jumpLatest,
+    setAutoScroll,
+    scrollDomToBottom,
+    pinnedTop,
+    pinnedHeight,
+    touch,
+  };
 }
 
 function DraftEditor({
@@ -1185,8 +1205,7 @@ function _Chat() {
   useEffect(() => {
     if (navigator.platform?.toUpperCase().includes("MAC")) setCommandKey("⌘");
   }, []);
-  const [locate, setLocate] =
-    useState<import("../utils/study-collection").StudyLocation>();
+  const [locate, setLocate] = useState<TurnLocation>();
   const pendingCommand = useCampusUI((state) => state.command);
   useEffect(() => {
     if (!pendingCommand) return;
@@ -1218,8 +1237,15 @@ function _Chat() {
   const { submitKey, shouldSubmit } = useSubmitHandler();
   const scrollRef = useRef<HTMLDivElement>(null);
   const isMobileScreen = useMobileScreen();
-  const { setAutoScroll, scrollDomToBottom, pinnedTop, pinnedHeight, touch } =
-    useScrollToBottom(scrollRef, session.messages, isMobileScreen);
+  const {
+    autoScroll,
+    jumpLatest,
+    setAutoScroll,
+    scrollDomToBottom,
+    pinnedTop,
+    pinnedHeight,
+    touch,
+  } = useScrollToBottom(scrollRef, session.messages, isMobileScreen);
   const [hitBottom, setHitBottom] = useState(true);
   // The PDF and diagram panes can also leave a phone-sized chat on desktop.
   const [narrowPane, setNarrowPane] = useState(false);
@@ -1482,7 +1508,7 @@ function _Chat() {
     chatStore.setLastInput(userInput);
     setPromptHints([]);
     if (!isMobileScreen) inputRef.current?.focus();
-    setAutoScroll(true);
+    scrollToBottom();
   };
 
   const onPromptSelect = (prompt: RenderPrompt) => {
@@ -1815,16 +1841,16 @@ function _Chat() {
   // transcript, pagination or the empty chat's welcome grid.
   const showWelcome = renderMessages.length === 0;
 
-  const [msgRenderIndex, _setMsgRenderIndex] = useState(
+  const [requestedIndex, setMsgRenderIndex] = useState(
     Math.max(0, renderMessages.length - CHAT_PAGE_SIZE),
   );
+  const msgRenderIndex = pageStart(
+    requestedIndex,
+    renderMessages.length,
+    CHAT_PAGE_SIZE,
+  );
   const tocNavigationUntil = useRef(0);
-
-  function setMsgRenderIndex(newIndex: number) {
-    newIndex = Math.min(renderMessages.length - CHAT_PAGE_SIZE, newIndex);
-    newIndex = Math.max(0, newIndex);
-    _setMsgRenderIndex(newIndex);
-  }
+  const restoreTurn = useRef<ReturnType<typeof captureTurn>>();
 
   const messages = useMemo(() => {
     const endRenderIndex = Math.min(
@@ -1833,6 +1859,40 @@ function _Chat() {
     );
     return renderMessages.slice(msgRenderIndex, endRenderIndex);
   }, [msgRenderIndex, renderMessages]);
+  const latestVisible =
+    msgRenderIndex + messages.length >= renderMessages.length;
+
+  const previousPage = useRef(msgRenderIndex);
+  useLayoutEffect(() => {
+    if (previousPage.current === msgRenderIndex) return;
+    previousPage.current = msgRenderIndex;
+    const restore = restoreTurn.current;
+    restoreTurn.current = undefined;
+    if (restore) restore();
+    // WebKit can emit a scroll from the discarded window before the next
+    // animation frame. Position a newly mounted end page before it paints.
+    else if (latestVisible && !locate) jumpLatest();
+  }, [msgRenderIndex, jumpLatest, latestVisible, locate]);
+
+  // A long conversation may outgrow its last three rendered pages. When
+  // following new messages, advance the window before pinning its scrollbar.
+  useLayoutEffect(() => {
+    if (!latestVisible && autoScroll.current && !locate) {
+      setMsgRenderIndex(Math.max(0, renderMessages.length - CHAT_PAGE_SIZE));
+      scrollDomToBottom();
+    }
+  }, [
+    autoScroll,
+    latestVisible,
+    locate,
+    renderMessages.length,
+    scrollDomToBottom,
+  ]);
+
+  function cancelLocate() {
+    tocNavigationUntil.current = 0;
+    if (locate) setLocate(undefined);
+  }
 
   const onChatBodyScroll = (e: HTMLElement) => {
     if (session.messages.length === 0) return;
@@ -1842,6 +1902,7 @@ function _Chat() {
     const isTouchTopEdge = e.scrollTop <= edgeThreshold;
     const isTouchBottomEdge = bottomHeight >= e.scrollHeight - edgeThreshold;
     const isHitBottom =
+      latestVisible &&
       bottomHeight >= e.scrollHeight - (isMobileScreen ? 4 : 10);
 
     // A pending scroll event may arrive after the export bar changes the height.
@@ -1866,25 +1927,26 @@ function _Chat() {
     if (Date.now() < tocNavigationUntil.current) return;
     setAutoScroll(isHitBottom);
 
-    const prevPageMsgIndex = msgRenderIndex - CHAT_PAGE_SIZE;
-    const nextPageMsgIndex = msgRenderIndex + CHAT_PAGE_SIZE;
-
-    if (isTouchTopEdge && !isTouchBottomEdge) {
-      setMsgRenderIndex(prevPageMsgIndex);
-    } else if (isTouchBottomEdge) {
-      setMsgRenderIndex(nextPageMsgIndex);
+    if (isTouchTopEdge && !isTouchBottomEdge && msgRenderIndex > 0) {
+      restoreTurn.current = captureTurn(e);
+      setMsgRenderIndex(Math.max(0, msgRenderIndex - CHAT_PAGE_SIZE));
+    } else if (isTouchBottomEdge && !latestVisible) {
+      restoreTurn.current = captureTurn(e);
+      setMsgRenderIndex(msgRenderIndex + CHAT_PAGE_SIZE);
     }
   };
 
   function scrollToBottom() {
-    tocNavigationUntil.current = 0;
+    cancelLocate();
+    restoreTurn.current = undefined;
     setHitBottom(true);
-    setMsgRenderIndex(renderMessages.length - CHAT_PAGE_SIZE);
+    if (!latestVisible)
+      setMsgRenderIndex(Math.max(0, renderMessages.length - CHAT_PAGE_SIZE));
     scrollDomToBottom();
   }
 
   // Resolve after the session switch and the virtualised message window both finish.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!locate || locate.sessionId !== session.id) return;
     const idx = renderMessages.findIndex(
       (item) => item.id === locate.messageId,
@@ -1897,47 +1959,30 @@ function _Chat() {
     const list = scrollRef.current;
     if (!list) return;
     setAutoScroll(false);
+    restoreTurn.current = undefined;
     tocNavigationUntil.current = Date.now() + 1500;
-    setMsgRenderIndex(Math.max(0, idx - CHAT_PAGE_SIZE));
-    let observer: MutationObserver | undefined;
-    let marker: HTMLElement | null = null;
-    const selector: Record<typeof locate.kind, string> = {
-      全文: "[data-assistant-message], .markdown-body",
-      演示稿: '[aria-label="幻灯片预览"]',
-      自测: '[aria-label="答题进度"]',
-      资料: "details",
-      图片: '[aria-label="生成的图片"],[aria-label="修改后的图片"]',
-      报告: '[aria-label="报告预览"]',
-      图表: "table,svg[role=img]",
-    };
-    const show = () => {
-      const item = document.getElementById("turn-" + locate.messageId);
-      if (!item || !list.contains(item)) return;
-      const target = item.querySelector<HTMLElement>(selector[locate.kind]);
-      marker = target?.closest<HTMLElement>("section") || target || item;
-      marker.scrollIntoView({ block: "start", behavior: "instant" });
-      if (target) {
-        observer?.disconnect();
-        marker.setAttribute("data-collected", "true");
-      }
-    };
-    const frame = requestAnimationFrame(() => {
-      if (typeof MutationObserver !== "undefined") {
-        observer = new MutationObserver(show);
-        observer.observe(list, { subtree: true, childList: true });
-      }
-      show();
-    });
+    const start = Math.max(0, idx - CHAT_PAGE_SIZE);
+    if (msgRenderIndex !== start) {
+      setMsgRenderIndex(start);
+      return;
+    }
+    const stop = revealTurn(
+      list,
+      locate,
+      () => Date.now() < tocNavigationUntil.current,
+    );
+    setHitBottom(
+      latestVisible &&
+        list.scrollTop + list.clientHeight >= list.scrollHeight - 4,
+    );
     const timeout = setTimeout(() => setLocate(undefined), 2000);
     return () => {
-      cancelAnimationFrame(frame);
       clearTimeout(timeout);
-      observer?.disconnect();
-      marker?.removeAttribute("data-collected");
+      stop?.();
     };
     // The marker is a one-off navigation, not a subscription to streaming tokens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [locate, session.id]);
+  }, [locate, session.id, msgRenderIndex]);
 
   // clear context index = context length + index in messages
   const clearContextIndex =
@@ -2986,28 +3031,12 @@ function _Chat() {
               messages={session.messages}
               onNavigate={(id, heading) => {
                 setMobilePanel(null);
-                setAutoScroll(false);
-                tocNavigationUntil.current = Date.now() + 1200;
-                const index = renderMessages.findIndex(
-                  (message) => message.id === id,
-                );
-                if (index < 0) return;
-                setMsgRenderIndex(Math.max(0, index - CHAT_PAGE_SIZE));
-                requestAnimationFrame(() =>
-                  requestAnimationFrame(() => {
-                    const element = document.getElementById(`turn-${id}`);
-                    const target =
-                      heading < 0
-                        ? element
-                        : element?.querySelectorAll(
-                            ".markdown-body h1,.markdown-body h2",
-                          )[heading];
-                    target?.scrollIntoView({
-                      behavior: "smooth",
-                      block: "start",
-                    });
-                  }),
-                );
+                setLocate({
+                  sessionId: session.id,
+                  messageId: id,
+                  kind: "全文",
+                  heading,
+                });
               }}
             />
           </CampusDialog>
@@ -3177,11 +3206,13 @@ function _Chat() {
               ref={scrollRef}
               onScroll={(e) => onChatBodyScroll(e.currentTarget)}
               onMouseDown={(e) => {
+                cancelLocate();
                 inputRef.current?.blur();
                 if ((e.target as HTMLElement).closest("summary"))
                   setAutoScroll(false);
               }}
               onTouchStart={(event) => {
+                cancelLocate();
                 inputRef.current?.blur();
                 if (!isMobileScreen) setAutoScroll(false);
                 else touch.current = event.touches[0]?.clientY;
@@ -3205,6 +3236,7 @@ function _Chat() {
                 touch.current = y;
               }}
               onKeyDownCapture={(event) => {
+                cancelLocate();
                 if (
                   isMobileScreen &&
                   ["PageUp", "Home", "ArrowUp"].includes(event.key)
@@ -3212,6 +3244,7 @@ function _Chat() {
                   setAutoScroll(false);
               }}
               onWheel={(e) => {
+                cancelLocate();
                 if (isMobileScreen && e.deltaY < 0) setAutoScroll(false);
               }}
             >
@@ -3238,7 +3271,7 @@ function _Chat() {
                   const reasoned = isUser
                     ? null
                     : splitReasoning(getMessageTextContent(message));
-                  const isContext = i < context.length;
+                  const isContext = msgRenderIndex + i < context.length;
                   const parent = requestByReply.get(message.id);
                   const request = parent
                     ? getMessageTextContent(parent).split("[附件：", 1)[0]

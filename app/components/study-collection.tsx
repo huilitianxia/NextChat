@@ -172,7 +172,13 @@ export default function StudyCollection({
                   <small>
                     {search ? "对话" : item.kind}　{item.date.split(" ")[0]}
                   </small>
-                  <strong>{item.title}</strong>
+                  <strong>
+                    {search ? (
+                      <Excerpt text={item.title} term={term} />
+                    ) : (
+                      item.title
+                    )}
+                  </strong>
                   <span>
                     {search ? (
                       <Excerpt text={item.detail} term={term} />

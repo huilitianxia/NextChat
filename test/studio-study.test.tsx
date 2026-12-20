@@ -281,6 +281,31 @@ test("full-text search finds excerpts, hides thinking and ignores unrequested bi
   );
   expect(findMessages(sessions, "实验")).toHaveLength(1);
 });
+test("full-text search prefers real matches over a title generated from the first question", () => {
+  const first = {
+    id: "acoustics",
+    topic: "新的聊天",
+    lastUpdate: 100,
+    messages: [
+      asMessage({ id: "q1", role: "user", content: "为什么会出现声学干涉？" }),
+      asMessage({ id: "a1", content: "先比较两条传播路径的长度。" }),
+      asMessage({ id: "q2", role: "user", content: "再出一道题。" }),
+      asMessage({ id: "a2", content: "已知波长为三米。" }),
+    ],
+  };
+  expect(findMessages([first], "声学干涉").map((x) => x.messageId)).toEqual([
+    "q1",
+  ]);
+  expect(
+    findMessages([first], "声学干涉 波长").map((x) => x.messageId),
+  ).toEqual(["a2"]);
+  expect(
+    findMessages([{ ...first, topic: "本周复习" }], "本周复习"),
+  ).toMatchObject([
+    { messageId: "a2", detail: expect.stringContaining("标题匹配") },
+  ]);
+  expect(findMessages([first], "")).toHaveLength(1);
+});
 test("full-text lookup sorts conversations by their latest activity and limits the result window", () => {
   const sessions = [1, 3, 2, 4].map((n) => ({
     id: "s" + n,

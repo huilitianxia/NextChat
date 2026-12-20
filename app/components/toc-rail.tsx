@@ -1,6 +1,8 @@
 "use client";
 import type { ChatMessage } from "../store/chat";
 import { getMessageTextContent } from "../utils";
+import { visibleHeadings } from "../utils/chat-navigation";
+import { hideCredentials } from "../utils/local-privacy";
 import styles from "./finale.module.scss";
 export default function TocRail({
   messages,
@@ -10,22 +12,24 @@ export default function TocRail({
   onNavigate: (id: string, heading: number) => void;
 }) {
   const entries = messages.flatMap((message) => {
+    if (message.isError || !["assistant", "user"].includes(message.role))
+      return [];
     const text = getMessageTextContent(message);
     if (message.role === "user")
       return [
         {
           id: message.id,
           title:
-            text.slice(0, 240).replace(/\s+/g, " ").slice(0, 65) ||
-            "图片 / 附件提问",
+            hideCredentials(text.slice(0, 240))
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 65) || "图片 / 附件提问",
           heading: -1,
         },
       ];
-    return [
-      ...text.replace(/```[\s\S]*?```/g, "").matchAll(/^#{1,2}\s+(.+)$/gm),
-    ].map((match, index) => ({
+    return visibleHeadings(text).map((title, index) => ({
       id: message.id,
-      title: match[1],
+      title,
       heading: index,
     }));
   });
