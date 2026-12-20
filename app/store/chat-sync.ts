@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createEmptySession, useChatStore } from "./chat";
 import { useAccessStore } from "./access";
 import { conversationTitle } from "../utils/conversation-title";
+import { hasRetry } from "../utils/chat-retry";
 import { currentIdentity, identityChanging } from "../utils/identity-storage";
 import {
   preferenceKey,
@@ -191,7 +192,11 @@ export function startChatSync(owner: string) {
         snapshot() {
           const start = revision;
           const sessions = useChatStore.getState().sessions;
-          if (sessions.some((s) => s.messages.some((m) => m.streaming)))
+          if (
+            sessions.some(
+              (s) => hasRetry(s) || s.messages.some((m) => m.streaming),
+            )
+          )
             throw new Error("等回复完成后再同步。");
           return { sessions, changed: () => revision !== start };
         },
@@ -274,7 +279,9 @@ export function startChatSync(owner: string) {
     if (applying || disposed || !valid()) return;
     revision++;
     if (suspended || !useChatSync.getState().pref?.enabled) return;
-    if (state.sessions.some((s) => s.messages.at(-1)?.streaming)) {
+    if (
+      state.sessions.some((s) => hasRetry(s) || s.messages.at(-1)?.streaming)
+    ) {
       clearTimeout(timer);
       return;
     }

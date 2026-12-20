@@ -20,6 +20,7 @@ import {
 import { CampusDialog } from "./campus-dialog";
 import { StudyIcon } from "./study-icon";
 import { conversationTitle } from "../utils/conversation-title";
+import { hasRetry } from "../utils/chat-retry";
 import { lazyModal } from "./lazy-modal";
 import styles from "./chat-handoff.module.scss";
 
@@ -97,7 +98,8 @@ export default function ChatHandoff({ token, onClose, onContinue }: Props) {
   const operation = useRef({ sequence: 0 }).current;
   const active = available.find((s) => s.id === id);
   const plan = incoming && transferPlan(sessions, incoming);
-  const streaming = active?.messages.some((m) => m.streaming);
+  const streaming =
+    active && (hasRetry(active) || active.messages.some((m) => m.streaming));
 
   function credentials() {
     const access = useAccessStore.getState();

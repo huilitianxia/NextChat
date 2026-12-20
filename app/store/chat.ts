@@ -65,6 +65,14 @@ import {
 } from "../utils/identity-storage";
 import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
 import { REOPENED_REPLY } from "../utils/concurrent-history";
+import {
+  beginRetry,
+  finishRetry,
+  retryTarget,
+  retryHistory,
+  browserOffline,
+  OFFLINE_HINT,
+} from "../utils/chat-retry";
 import { transferPlan, type Transcript } from "../utils/chat-transcript";
 import {
   firstTurnSyncMark,
@@ -677,8 +685,13 @@ export const useChatStore = createPersistStore(
         attachmentPageCount?: number,
       ) {
         assertSafePrompt(content);
+        if (browserOffline()) throw new Error(OFFLINE_HINT);
         const owner = currentIdentity();
         const session = get().currentSession();
+        const retry =
+          replaceIds && retryTarget(session.messages, replaceIds[0]);
+        if (replaceIds && (!retry || retry.answer?.id !== replaceIds[1]))
+          throw new Error("找不到原问题，未修改对话。");
         const modelConfig = session.mask.modelConfig;
         const sendSimulation = pythonSimulation
           ? (await import("../client/python-chat")).requestPythonChat
@@ -711,12 +724,14 @@ export const useChatStore = createPersistStore(
           ];
         }
 
-        let userMessage: ChatMessage = createMessage({
-          role: "user",
-          content: mContent,
-          attachmentPageCount,
-          isMcpResponse,
-        });
+        const userMessage: ChatMessage = retry
+          ? { ...retry.question, isError: false }
+          : createMessage({
+              role: "user",
+              content: mContent,
+              attachmentPageCount,
+              isMcpResponse,
+            });
         const uploads = prepareReportUploads(
           session.messages,
           userMessage,
@@ -753,16 +768,10 @@ export const useChatStore = createPersistStore(
                   .filter(Boolean)
                   .join("\n")
             : "";
-        const forRetry = (messages: ChatMessage[]) =>
-          replaceIds
-            ? messages.filter((message) => !replaceIds.includes(message.id))
-            : messages;
         const history = async () =>
           (
             await get().getMessagesWithMemory(
-              replaceIds
-                ? { ...session, messages: forRetry(session.messages) }
-                : session,
+              retry ? retryHistory(session, retry) : session,
               systemSupplement,
             )
           ).map(uploads.label);
@@ -779,7 +788,7 @@ export const useChatStore = createPersistStore(
             .total,
           contextWindow(session.contextWindow),
         );
-        if (session.autoCompact && gauge.shouldCompact) {
+        if (!retry && session.autoCompact && gauge.shouldCompact) {
           let canCompact = false;
           try {
             compactionPlan(session);
@@ -828,6 +837,7 @@ export const useChatStore = createPersistStore(
               "zh-CN",
             )} token。请先浓缩历史、移除附件或新建会话。草稿与附件已保留。`,
           );
+        if (browserOffline()) throw new Error(OFFLINE_HINT);
         const messageIndex = session.messages.length + 1;
 
         // save user's and bot's message
@@ -844,11 +854,11 @@ export const useChatStore = createPersistStore(
             if (mark) session.syncMark = mark;
           }
           botMessage.reportUploadIds = uploads.visibleIds(sendMessages);
+          if (retry) beginRetry(session, retry, botMessage);
           session.lastUploadNumber = uploads.lastNumber;
-          session.lastRequestTokens = gauge.total;
-          session.messages = forRetry(session.messages)
-            .map(uploads.record)
-            .concat([savedUserMessage, botMessage]);
+          if (!retry) session.lastRequestTokens = gauge.total;
+          session.messages = session.messages.map(uploads.record);
+          if (!retry) session.messages.push(savedUserMessage, botMessage);
         });
 
         let requestController: AbortController | undefined;
@@ -870,6 +880,19 @@ export const useChatStore = createPersistStore(
           }
           if (reply) botMessage.content = reply;
           botMessage.date = new Date().toLocaleString();
+          if (retry) {
+            let replaced = false;
+            get().updateTargetSession(session, (live) => {
+              replaced = finishRetry(live, botMessage, notice);
+              if (replaced) live.lastRequestTokens = gauge.total;
+              // Also invalidate the preview after an edit during generation.
+              live.messages = live.messages.slice();
+            });
+            if (!replaced) {
+              if (!notice) showToast("原消息已改变，未覆盖新内容。");
+              return;
+            }
+          }
           if (!notice) {
             get().onNewMessage(botMessage, session);
             return;
@@ -994,10 +1017,18 @@ export const useChatStore = createPersistStore(
           },
         };
         ticket.sent();
-        const transfer = sendSimulation
-          ? sendSimulation(chatOptions)
-          : getClientApi(modelConfig.providerName).llm.chat(chatOptions);
-        void transfer.catch((error) => chatOptions.onError?.(error));
+        const failDispatch = (error: unknown) =>
+          chatOptions.onError?.(
+            error instanceof Error ? error : new Error(INVALID_REPLY),
+          );
+        try {
+          const transfer = sendSimulation
+            ? sendSimulation(chatOptions)
+            : getClientApi(modelConfig.providerName).llm.chat(chatOptions);
+          void transfer.catch(failDispatch);
+        } catch (error) {
+          failDispatch(error);
+        }
       },
 
       getMemoryPrompt() {

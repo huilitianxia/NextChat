@@ -1,6 +1,13 @@
 import { checkAbort } from "../utils/check-abort";
 import { conversationTitle } from "../utils/conversation-title";
 import {
+  browserOffline,
+  OFFLINE_HINT,
+  hasRetry,
+  retryPreview,
+  retryTarget,
+} from "../utils/chat-retry";
+import {
   captureConversation,
   prepareConversationEdit,
   timelinePatch,
@@ -336,6 +343,15 @@ function PromptToast(props: {
       )}
     </div>
   );
+}
+
+function subscribeConnectivity(update: () => void) {
+  window.addEventListener("online", update);
+  window.addEventListener("offline", update);
+  return () => {
+    window.removeEventListener("online", update);
+    window.removeEventListener("offline", update);
+  };
 }
 
 function useSubmitHandler() {
@@ -1239,6 +1255,15 @@ function _Chat() {
   const previewDocument = documents.find((doc) => doc.id === previewId);
   const [dragging, setDragging] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
+  const offline = useSyncExternalStore(
+    subscribeConnectivity,
+    browserOffline,
+    () => false,
+  );
+  useEffect(() => {
+    if (!offline)
+      setAttachmentError((old) => (old === OFFLINE_HINT ? "" : old));
+  }, [offline]);
   const [attachmentToast, setAttachmentToast] = useState("");
   const attachmentToastTimer = useRef<number>();
   const [importDialog, setImportDialog] = useState<{
@@ -1406,6 +1431,7 @@ function _Chat() {
       matchCommand.invoke();
       return;
     }
+    if (browserOffline()) return;
     try {
       assertSafePrompt(messageWithAttachments(userInput, documents));
     } catch (e) {
@@ -1654,50 +1680,12 @@ function _Chat() {
   };
 
   const onResend = (message: ChatMessage) => {
-    // when it is resending a message
-    // 1. for a user's message, find the next bot response
-    // 2. for a bot's message, find the last user's input
-    // 3. delete original user input and bot's message
-    // 4. resend the user's input
-
-    const resendingIndex = session.messages.findIndex(
-      (m) => m.id === message.id,
-    );
-
-    if (resendingIndex < 0 || resendingIndex >= session.messages.length) {
-      console.error("[Chat] failed to find resending message", message);
-      return;
-    }
-
-    let userMessage: ChatMessage | undefined;
-    let botMessage: ChatMessage | undefined;
-
-    if (message.role === "assistant") {
-      // if it is resending a bot's message, find the user input for it
-      botMessage = message;
-      for (let i = resendingIndex; i >= 0; i -= 1) {
-        if (session.messages[i].role === "user") {
-          userMessage = session.messages[i];
-          break;
-        }
-      }
-    } else if (message.role === "user") {
-      // if it is resending a user's input, find the bot's response
-      userMessage = message;
-      for (let i = resendingIndex; i < session.messages.length; i += 1) {
-        if (session.messages[i].role === "assistant") {
-          botMessage = session.messages[i];
-          break;
-        }
-      }
-    }
-
-    if (userMessage === undefined) {
-      console.error("[Chat] failed to resend", message);
-      return;
-    }
-
-    // resend the message
+    if (browserOffline())
+      return showToast("当前离线。原回复已保留，联网后请重试。");
+    const target = retryTarget(session.messages, message.id);
+    if (!target)
+      return showToast("找不到对应的完整问题，请复制需要的内容重新提问。");
+    const { question: userMessage, answer: botMessage } = target;
     const textContent = getMessageTextContent(userMessage);
     const images = getMessageImages(userMessage);
     const issue = savedAttachmentIssue(textContent);
@@ -1715,7 +1703,7 @@ function _Chat() {
       )
       .catch((error: Error) => reportAttachmentError(error.message))
       .finally(() => setIsLoading(false));
-    inputRef.current?.focus();
+    if (!isMobileScreen) inputRef.current?.focus();
   };
 
   const onPinMessage = (message: ChatMessage) => {
@@ -1783,17 +1771,22 @@ function _Chat() {
   }, [session.mask.context, session.mask.hideContext]);
 
   // preview messages
+  const savedTurns = session.messages;
+  const displayedTurns = useMemo(
+    () => (hasRetry(session) ? retryPreview(session) : savedTurns),
+    [session, savedTurns],
+  );
   const requestByReply = useMemo(() => {
     const result = new Map<string, ChatMessage>();
     let user: ChatMessage | undefined;
-    for (const msg of session.messages) {
+    for (const msg of displayedTurns) {
       if (msg.role === "user") user = msg;
       if (msg.role === "assistant" && user) result.set(msg.id, user);
     }
     return result;
-  }, [session.messages]);
+  }, [displayedTurns]);
   const renderMessages = useMemo(() => {
-    return context.concat(session.messages as RenderMessage[]).concat(
+    return context.concat(displayedTurns as RenderMessage[]).concat(
       isLoading
         ? [
             {
@@ -1806,7 +1799,7 @@ function _Chat() {
           ]
         : [],
     );
-  }, [context, isLoading, session.messages]);
+  }, [context, isLoading, displayedTurns]);
   // A draft is previewed only on request. It must never participate in the
   // transcript, pagination or the empty chat's welcome grid.
   const showWelcome = renderMessages.length === 0;
@@ -2446,7 +2439,7 @@ function _Chat() {
 
   const [showChatSidePanel, setShowChatSidePanel] = useState(false);
 
-  const stopMessage = session.messages
+  const stopMessage = displayedTurns
     .filter((message) => message.streaming)
     .at(-1);
   const toggleSearch = () =>
@@ -3908,11 +3901,17 @@ function _Chat() {
                   松开即可添加图片、PDF、Word、PPTX、Excel、文本或代码文件
                 </div>
               )}
-              {attachmentError && (
-                <div className={styles["attachment-error"]} role="alert">
-                  {attachmentError}
+              {offline && (
+                <div className={styles["attachment-notice"]} role="status">
+                  {OFFLINE_HINT}
                 </div>
               )}
+              {attachmentError &&
+                (!offline || attachmentError !== OFFLINE_HINT) && (
+                  <div className={styles["attachment-error"]} role="alert">
+                    {attachmentError}
+                  </div>
+                )}
               {(pictureIntent ||
                 (suggestsArt(userInput) &&
                   !attachImages.length &&

@@ -9,6 +9,7 @@ import {
 } from "../store/chat-sync";
 import { currentIdentity } from "../utils/identity-storage";
 import { conversationTitle } from "../utils/conversation-title";
+import { hasRetry } from "../utils/chat-retry";
 import styles from "./chat-handoff.module.scss";
 
 export default function ChatSyncPanel({
@@ -51,7 +52,9 @@ export default function ChatSyncPanel({
       .map((s) => s.syncMark?.remote),
   );
   const missing = cloud?.some((c) => !remoteIds.has(c.id));
-  const generating = sessions.some((s) => s.messages.some((m) => m.streaming));
+  const generating = sessions.some(
+    (s) => hasRetry(s) || s.messages.some((m) => m.streaming),
+  );
   const save = async () => {
     await refreshChats({ enable: !enabled, include, follow });
     if (!useChatSync.getState().error && currentIdentity() === owner) {
