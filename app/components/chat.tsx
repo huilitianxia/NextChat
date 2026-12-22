@@ -423,6 +423,8 @@ export type RenderPrompt = Pick<Prompt, "title" | "content">;
 export function PromptHints(props: {
   prompts: RenderPrompt[];
   onPromptSelect: (prompt: RenderPrompt) => void;
+  onDismiss: () => void;
+  input: RefObject<HTMLTextAreaElement>;
 }) {
   const noPrompts = props.prompts.length === 0;
   const [selectIndex, setSelectIndex] = useState(0);
@@ -434,7 +436,17 @@ export function PromptHints(props: {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (noPrompts || e.metaKey || e.altKey || e.ctrlKey) {
+      if (
+        noPrompts ||
+        e.target !== props.input.current ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.keyCode === 229 ||
+        e.metaKey ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.shiftKey
+      ) {
         return;
       }
       // arrow up / down to select prompt
@@ -455,19 +467,22 @@ export function PromptHints(props: {
         changeIndex(1);
       } else if (e.key === "ArrowDown") {
         changeIndex(-1);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        props.onDismiss();
       } else if (e.key === "Enter") {
         const selectedPrompt = props.prompts.at(selectIndex);
         if (selectedPrompt) {
+          e.preventDefault();
           props.onPromptSelect(selectedPrompt);
         }
       }
     };
 
+    if (noPrompts) return;
     window.addEventListener("keydown", onKeyDown);
-
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [props.prompts.length, selectIndex]);
+  }, [props, noPrompts, selectIndex]);
 
   if (noPrompts) return null;
   return (
@@ -1390,13 +1405,21 @@ function _Chat() {
         (session) => (session.clearContextIndex = session.messages.length),
       ),
     fork: () => chatStore.forkSession(),
-    del: () => chatStore.deleteSession(chatStore.currentSessionIndex),
+    del: async () => {
+      const owner = currentIdentity();
+      if (!(await showConfirm(Locale.Home.DeleteChat))) return;
+      const store = useChatStore.getState();
+      if (currentIdentity() === owner && store.currentSession() === session)
+        store.deleteSession(store.currentSessionIndex);
+    },
   });
 
   // only search prompts when user input is short
   const SEARCH_TEXT_LIMIT = 30;
   const onInput = (text: string) => {
     setUserInput(text);
+    if (!text.startsWith("/") || text.trim().length >= SEARCH_TEXT_LIMIT)
+      onSearch.cancel();
     if (matchSlash(text, useFinale.getState().macros).length) {
       onSearch.cancel();
       setPromptHints([]);
@@ -1409,12 +1432,14 @@ function _Chat() {
       setPromptHints([]);
     } else if (text.match(ChatCommandPrefix)) {
       setPromptHints(chatCommands.search(text));
-    } else if (!config.disablePromptHint && n < SEARCH_TEXT_LIMIT) {
-      // check if need to trigger auto completion
-      if (text.startsWith("/")) {
-        let searchText = text.slice(1);
-        onSearch(searchText);
-      }
+    } else if (
+      text.startsWith("/") &&
+      !config.disablePromptHint &&
+      n < SEARCH_TEXT_LIMIT
+    ) {
+      onSearch(text.slice(1));
+    } else {
+      setPromptHints((hints) => (hints.length ? [] : hints));
     }
   };
 
@@ -1528,20 +1553,16 @@ function _Chat() {
   };
 
   const onPromptSelect = (prompt: RenderPrompt) => {
-    setTimeout(() => {
-      setPromptHints([]);
-
-      const matchedChatCommand = chatCommands.match(prompt.content);
-      if (matchedChatCommand.matched) {
-        // if user is selecting a chat command, just trigger it
-        matchedChatCommand.invoke();
-        setUserInput("");
-      } else {
-        // or fill the prompt
-        setUserInput(prompt.content);
-      }
+    onSearch.cancel();
+    setPromptHints([]);
+    const command = chatCommands.match(prompt.content);
+    if (ChatCommandPrefix.test(userInput) && command.matched) {
+      setUserInput("");
+      command.invoke();
+    } else {
+      setUserInput(prompt.content);
       inputRef.current?.focus();
-    }, 30);
+    }
   };
 
   // stop response
@@ -4201,6 +4222,8 @@ function _Chat() {
               <PromptHints
                 prompts={promptHints}
                 onPromptSelect={onPromptSelect}
+                onDismiss={() => setPromptHints([])}
+                input={inputRef}
               />
 
               {(session.lastRequestTokens ?? 0) >= LONG_CONTEXT_TOKENS &&

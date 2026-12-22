@@ -67,7 +67,12 @@ export function useChatCommand(commands: ChatCommands = {}) {
 
   function match(userInput: string) {
     const command = extract(userInput);
-    const matched = typeof commands[command] === "function";
+    // A student may be asking about "del", "new", "clear", etc. Only
+    // explicitly prefixed commands from this chat's own command list run.
+    const matched =
+      ChatCommandPrefix.test(userInput) &&
+      Object.hasOwn(commands, command) &&
+      typeof commands[command] === "function";
 
     return {
       matched,
