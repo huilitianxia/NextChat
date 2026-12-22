@@ -44,6 +44,22 @@
     }
   }
 }
+.guide {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--primary);
+  text-decoration: none;
+  &:focus-visible,
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
 .card,
 .diagnostics {
   padding: 6px clamp(15px, 3vw, 24px);

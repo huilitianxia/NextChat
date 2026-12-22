@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#fffef8" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/icons/campus-192.png" />
+    <title>校园工作台 · 同学上手卡</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #173933;
+        --pine: #196a5d;
+        --hint: #4b6661;
+        --ochre: #b0552f;
+        --line: #d7e2d9;
+        --paper: #fffef8;
+        --soft: #e7f3ec;
+        --plate: #edf1ed;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      figure,
+      ol {
+        margin: 0;
+      }
+      body {
+        font:
+          15px/1.6 "Microsoft YaHei",
+          "PingFang SC",
+          system-ui,
+          sans-serif;
+        background: var(--plate);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        -webkit-text-size-adjust: 100%;
+        line-break: strict;
+      }
+      a {
+        color: var(--pine);
+        text-decoration: none;
+      }
+      button {
+        border: 0;
+        background: none;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        padding: 0;
+      }
+      a,
+      button {
+        -webkit-tap-highlight-color: transparent;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid #cb6f2d;
+        outline-offset: 3px;
+      }
+      a:hover {
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      html {
+        scroll-padding-top: 68px;
+      }
+      nav {
+        position: sticky;
+        z-index: 2;
+        top: 0;
+        background: #fbfdf9f7;
+        border-bottom: 1px solid var(--line);
+        padding: 8px 0;
+      }
+      nav div {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        overflow-x: auto;
+        width: fit-content;
+        max-width: 100%;
+        margin: auto;
+        padding: 2px 12px;
+        scrollbar-width: none;
+      }
+      nav div::-webkit-scrollbar {
+        display: none;
+      }
+      nav a {
+        flex: none;
+        display: block;
+        border-radius: 999px;
+        background: #eaf2ec;
+        color: #295950;
+        font-weight: 600;
+        padding: 8px 14px;
+        font-size: 14px;
+      }
+      nav a[aria-current] {
+        background: var(--pine);
+        color: white;
+      }
+      main {
+        max-width: 620px;
+        margin: 18px auto 7vh;
+        padding: 0 14px;
+        display: grid;
+        gap: 22px;
+        grid-template-columns: minmax(0, 1fr);
+      }
+      article {
+        background: var(--paper);
+        padding: clamp(14px, 4vw, 28px);
+        border: 1px solid #d7e2db;
+        border-radius: 23px;
+        display: flex;
+        flex-direction: column;
+        box-shadow: 0 8px 28px #133d2f0c;
+        position: relative;
+      }
+      header,
+      footer,
+      .brand,
+      .num {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        padding-bottom: 11px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        gap: 7px;
+        font-size: 15px;
+        line-height: 1;
+        font-weight: 700;
+      }
+      .brand img {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
+      }
+      .brand small {
+        font-size: 13px;
+        color: var(--hint);
+        font-weight: 500;
+        padding-left: 10px;
+        border-left: 1px solid var(--line);
+        margin-left: 3px;
+      }
+      .num {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--hint);
+        letter-spacing: 0.7px;
+        font-variant-numeric: tabular-nums;
+        gap: 4px;
+      }
+      .num b {
+        color: var(--pine);
+        font-size: 16px;
+      }
+      .topic {
+        margin: 15px 0 6px;
+        font-size: 13px;
+        color: var(--ochre);
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .topic:before {
+        content: "";
+        height: 8px;
+        width: 8px;
+        border-radius: 50%;
+        background: #bb602e;
+      }
+      h2 {
+        font-size: clamp(20px, 5.25vw, 28px);
+        line-height: 1.32;
+        text-wrap: balance;
+        letter-spacing: -0.02em;
+      }
+      .sub {
+        color: var(--hint);
+        margin-top: 6px;
+        font-size: 15px;
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+      .content {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 44%;
+        align-items: center;
+        gap: clamp(13px, 4vw, 25px);
+        margin: 20px 0;
+      }
+      ol {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        counter-reset: step;
+      }
+      li {
+        counter-increment: step;
+      }
+      li b {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+        font-size: 17px;
+        line-height: 1.35;
+        font-weight: 700;
+        color: var(--pine);
+      }
+      li b:before {
+        content: counter(step);
+        border-radius: 50%;
+        background: #206b5f;
+        color: white;
+        font-family: Arial, sans-serif;
+        font-weight: 600;
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        height: 22px;
+        width: 22px;
+        font-size: 13px;
+        line-height: 1;
+      }
+      li p {
+        color: #2d4944;
+        margin-top: 6px;
+        font-size: 16px;
+        line-height: 1.65;
+        overflow-wrap: anywhere;
+        text-wrap: pretty;
+      }
+      figure {
+        min-width: 0;
+        margin: 0;
+      }
+      figure button {
+        display: block;
+        width: 100%;
+        cursor: zoom-in;
+        border-radius: 18px;
+        box-shadow:
+          0 7px 16px #253e3520,
+          0 0 0 1px #244e4530;
+      }
+      figure img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: inherit;
+        aspect-ratio: 390/844;
+      }
+      .tip {
+        background: var(--soft);
+        padding: 12px 14px;
+        border-radius: 12px;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #215b50;
+        text-wrap: pretty;
+        margin-top: auto;
+      }
+      .tip b {
+        color: #115748;
+        margin-right: 9px;
+        font-size: 1em;
+        white-space: nowrap;
+      }
+      footer {
+        line-height: 1.4;
+        margin-top: 14px;
+        gap: 6px;
+        color: #5c706a;
+        font-size: 12px;
+      }
+      footer a {
+        font-size: 13px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      dialog {
+        border: none;
+        background: none;
+        padding: 0;
+        margin: auto;
+        max-width: 96vw;
+        max-height: 95vh;
+        width: fit-content;
+        color: white;
+        overscroll-behavior: contain;
+      }
+      dialog::backdrop {
+        background: #081e1cdb;
+      }
+      dialog img {
+        display: block;
+        margin: auto;
+        border-radius: 14px;
+        max-width: 94vw;
+        max-height: calc(93vh - 56px);
+        max-height: calc(93dvh - 56px);
+      }
+      dialog button {
+        display: block;
+        margin: 10px auto 0;
+        padding: 8px 22px;
+        font-weight: 600;
+        background: #fffef8;
+        color: #175e51;
+        border-radius: 999px;
+      }
+      html:has(dialog[open]) {
+        overflow: hidden;
+      }
+      h1 {
+        position: absolute;
+        inset-inline-start: -1000px;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      @media screen and (max-width: 530px) {
+        main {
+          padding: 0 8px;
+          margin-top: 9px;
+          gap: 12px;
+        }
+        .content {
+          grid-template-columns: minmax(0, 1fr) 42%;
+          gap: 14px;
+          margin: 17px 0;
+        }
+        li p {
+          font-size: 14px;
+          line-height: 1.55;
+          margin-top: 4px;
+        }
+        li b {
+          font-size: 15px;
+          gap: 6px;
+        }
+        li b:before {
+          height: 19px;
+          width: 19px;
+          font-size: 12px;
+        }
+        ol {
+          gap: 16px;
+        }
+        .topic {
+          margin-top: 12px;
+        }
+        .sub {
+          font-size: 14px;
+        }
+        .tip {
+          font-size: 13px;
+          padding: 10px 12px;
+        }
+        .brand {
+          font-size: 14px;
+          gap: 5px;
+        }
+        .brand small {
+          font-size: 12px;
+        }
+        footer {
+          font-size: 11px;
+        }
+        footer a {
+          font-size: 12px;
+        }
+        figure button {
+          border-radius: 12px;
+        }
+      }
+      @media screen and (max-width: 360px) {
+        article {
+          padding: 13px;
+        }
+        li b {
+          font-size: 14px;
+        }
+        li p {
+          font-size: 13.5px;
+        }
+        .content {
+          grid-template-columns: minmax(0, 1fr) 39%;
+          gap: 10px;
+        }
+        ol {
+          gap: 12px;
+        }
+        .tip {
+          padding: 9px 10px;
+        }
+        .brand img {
+          width: 22px;
+          height: 22px;
+        }
+        .brand small {
+          padding-left: 6px;
+        }
+        .sub {
+          font-size: 13px;
+        }
+        footer {
+          flex-wrap: wrap;
+        }
+      }
+      @page {
+        size: 120mm 188mm;
+        margin: 0;
+      }
+      @media print {
+        * {
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        html,
+        body {
+          background: var(--paper);
+          width: 120mm;
+          margin: 0;
+        }
+        h1,
+        nav,
+        dialog {
+          display: none !important;
+        }
+        main {
+          display: block;
+          max-width: none;
+          margin: 0;
+          padding: 0;
+        }
+        article {
+          width: 120mm;
+          height: 187.3mm;
+          break-inside: avoid;
+          break-after: page;
+          padding: 19px 23px 18px;
+          border-radius: 0;
+          box-shadow: none;
+          border: none;
+        }
+        article:last-child {
+          break-after: auto;
+        }
+        header {
+          padding-bottom: 10px;
+        }
+        .brand {
+          font-size: 14px;
+        }
+        .brand img {
+          width: 25px;
+          height: 25px;
+        }
+        .brand small {
+          font-size: 12px;
+        }
+        .topic {
+          margin: 13px 0 5px;
+          font-size: 12.5px;
+        }
+        h2 {
+          font-size: 24px;
+        }
+        .sub {
+          font-size: 14px;
+          margin-top: 5px;
+        }
+        .content {
+          grid-template-columns: minmax(0, 1fr) 182px;
+          gap: 21px;
+          margin: 18px 0;
+        }
+        ol {
+          gap: 20px;
+        }
+        li b {
+          font-size: 16.5px;
+        }
+        li b:before {
+          height: 20px;
+          width: 20px;
+          font-size: 12.5px;
+        }
+        li p {
+          font-size: 14.3px;
+          line-height: 1.62;
+          margin-top: 5px;
+        }
+        figure button {
+          border-radius: 15px;
+        }
+        .tip {
+          font-size: 13.3px;
+          padding: 11px 13px;
+          line-height: 1.6;
+        }
+        footer {
+          margin-top: 12px;
+          font-size: 11.5px;
+        }
+        footer a {
+          font-size: 12px;
+        }
+      }
+      @media screen {
+        nav {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: calc(8px + env(safe-area-inset-top))
+            max(0px, env(safe-area-inset-right)) 8px
+            max(0px, env(safe-area-inset-left));
+        }
+        nav div {
+          position: relative;
+          margin: 0;
+          min-width: 0;
+          scroll-padding-inline: 12px;
+        }
+        nav .entry {
+          padding: 8px 12px;
+          margin: 0 0 0 6px;
+          border-radius: 0;
+          border-right: 1px solid var(--line);
+          background: transparent;
+          color: var(--pine);
+        }
+        html {
+          scroll-padding-top: calc(68px + env(safe-area-inset-top));
+        }
+        main {
+          padding-bottom: env(safe-area-inset-bottom);
+        }
+      }
+      @media print {
+        *:focus-visible,
+        *:focus {
+          outline: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>校园工作台 · 同学上手卡</h1>
+    <nav aria-label="按任务跳转">
+      <a class="entry" href="https://www.20060426.xyz/#/chat">← 对话</a>
+      <div>
+        <a href="#guide-01">找工具</a><a href="#guide-02">边做边问</a
+        ><a href="#guide-03">看题图</a><a href="#guide-04">引用追问</a
+        ><a href="#guide-05">整理对话</a><a href="#guide-06">查原文</a
+        ><a href="#guide-07">换设备</a>
+      </div>
+    </nav>
+    <main>
+      <article id="guide-01" aria-labelledby="head-01">
+        <header>
+          <div class="brand">
+            <img
+              src="/icons/campus-192.png"
+              width="26"
+              height="26"
+              alt=""
+            />校园工作台<small>同学上手卡</small>
+          </div>
+          <span class="num"><b>01</b> / 07</span>
+        </header>
+        <div class="topic">找工具</div>
+        <h2 id="head-01">搜「两列数据」，找到作图练习</h2>
+        <p class="sub">不知道软件名，也能从手头的任务开始。</p>
+        <div class="content">
+          <ol>
+            <li>
+              <b>打开工具目录</b>
+              <p>点问答页的「工作台」，再点右上角的放大镜。</p>
+            </li>
+            <li>
+              <b>试试关键词</b>
+              <p>
+                输入「两列数据」，点「实验数据作图」。也可以直接搜软件名，如
+                Quartus。
+              </p>
+            </li>
+            <li>
+              <b>换个专业</b>
+              <p>用专业标签缩小范围。找不到时，切回「全部」。</p>
+            </li>
+          </ol>
+          <figure>
+            <button type="button" aria-label="放大找工具示例">
+              <img
+                alt="找工具的手机操作界面"
+                width="390"
+                height="844"
+                src="/campus-tips/tools.jpg"
+              />
+            </button>
+          </figure>
+        </div>
+        <p class="tip">
+          <b>小提示</b>电脑上按 Ctrl + K 或 ⌘ + K 查找工具。按 Esc
+          关闭目录，可以继续填刚才的表格。
+        </p>
+        <footer>
+          <span>手机演示界面</span
+          ><a
+            href="https://www.20060426.xyz/#/chat"
+            target="_blank"
+            rel="noreferrer"
+            >www.20060426.xyz ↗</a
+          >
+        </footer>
+      </article>
+      <article id="guide-02" aria-labelledby="head-02">
+        <header>
+          <div class="brand">
+            <img
+              src="/icons/campus-192.png"
+              width="26"
+              height="26"
+              alt=""
+            />校园工作台<small>同学上手卡</small>
+          </div>
+          <span class="num"><b>02</b> / 07</span>
+        </header>
+        <div class="topic">边做边问</div>
+        <h2 id="head-02">等回答时，继续做练习</h2>
+        <p class="sub">在工作台提问，读完还能回到刚才那一步。</p>
+        <div class="content">
+          <ol>
+            <li>
+              <b>打开对话</b>
+              <p>点工作台底部的提问条，或从底部向上滑。</p>
+            </li>
+            <li>
+              <b>先核对，再发送</b>
+              <p>
+                有练习结果时，点工具里的「问
+                AI」，把内容放进草稿。核对数字和单位再发送。
+              </p>
+            </li>
+            <li>
+              <b>收起等回复</b>
+              <p>
+                点对话左上角的向下箭头，继续做题。底栏显示「回答已完成」时点开阅读。
+              </p>
+            </li>
+          </ol>
+          <figure>
+            <button type="button" aria-label="放大边做边问示例">
+              <img
+                alt="边做边问的手机操作界面"
+                width="390"
+                height="844"
+                src="/campus-tips/follow.jpg"
+              />
+            </button>
+          </figure>
+        </div>
+        <p class="tip">
+          <b>小提示</b>等回复时保留网页。电脑上可以并排查看工具和对话。
+        </p>
+        <footer>
+          <span>手机演示界面</span
+          ><a
+            href="https://www.20060426.xyz/#/chat"
+            target="_blank"
+            rel="noreferrer"
+            >www.20060426.xyz ↗</a
+          >
+        </footer>
+      </article>
+      <article id="guide-03" aria-labelledby="head-03">
+        <header>
+          <div class="brand">
+            <img
+              src="/icons/campus-192.png"
+              width="26"
+              height="26"
+              alt=""
+            />校园工作台<small>同学上手卡</small>
+          </div>
+          <span class="num"><b>03</b> / 07</span>
+        </header>
+        <div class="topic">看题图</div>
+        <h2 id="head-03">先放大，看清题目里的小字</h2>
+        <p class="sub">发送前核对顺序，发出后也能回看。</p>
+        <div class="content">
+          <ol>
+            <li>
+              <b>点缩略图</b>
+              <p>拍照或添加图片后，点缩略图中间。已发送的题图也可以点开。</p>
+            </li>
+            <li>
+              <b>核对细节</b>
+              <p>
+                双击放大，再拖动画面看局部。也可以双指缩放，或点下方的加号、减号。
+              </p>
+            </li>
+            <li>
+              <b>换下一张</b>
+              <p>还原画面后左右滑动，或点左右箭头。点右上角的 × 回到对话。</p>
+            </li>
+          </ol>
+          <figure>
+            <button type="button" aria-label="放大看题图示例">
+              <img
+                alt="看题图的手机操作界面"
+                width="390"
+                height="844"
+                src="/campus-tips/photo.jpg"
+              />
+            </button>
+          </figure>
+        </div>
+        <p class="tip"><b>小提示</b>点百分比还原大小。旋转预览不会修改原图。</p>
+        <footer>
+          <span>手机演示界面</span
+          ><a
+            href="https://www.20060426.xyz/#/chat"
+            target="_blank"
+            rel="noreferrer"
+            >www.20060426.xyz ↗</a
+          >
+        </footer>
+      </article>
+      <article id="guide-04" aria-labelledby="head-04">
+        <header>
+          <div class="brand">
+            <img
+              src="/icons/campus-192.png"
+              width="26"
+              height="26"
+              alt=""
+            />校园工作台<small>同学上手卡</small>
+          </div>
+          <span class="num"><b>04</b> / 07</span>
+        </header>
+        <div class="topic">引用追问</div>
+        <h2 id="head-04">只问看不懂的那一句</h2>
+        <p class="sub">挑选原话，接着写自己的问题。</p>
+        <div class="content">
+          <ol>
+            <li>
+              <b>划词追问</b>
+              <p>在回答里选中文字，点「引用追问」。引用会放到输入框。</p>
+            </li>
+            <li>
+              <b>也能选多段</b>
+              <p>
+                点回答下方的「更多」或省略号，选「引用追问」。勾选几段，点「加入草稿」。
+              </p>
+            </li>
+            <li>
+              <b>补上你的问题</b>
+              <p>
+                试着问「怎么判断哪段变化最明显？」看一眼引用和问题，再点发送。
+              </p>
+            </li>
+          </ol>
+          <figure>
+            <button type="button" aria-label="放大引用追问示例">
+              <img
+                alt="引用追问的手机操作界面"
+                width="390"
+                height="844"
+                src="/campus-tips/quote.jpg"
+              />
+            </button>
+          </figure>
+        </div>
+        <p class="tip">
+          <b>小提示</b
+          >选错了就点「撤回引用」。只要引用段还没改过，原来的草稿和后来补写的问题都会保留。
+        </p>
+        <footer>
+          <span>手机演示界面</span
+          ><a
+            href="https://www.20060426.xyz/#/chat"
+            target="_blank"
+            rel="noreferrer"
+            >www.20060426.xyz ↗</a
+          >
+        </footer>
+      </article>
+      <article id="guide-05" aria-labelledby="head-05">
+        <header>
+          <div class="brand">
+            <img
+              src="/icons/campus-192.png"
+              width="26"
+              height="26"
+              alt=""
+            />校园工作台<small>同学上手卡</small>
+          </div>
+          <span class="num"><b>05</b> / 07</span>
+        </header>
+        <div class="topic">整理对话</div>
+        <h2 id="head-05">给每门课留个好找的名字</h2>
+        <p class="sub">重命名、置顶和排序，都在侧栏里。</p>
+        <div class="content">
+          <ol>
+            <li>
+              <b>找到对话</b>
+              <p>点问答页左上角的菜单，找到「最近的对话」。</p>
+            </li>
+            <li>
+              <b>改名或置顶</b>
+              <p>
+                点标题右边的省略号，选「重命名」或「置顶对话」。长按标题也能改名。
+              </p>
+            </li>
+            <li>
+              <b>调整顺序</b>
+              <p>按住左边的六个点拖动。置顶和普通对话可以分别排序。</p>
+            </li>
+          </ol>
+          <figure>
+            <button type="button" aria-label="放大整理对话示例">
+              <img
+                alt="整理对话的手机操作界面"
+                width="390"
+                height="844"
+                src="/campus-tips/pin.jpg"
+              />
+            </button>
+          </figure>
+        </div>
+        <p class="tip">
+          <b>小提示</b
+          >置顶仅在本机生效。「草稿」表示还有内容没发出。「新回复」表示这段对话有了新回答。
+        </p>
+        <footer>
+          <span>手机演示界面</span
+          ><a
+            href="https://www.20060426.xyz/#/chat"
+            target="_blank"
+            rel="noreferrer"
+            >www.20060426.xyz ↗</a
+          >
+        </footer>
+      </article>
+      <article id="guide-06" aria-labelledby="head-06">
+        <header>
+          <div class="brand">
+            <img
+              src="/icons/campus-192.png"
+              width="26"
+              height="26"
+              alt=""
+            />校园工作台<small>同学上手卡</small>
+          </div>
+          <span class="num"><b>06</b> / 07</span>
+        </header>
+        <div class="topic">查原文</div>
+        <h2 id="head-06">记得一个词，就能找回那一段</h2>
+        <p class="sub">可以查提问、回答，也能查已提取的附件文字。</p>
+        <div class="content">
+          <ol>
+            <li>
+              <b>打开搜索</b>
+              <p>
+                点「最近的对话」旁的放大镜，或点输入框的「＋」选「搜索对话」。
+              </p>
+            </li>
+            <li>
+              <b>缩小范围</b>
+              <p>
+                输入记得的词，例如「实验」。可以只看当前对话、已置顶的对话或含附件的消息。
+              </p>
+            </li>
+            <li>
+              <b>回到原文</b>
+              <p>
+                点结果跳到对应消息。用上一条、下一条继续找，也能返回结果列表。
+              </p>
+            </li>
+          </ol>
+          <figure>
+            <button type="button" aria-label="放大查原文示例">
+              <img
+                alt="查原文的手机操作界面"
+                width="390"
+                height="844"
+                src="/campus-tips/search.jpg"
+              />
+            </button>
+          </figure>
+        </div>
+        <p class="tip">
+          <b>小提示</b
+          >图片没有提取文字时，搜不到图里的字。可以换成当时提问用过的词。
+        </p>
+        <footer>
+          <span>手机演示界面</span
+          ><a
+            href="https://www.20060426.xyz/#/chat"
+            target="_blank"
+            rel="noreferrer"
+            >www.20060426.xyz ↗</a
+          >
+        </footer>
+      </article>
+      <article id="guide-07" aria-labelledby="head-07">
+        <header>
+          <div class="brand">
+            <img
+              src="/icons/campus-192.png"
+              width="26"
+              height="26"
+              alt=""
+            />校园工作台<small>同学上手卡</small>
+          </div>
+          <span class="num"><b>07</b> / 07</span>
+        </header>
+        <div class="topic">换设备</div>
+        <h2 id="head-07">把电脑上的对话带到手机</h2>
+        <p class="sub">手动续聊一次传一段，不会持续更新。</p>
+        <div class="content">
+          <ol>
+            <li>
+              <b>在原设备选对话</b>
+              <p>
+                点侧栏的「续聊」，选择对话。若显示「同步」，点开后选「手动续聊」。
+              </p>
+            </li>
+            <li>
+              <b>用自己的设备接收</b>
+              <p>
+                点「生成续聊码」。手机用同一访问密码进入，扫码或打开续聊链接，核对后接收。
+              </p>
+            </li>
+            <li>
+              <b>内容太长时</b>
+              <p>
+                点「下载加密文件」，传给自己，再在另一台设备的问答框添加这个文件。
+              </p>
+            </li>
+          </ol>
+          <figure>
+            <button type="button" aria-label="放大换设备示例">
+              <img
+                alt="换设备的手机操作界面"
+                width="390"
+                height="844"
+                src="/campus-tips/transfer.jpg"
+              />
+            </button>
+          </figure>
+        </div>
+        <p class="tip">
+          <b>小提示</b
+          >只传已完成的问答文字。图片、附件和草稿留在原设备。续聊码、链接和文件只发给自己。
+        </p>
+        <footer>
+          <span>手机演示界面</span
+          ><a
+            href="https://www.20060426.xyz/#/chat"
+            target="_blank"
+            rel="noreferrer"
+            >www.20060426.xyz ↗</a
+          >
+        </footer>
+      </article>
+    </main>
+    <dialog aria-label="示例大图">
+      <img alt="" /><button type="button" autofocus>收起大图</button>
+    </dialog>
+    <script>
+      const pages = [...document.querySelectorAll("article")],
+        links = [...document.querySelectorAll("nav div a")];
+      let current = -1,
+        queued = false;
+      function updateNavigation() {
+        queued = false;
+        const atEnd =
+          window.scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 3;
+        let anchor = 0;
+        for (let i = 1; i < pages.length; i++)
+          if (
+            pages[i].getBoundingClientRect().top <
+            Math.max(130, window.innerHeight * 0.23)
+          )
+            anchor = i;
+        const n = atEnd ? pages.length - 1 : anchor;
+        if (n === current) return;
+        current = n;
+        links.forEach((el, i) =>
+          i === n
+            ? el.setAttribute("aria-current", "location")
+            : el.removeAttribute("aria-current"),
+        );
+        const el = links[n],
+          row = el.parentElement;
+        row.scrollLeft = el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2;
+      }
+      function queueUpdate() {
+        if (!queued) {
+          queued = true;
+          requestAnimationFrame(updateNavigation);
+        }
+      }
+      addEventListener("scroll", queueUpdate, { passive: true });
+      addEventListener("resize", queueUpdate);
+      addEventListener("load", queueUpdate);
+      updateNavigation();
+      const dlg = document.querySelector("dialog");
+      const photo = dlg.querySelector("img");
+      function closeLarge() {
+        dlg.close();
+        photo.removeAttribute("src");
+      }
+      document.querySelectorAll("figure button").forEach((b) =>
+        b.addEventListener("click", () => {
+          const img = b.querySelector("img");
+          photo.src = img.src;
+          photo.alt = img.alt;
+          if (dlg.showModal) {
+            dlg.showModal();
+          } else if (!dlg.hasAttribute("open")) {
+            dlg.setAttribute("open", "");
+          }
+        }),
+      );
+      dlg.addEventListener("click", () =>
+        typeof dlg.close === "function"
+          ? closeLarge()
+          : dlg.removeAttribute("open"),
+      );
+      dlg.addEventListener("close", () => photo.removeAttribute("src"));
+    </script>
+  </body>
+</html>

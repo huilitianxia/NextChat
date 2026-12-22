@@ -95,6 +95,14 @@ export function Settings() {
           onClick={() => navigate(Path.Chat)}
         />
         <h1>偏好设置</h1>
+        <a
+          className={styles.guide}
+          href="/tips.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          图文上手卡 <span aria-hidden="true">↗</span>
+        </a>
       </header>
       <section className={styles.card} aria-label="当前身份">
         <div className={styles.profile}>
