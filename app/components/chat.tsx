@@ -238,6 +238,43 @@ const ImageAnnotator = lazyModal(
 const PhotoCapture = lazyModal(() => import("./photo-capture"), "拍照识题");
 const HandoffPreview = lazyModal(() => import("./chat-handoff"), "跨设备续聊");
 const QuotePicker = lazyModal(() => import("./quote-picker"), "引用追问");
+const PhotoViewer = lazyModal(() => import("./photo-viewer"), "图片预览");
+type PreviewGroup = { items: string[]; initial: number };
+
+function MessagePhoto({
+  items,
+  initial,
+  onOpen,
+}: PreviewGroup & { onOpen: (state: PreviewGroup) => void }) {
+  const open = () => onOpen({ items, initial });
+  // Preserve the original in-place image in exported answers. Uploaded
+  // data URLs and private cache links must never go through an image proxy.
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={
+        items.length === 1
+          ? styles["chat-message-item-image"]
+          : styles["chat-message-item-image-multi"]
+      }
+      src={items[initial]}
+      alt={`第 ${initial + 1} 张图片`}
+      role="button"
+      aria-haspopup="dialog"
+      aria-label={`查看第 ${initial + 1} 张图片，共 ${items.length} 张`}
+      title="查看大图"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) open();
+        }
+      }}
+    />
+  );
+}
 const DocumentRevision = lazyModal(
   () => import("./document-revision"),
   "修改并导出",
@@ -1265,6 +1302,7 @@ function _Chat() {
     "tools" | "header" | "theme" | "outline" | null
   >(null);
   const [messageMenu, setMessageMenu] = useState<string>();
+  const [previewPhotos, setPreviewPhotos] = useState<PreviewGroup>();
   const [quoteSource, setQuoteSource] = useState<{
     id: string;
     text: string;
@@ -3193,6 +3231,12 @@ function _Chat() {
           </CampusDialog>
         )}
         <SelectionActions onPrompt={insertTemplate} onQuote={insertQuote} />
+        {previewPhotos && (
+          <PhotoViewer
+            {...previewPhotos}
+            onClose={() => setPreviewPhotos(undefined)}
+          />
+        )}
         {quoteSource && (
           <QuotePicker
             content={quoteSource.text}
@@ -3494,6 +3538,7 @@ function _Chat() {
                 // .filter((m) => !m.isMcpResponse)
                 .map((message, i) => {
                   const isUser = message.role === "user";
+                  const images = getMessageImages(message);
                   const reasoned = isUser
                     ? null
                     : splitReasoning(getMessageTextContent(message));
@@ -4045,40 +4090,36 @@ function _Chat() {
                                 )}
                               </>
                             )}
-                            {getMessageImages(message).length == 1 && (
-                              <img
-                                className={styles["chat-message-item-image"]}
-                                src={getMessageImages(message)[0]}
-                                alt=""
+                            {images.length === 1 ? (
+                              <MessagePhoto
+                                items={images}
+                                initial={0}
+                                onOpen={setPreviewPhotos}
                               />
-                            )}
-                            {getMessageImages(message).length > 1 && (
-                              <div
-                                className={styles["chat-message-item-images"]}
-                                style={
-                                  {
-                                    "--image-count":
-                                      getMessageImages(message).length,
-                                  } as React.CSSProperties
-                                }
-                              >
-                                {getMessageImages(message).map(
-                                  (image, index) => {
-                                    return (
-                                      <img
-                                        className={
-                                          styles[
-                                            "chat-message-item-image-multi"
-                                          ]
-                                        }
-                                        key={index}
-                                        src={image}
-                                        alt=""
-                                      />
-                                    );
-                                  },
-                                )}
-                              </div>
+                            ) : (
+                              images.length > 1 && (
+                                <div
+                                  className={styles["chat-message-item-images"]}
+                                  style={
+                                    {
+                                      "--image-count": images.length,
+                                      "--small-columns": Math.min(
+                                        4,
+                                        images.length,
+                                      ),
+                                    } as React.CSSProperties
+                                  }
+                                >
+                                  {images.map((_, index) => (
+                                    <MessagePhoto
+                                      key={index}
+                                      items={images}
+                                      initial={index}
+                                      onOpen={setPreviewPhotos}
+                                    />
+                                  ))}
+                                </div>
+                              )
                             )}
                           </div>
                           {message?.audio_url && (
@@ -4524,6 +4565,18 @@ function _Chat() {
                           style={{ backgroundImage: `url("${image}")` }}
                           title={description}
                         >
+                          <button
+                            type="button"
+                            className={styles.previewPhoto}
+                            aria-label={`预览${description}`}
+                            aria-haspopup="dialog"
+                            onClick={() =>
+                              setPreviewPhotos({
+                                items: attachImages,
+                                initial: index,
+                              })
+                            }
+                          />
                           <span className={styles["attach-image-label"]}>
                             {source ? `第 ${source.page} 页` : index + 1}
                           </span>

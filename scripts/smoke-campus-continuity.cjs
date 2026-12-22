@@ -592,6 +592,67 @@ async function findFlow(browser) {
   );
 }
 
+async function photoFlow(browser) {
+  const { page, button, login, editor, prompts } = await device(browser, {
+    mobile: true,
+  });
+  await login();
+  await editor.fill("请比较图片");
+  const [picker] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page
+      .locator(
+        'button[aria-label*="添加图片"]:visible,button[title^="图片、PDF"]:visible,button[title^="添加文件或图片"]:visible',
+      )
+      .first()
+      .click(),
+  ]);
+  const content = fs.readFileSync(
+    path.join(root, "public/icons/campus-512.png"),
+  );
+  await picker.setFiles(
+    ["sample-a", "sample-b"].map((name) => ({
+      name: name + ".png",
+      mimeType: "image/png",
+      buffer: content,
+    })),
+  );
+  await button("预览第 2 张图片").tap();
+  const preview = page.locator("[data-image-zoom]");
+  await preview.getByAltText("第 2 张图片").waitFor();
+  await button("放大图片").tap();
+  assert.ok(Number(await preview.getAttribute("data-image-zoom")) > 1);
+  await button("顺时针旋转").tap();
+  assert.equal(await preview.getAttribute("data-rotation"), "90");
+  await button("上一张").tap();
+  await preview.getByAltText("第 1 张图片").waitFor();
+  assert.equal(await preview.getAttribute("data-rotation"), "0");
+  await button("关闭图片预览").tap();
+  assert.equal(await editor.inputValue(), "请比较图片");
+  assert.equal(prompts.length, 0);
+  await button("移除第 1 张图片").tap();
+  await button("预览第 2 张图片").waitFor({ state: "hidden" });
+  await button("发送消息").tap();
+  await page
+    .getByRole("button", { name: "查看第 1 张图片，共 1 张", exact: true })
+    .click();
+  await preview.getByAltText("第 1 张图片").waitFor();
+  await page.keyboard.press("Escape");
+  await preview.waitFor({ state: "hidden" });
+  await editor.waitFor();
+  assert.equal(prompts.length, 1);
+  assert.equal(
+    prompts[0]
+      .filter((m) => m.role === "user")
+      .at(-1)
+      .content.filter((c) => c.type === "image_url").length,
+    1,
+  );
+  console.log(
+    "PASS multi-image draft, reversible viewing, remove exactly one and open sent photo",
+  );
+}
+
 async function quoteFlow(browser) {
   const { page, button, login, editor, prompts } = await device(browser, {
     mobile: true,
@@ -727,6 +788,7 @@ async function degradedFlow(browser) {
     await degradedFlow(browser);
     await backgroundFlow(browser);
     await quoteFlow(browser);
+    await photoFlow(browser);
     await optInFlow(browser);
     assert.deepEqual(errors, []);
   } finally {

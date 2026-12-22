@@ -10,6 +10,7 @@ export function CampusDialog({
   wide = false,
   compact = false,
   workspace = false,
+  photo = false,
 }: {
   title: string;
   children: ReactNode;
@@ -18,6 +19,7 @@ export function CampusDialog({
   wide?: boolean;
   compact?: boolean;
   workspace?: boolean;
+  photo?: boolean;
 }) {
   const [mounted, setMounted] = useState(false),
     ref = useRef<HTMLDivElement>(null),
@@ -107,6 +109,7 @@ export function CampusDialog({
         sheet ? styles.backdrop + " " + styles.sheetBackdrop : styles.backdrop
       }
       data-workspace={workspace || undefined}
+      data-photo={photo || undefined}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

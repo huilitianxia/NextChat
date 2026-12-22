@@ -720,3 +720,34 @@
     }
   }
 }
+.backdrop[data-photo] {
+  box-sizing: border-box;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  padding: min(3dvh, 24px);
+  .dialog {
+    width: min(100%, 1160px);
+    height: 100%;
+    max-height: none;
+    > header {
+      padding: 7px 14px 7px 20px;
+    }
+    .dialogBody {
+      padding: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+  }
+  @media (max-width: 1023.98px) {
+    padding: 0;
+    .dialog {
+      border: none;
+      border-radius: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        env(safe-area-inset-bottom) env(safe-area-inset-left);
+      > header {
+        padding-block: 4px;
+      }
+    }
+  }
+}
