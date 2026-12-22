@@ -306,6 +306,68 @@ test("full-text search prefers real matches over a title generated from the firs
   ]);
   expect(findMessages([first], "")).toHaveLength(1);
 });
+test("history filters respect the active conversation, pinned rows, and the original author", () => {
+  const sessions = [
+    {
+      id: "one",
+      topic: "声学",
+      lastUpdate: 3,
+      pinned: true,
+      messages: [
+        asMessage({ id: "q", role: "user", content: "混响时间" }),
+        asMessage({ id: "reply", content: "解释混响时间。" }),
+        asMessage({
+          id: "q2",
+          role: "user",
+          content: "关于频响\n[附件：记录.txt]\n附件正文",
+        }),
+      ],
+    },
+    {
+      id: "two",
+      topic: "讨论记录",
+      lastUpdate: 5,
+      messages: [
+        asMessage({ id: "other", role: "user", content: "另一个混响实验" }),
+        asMessage({
+          id: "image",
+          role: "user",
+          content: [
+            {
+              type: "image_url",
+              image_url: { url: "data:image/png;base64,ABCD" },
+            },
+          ],
+        }),
+      ],
+    },
+  ];
+  expect(
+    findMessages(sessions, "混响", 24, {
+      scope: "current",
+      currentId: "two",
+      source: "any",
+    }).map((x) => x.messageId),
+  ).toEqual(["other"]);
+  expect(
+    findMessages(sessions, "混响", 24, {
+      scope: "pinned",
+      source: "assistant",
+    }).map((x) => x.messageId),
+  ).toEqual(["reply"]);
+  expect(
+    findMessages(sessions, "", 24, { scope: "pinned", source: "user" }).map(
+      (x) => x.messageId,
+    ),
+  ).toEqual(["q2", "q"]);
+  const files = findMessages(sessions, "", 24, {
+    scope: "all",
+    source: "files",
+  });
+  expect(files.map((x) => x.messageId)).toEqual(["image", "q2"]);
+  expect(JSON.stringify(files)).not.toContain("ABCD");
+});
+
 test("full-text lookup sorts conversations by their latest activity and limits the result window", () => {
   const sessions = [1, 3, 2, 4].map((n) => ({
     id: "s" + n,

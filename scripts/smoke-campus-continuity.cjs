@@ -519,6 +519,65 @@ async function optInFlow(browser) {
   console.log("PASS opt-in and selection with in-memory storage");
 }
 
+async function findFlow(browser) {
+  const phone = await device(browser, { mobile: true });
+  const { page, button, editor } = phone;
+  const catalogRequests = [];
+  page.on("request", (r) => {
+    if (new URL(r.url()).pathname === "/prompts.json") catalogRequests.push(1);
+  });
+  await phone.login();
+  await phone.send("混响实验第一章");
+  await button("新建对话").tap();
+  await phone.send("混响实验第二章");
+  await editor.fill("先保留这一段");
+  await button("+ 更多工具").tap();
+  await button("查找工具").tap();
+  const finder = page.getByRole("combobox", { name: "搜索模板与操作" });
+  await finder.fill("工程推导");
+  await page.getByRole("option").first().click();
+  await page.waitForFunction(() =>
+    document.getElementById("chat-input")?.value.includes("量纲与单位"),
+  );
+  assert.ok((await editor.inputValue()).startsWith("先保留这一段"));
+  await page.keyboard.press("Control+k");
+  await finder.fill("混响实验");
+  await button("在对话中查找「混响实验」").click();
+  const search = page.getByRole("searchbox", { name: "搜索全部对话" });
+  await search.waitFor();
+  assert.equal(await search.inputValue(), "混响实验");
+  const results = page
+    .locator("[data-campus-dialog]")
+    .getByRole("button", { name: /答复混响实验/ });
+  await page.getByLabel("消息类型").selectOption("assistant");
+  await results.first().waitFor();
+  assert.equal(await results.count(), 2);
+  await results.first().tap();
+  await button("下一条搜索结果").tap();
+  await page
+    .locator("[data-collected]")
+    .filter({ hasText: "答复混响实验第一章" })
+    .first()
+    .waitFor();
+  await button("返回搜索结果").tap();
+  assert.equal(await search.inputValue(), "混响实验");
+  assert.equal(await page.getByLabel("消息类型").inputValue(), "assistant");
+  await results.first().tap();
+  await page
+    .locator("[data-collected]")
+    .filter({ hasText: "答复混响实验第二章" })
+    .first()
+    .waitFor();
+  await button("关闭搜索导航").tap();
+  assert.ok((await editor.inputValue()).startsWith("先保留这一段"));
+  assert.equal(phone.prompts.length, 2);
+  assert.equal(catalogRequests.length, 0);
+  assert.ok(!decodeURIComponent(page.url()).includes("混响实验"));
+  console.log(
+    "PASS mobile action lookup, search scopes, result traversal and draft safety",
+  );
+}
+
 (async () => {
   assert.ok(
     fs.existsSync(path.join(root, ".next/server/app/index.html")),
@@ -537,6 +596,7 @@ async function optInFlow(browser) {
     await tabFlow(browser);
     await mobileRenameFlow(browser);
     await composerFlow(browser);
+    await findFlow(browser);
     await optInFlow(browser);
     assert.deepEqual(errors, []);
   } finally {

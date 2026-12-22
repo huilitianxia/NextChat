@@ -115,6 +115,8 @@ import type { ImageRevision } from "../utils/campus-types";
 import { StudyIcon } from "./study-icon";
 import { studyPrompt } from "../utils/study-prompt";
 import { useCampusUI } from "../store/campus";
+import { matchingAttachment } from "../utils/text-hit";
+import type { SearchVisit, StudyLocation } from "../utils/study-collection";
 import { useFinale } from "../store/finale";
 import { clipToVault, useCapstone } from "../store/capstone";
 import { matchSlash } from "../utils/slash-commands";
@@ -159,7 +161,7 @@ import { prepareImageAttachment } from "../utils/image-attachment";
 import dynamic from "next/dynamic";
 
 import { ChatControllerPool } from "../client/controller";
-import { Prompt, usePromptStore } from "../store/prompt";
+import { ensurePromptCatalog, Prompt, usePromptStore } from "../store/prompt";
 import Locale from "../locales";
 
 import { IconButton } from "./button";
@@ -1279,6 +1281,8 @@ function _Chat() {
   const [collectionOpen, setCollectionOpen] = useState<
     false | "collection" | "history"
   >(false);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [searchVisit, setSearchVisit] = useState<SearchVisit>();
   const [commandKey, setCommandKey] = useState("Ctrl");
   useEffect(() => {
     if (navigator.platform?.toUpperCase().includes("MAC")) setCommandKey("⌘");
@@ -1292,6 +1296,8 @@ function _Chat() {
     readingLocation(bookmark, session.id),
   );
   const pendingCommand = useCampusUI((state) => state.command);
+  const launchHome = useRef(launch);
+  launchHome.current = launch;
   useEffect(() => {
     if (!pendingCommand) return;
     if (pendingCommand.owner === currentIdentity()) {
@@ -1310,11 +1316,22 @@ function _Chat() {
       if (
         pendingCommand.kind === "collection" ||
         pendingCommand.kind === "history"
-      )
+      ) {
+        setHistoryQuery(
+          pendingCommand.kind === "history" ? pendingCommand.query || "" : "",
+        );
+        setSearchVisit(undefined);
         setCollectionOpen(pendingCommand.kind);
+      }
+      if (pendingCommand.kind === "launch")
+        launchHome.current(pendingCommand.action);
       if (pendingCommand.kind === "locate") {
         if (session.id !== pendingCommand.target.sessionId) return;
-        setLocate(pendingCommand.target);
+        setSearchVisit(pendingCommand.visit);
+        setLocate({
+          ...pendingCommand.target,
+          needle: pendingCommand.visit?.query,
+        });
       }
       if (pendingCommand.kind === "library") setLibraryOpen(true);
       if (pendingCommand.kind === "encoder") openCampus({ page: "encoder" });
@@ -1360,12 +1377,6 @@ function _Chat() {
   >(null);
   const [artDraft, setArtDraft] = useState<{ text: string; src?: string }>();
   const [previewId, setPreviewId] = useState<string>();
-  useEffect(() => {
-    setStudio(null);
-    setArtDraft(undefined);
-    setPreviewId(undefined);
-    setCameraOpen(false);
-  }, [session.id]);
   const navigate = useNavigate();
   const [uploading, setUploading] = useState(false);
   const [revisionId, setRevisionId] = useState<string>();
@@ -1423,12 +1434,19 @@ function _Chat() {
   }, []);
 
   // prompt hints
-  const promptStore = usePromptStore();
   const [promptHints, setPromptHints] = useState<RenderPrompt[]>([]);
+  const hintRequest = useRef(0);
   const onSearch = useDebouncedCallback(
-    (text: string) => {
-      const matchedPrompts = promptStore.search(text);
-      setPromptHints(matchedPrompts);
+    async (text: string, request: number) => {
+      const current = () =>
+        hintRequest.current === request &&
+        currentIdentity() === readerOwner &&
+        inputRef.current?.value === "/" + text;
+      if (!current()) return;
+      const showMatches = () =>
+        setPromptHints(usePromptStore.getState().search(text));
+      showMatches();
+      if ((await ensurePromptCatalog()) && current()) showMatches();
     },
     100,
     { leading: true, trailing: true },
@@ -1496,6 +1514,7 @@ function _Chat() {
   // only search prompts when user input is short
   const SEARCH_TEXT_LIMIT = 30;
   const onInput = (text: string) => {
+    const request = ++hintRequest.current;
     setUserInput(text);
     if (!text.startsWith("/") || text.trim().length >= SEARCH_TEXT_LIMIT)
       onSearch.cancel();
@@ -1516,7 +1535,7 @@ function _Chat() {
       !config.disablePromptHint &&
       n < SEARCH_TEXT_LIMIT
     ) {
-      onSearch(text.slice(1));
+      onSearch(text.slice(1), request);
     } else {
       setPromptHints((hints) => (hints.length ? [] : hints));
     }
@@ -1626,12 +1645,14 @@ function _Chat() {
       });
     setAttachmentError("");
     chatStore.setLastInput(userInput);
+    setSearchVisit(undefined);
     setPromptHints([]);
     if (!isMobileScreen) inputRef.current?.focus();
     scrollToBottom();
   };
 
   const onPromptSelect = (prompt: RenderPrompt) => {
+    hintRequest.current++;
     onSearch.cancel();
     setPromptHints([]);
     const command = chatCommands.match(prompt.content);
@@ -2096,16 +2117,24 @@ function _Chat() {
       setMsgRenderIndex(start);
       return;
     }
+    const match = renderMessages[idx];
+    const fileIndex =
+      locate.needle && match.role === "user"
+        ? matchingAttachment(getMessageTextContent(match), locate.needle)
+        : undefined;
     const stop = revealTurn(
       list,
-      locate,
+      { ...locate, fileIndex },
       () => Date.now() < tocNavigationUntil.current,
     );
     setHitBottom(
       latestVisible &&
         list.scrollTop + list.clientHeight >= list.scrollHeight - 4,
     );
-    const timeout = setTimeout(() => setLocate(undefined), 2000);
+    const timeout = setTimeout(
+      () => setLocate(undefined),
+      locate.needle ? 7500 : 2000,
+    );
     return () => {
       clearTimeout(timeout);
       stop?.();
@@ -2801,6 +2830,36 @@ function _Chat() {
     />
   );
 
+  function openResult(item: StudyLocation, visit?: SearchVisit) {
+    if (uploadInProgress.current && item.sessionId !== session.id)
+      return showToast("附件处理完成后再切换对话。");
+    const state = useChatStore.getState();
+    const index = state.sessions.findIndex((s) => s.id === item.sessionId);
+    if (
+      index < 0 ||
+      !state.sessions[index].messages.some((m) => m.id === item.messageId)
+    ) {
+      showToast("这条消息已不存在，请重新搜索。");
+      return;
+    }
+    const { sessionId, messageId, kind } = item;
+    const target = { sessionId, messageId, kind };
+    setCollectionOpen(false);
+    if (item.sessionId === session.id) {
+      setSearchVisit(visit);
+      setLocate({ ...target, needle: visit?.query });
+    } else {
+      state.selectSession(index);
+      useCampusUI.getState().dispatch({ kind: "locate", target, visit });
+    }
+  }
+  function moveResult(delta: number) {
+    if (!searchVisit) return;
+    const cursor = searchVisit.cursor + delta;
+    const item = searchVisit.positions[cursor];
+    if (item) openResult(item, { ...searchVisit, cursor });
+  }
+
   return (
     <>
       <div
@@ -2812,31 +2871,11 @@ function _Chat() {
         {collectionOpen && (
           <StudyCollection
             fullText={collectionOpen === "history"}
+            initialQuery={collectionOpen === "history" ? historyQuery : ""}
+            resume={collectionOpen === "history" ? searchVisit : undefined}
             onClose={() => setCollectionOpen(false)}
-            unsent={!!documents.length || !!attachImages.length || uploading}
-            onOpen={(item) => {
-              const state = useChatStore.getState();
-              const index = state.sessions.findIndex(
-                (s) => s.id === item.sessionId,
-              );
-              if (index < 0) {
-                showToast("原对话已不存在。");
-                return;
-              }
-              setCollectionOpen(false);
-              if (item.sessionId === session.id) setLocate(item);
-              else {
-                state.selectSession(index);
-                useCampusUI.getState().dispatch({
-                  kind: "locate",
-                  target: {
-                    sessionId: item.sessionId,
-                    messageId: item.messageId,
-                    kind: item.kind,
-                  },
-                });
-              }
-            }}
+            uploading={uploading}
+            onOpen={openResult}
           />
         )}
         {studio === "paper" && (
@@ -3026,6 +3065,28 @@ function _Chat() {
             onClose={() => setMobilePanel(null)}
           >
             <div className={mobileStyles.sheetGrid}>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  window.dispatchEvent(new Event("campus:commands"));
+                }}
+              >
+                <StudyIcon name="find" />
+                查找工具
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePanel(null);
+                  setHistoryQuery("");
+                  setSearchVisit(undefined);
+                  setCollectionOpen("history");
+                }}
+              >
+                <StudyIcon name="reply" />
+                搜索对话
+              </button>
               <button
                 type="button"
                 onClick={() => {
@@ -3362,6 +3423,52 @@ function _Chat() {
             setShowModal={setShowPromptModal}
           />
         </div>
+        {searchVisit && (
+          <nav className={styles.searchVisit} aria-label="搜索结果导航">
+            <button
+              type="button"
+              onClick={() => setCollectionOpen("history")}
+              aria-label="返回搜索结果"
+            >
+              <StudyIcon name="back" />
+              返回搜索
+            </button>
+            <span title={searchVisit.query}>{searchVisit.query}</span>
+            <small aria-live="polite">
+              {searchVisit.cursor + 1} / {searchVisit.positions.length}
+              {searchVisit.hasMore ? "+" : ""}
+            </small>
+            <button
+              type="button"
+              aria-label="上一条搜索结果"
+              title="上一条"
+              disabled={searchVisit.cursor === 0}
+              onClick={() => moveResult(-1)}
+            >
+              <StudyIcon name="down" />
+            </button>
+            <button
+              type="button"
+              aria-label="下一条搜索结果"
+              title="下一条"
+              disabled={searchVisit.cursor + 1 === searchVisit.positions.length}
+              onClick={() => moveResult(1)}
+            >
+              <StudyIcon name="down" />
+            </button>
+            <button
+              type="button"
+              aria-label="关闭搜索导航"
+              title="关闭搜索导航"
+              onClick={() => {
+                setSearchVisit(undefined);
+                cancelLocate();
+              }}
+            >
+              <StudyIcon name="close" />
+            </button>
+          </nav>
+        )}
         <div className={styles["chat-main"]}>
           <div className={styles["chat-body-container"]}>
             <div
@@ -4305,7 +4412,11 @@ function _Chat() {
               <PromptHints
                 prompts={promptHints}
                 onPromptSelect={onPromptSelect}
-                onDismiss={() => setPromptHints([])}
+                onDismiss={() => {
+                  hintRequest.current++;
+                  onSearch.cancel();
+                  setPromptHints([]);
+                }}
                 input={inputRef}
               />
 

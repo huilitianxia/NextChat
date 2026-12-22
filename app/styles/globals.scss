@@ -211,6 +211,15 @@ select {
   text-align: center;
 }
 
+::highlight(campus-find) {
+  background-color: color-mix(
+    in srgb,
+    var(--primary) 30%,
+    var(--surface-raised)
+  );
+  color: var(--black);
+}
+
 label {
   cursor: pointer;
 }

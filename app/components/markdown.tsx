@@ -35,7 +35,11 @@ import dynamic from "next/dynamic";
 const CodeTools = dynamic(() => import("./code-tools"), { ssr: false });
 const QuizCard = dynamic(() => import("./quiz-card"), { ssr: false });
 
-const MarkdownSource = React.createContext({ source: "", streaming: false });
+const MarkdownSource = React.createContext({
+  source: "",
+  streaming: false,
+  attachment: false,
+});
 const UploadImages = React.createContext<
   ReadonlyMap<string, string> | undefined
 >(undefined);
@@ -279,11 +283,14 @@ export function PreCode(props: {
 }
 
 function CustomCode(props: { children: any; className?: string }) {
+  const { streaming, attachment } = useContext(MarkdownSource);
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
   const config = useAppConfig();
   const enableCodeFold =
-    session.mask?.enableCodeFold !== false && config.enableCodeFold;
+    !attachment &&
+    session.mask?.enableCodeFold !== false &&
+    config.enableCodeFold;
 
   const ref = useRef<HTMLPreElement>(null);
   const [collapsed, setCollapsed] = useState(true);
@@ -293,9 +300,12 @@ function CustomCode(props: { children: any; className?: string }) {
     if (ref.current) {
       const codeHeight = ref.current.scrollHeight;
       setShowToggle(codeHeight > 400);
-      ref.current.scrollTop = ref.current.scrollHeight;
+      // Static excerpts start at the beginning. The containing attachment
+      // already has its own scroller and must not be folded a second time.
+      if (streaming && collapsed && enableCodeFold)
+        ref.current.scrollTop = ref.current.scrollHeight;
     }
-  }, [props.children]);
+  }, [props.children, streaming, collapsed, enableCodeFold]);
 
   const toggleCollapsed = () => {
     setCollapsed((collapsed) => !collapsed);
@@ -322,7 +332,7 @@ function CustomCode(props: { children: any; className?: string }) {
         ref={ref}
         style={{
           maxHeight: enableCodeFold && collapsed ? "400px" : "none",
-          overflowY: "hidden",
+          overflowY: enableCodeFold && collapsed ? "auto" : "hidden",
         }}
       >
         {props.children}
@@ -424,6 +434,7 @@ const renderers: React.ComponentProps<typeof ReactMarkdown>["components"] = {
 function _MarkDownContent(props: {
   content: string;
   streaming?: boolean;
+  attachment?: boolean;
   uploads?: ReadonlyMap<string, string>;
 }) {
   const escapedContent = useMemo(() => {
@@ -431,8 +442,12 @@ function _MarkDownContent(props: {
   }, [props.content]);
   const streaming = props.streaming === true;
   const source = useMemo(
-    () => ({ source: escapedContent, streaming }),
-    [escapedContent, streaming],
+    () => ({
+      source: escapedContent,
+      streaming,
+      attachment: props.attachment === true,
+    }),
+    [escapedContent, streaming, props.attachment],
   );
 
   return (
@@ -469,6 +484,7 @@ function SentFile({
   const [open, setOpen] = useState(false);
   return (
     <details
+      data-sent-file
       className={fileStyles.file}
       onToggle={(e) => setOpen(e.currentTarget.open)}
     >
@@ -482,8 +498,8 @@ function SentFile({
         <StudyIcon name="down" />
       </summary>
       {open && (
-        <div className={fileStyles.source} tabIndex={0}>
-          <MarkdownContent content={file.source} />
+        <div data-file-source className={fileStyles.source} tabIndex={0}>
+          <MarkdownContent content={file.source} attachment />
         </div>
       )}
     </details>

@@ -2,6 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Fuse from "fuse.js";
+import { INSPIRATIONS } from "../config/study-actions";
+import { STUDY_TOOLS, TOOL_TERMS } from "../config/quick-tools";
+import { commandMatches } from "../utils/command-search";
+import { StudyIcon } from "./study-icon";
+import { HOME_ACTIONS } from "./studio-symbol";
+import { Excerpt } from "./search-excerpt";
 import { openCampus, openStudio } from "../utils/studio-bridge";
 import { WORKFLOWS } from "../config/workflow-templates";
 import { MAJOR_LABELS } from "../config/user-profiles";
@@ -18,6 +24,7 @@ type Action = {
   id: string;
   title: string;
   keywords: string;
+  tag?: string;
   run: () => void | Promise<void>;
 };
 export default function WorkspaceCommands({
@@ -36,11 +43,63 @@ export default function WorkspaceCommands({
   const handoffReady = useAccessStore(
     (state) => state.identityVerified && !!state.accessCode,
   );
-  useEffect(() => {
-    const timer = setTimeout(() => input.current?.focus(), 60);
-    return () => clearTimeout(timer);
-  }, []);
+  const list = useRef<HTMLDivElement>(null);
+  function searchHistory(text = "") {
+    useCampusUI.getState().dispatch({ kind: "history", query: text.trim() });
+    navigate(Path.Chat);
+    onClose();
+  }
   const actions: Action[] = [
+    {
+      id: "history",
+      title: "搜索历史对话",
+      keywords: "对话 聊天 提问 历史 记录 搜索 查找 全文",
+      tag: "本机",
+      run: () => searchHistory(),
+    },
+    ...HOME_ACTIONS.map((action) => ({
+      id: "launch-" + action.id,
+      title: action.name,
+      tag: "对话",
+      keywords: action.detail + " " + TOOL_TERMS[action.id],
+      run: () => {
+        useCampusUI.getState().dispatch({ kind: "launch", action: action.id });
+        navigate(Path.Chat);
+      },
+    })),
+    {
+      id: "study",
+      title: "课件研读",
+      keywords: "课件 PDF PPTX 扫描 OCR 期末 提纲 整份课件 文档 阅读",
+      tag: "工具",
+      run: () => openCampus({ page: "study" }),
+    },
+    {
+      id: "model",
+      title: "犀牛模型台",
+      keywords: "Rhino 犀牛 3DM 建筑设计 参数化建模",
+      tag: "工具",
+      run: () => openCampus({ page: "model" }),
+    },
+    ...INSPIRATIONS.map((item) => ({
+      id: "starter-" + item.kind,
+      title: item.title,
+      tag: "填入草稿",
+      keywords: item.subtitle + " 常用任务 首页",
+      run: () => {
+        useCampusUI
+          .getState()
+          .dispatch({ kind: "append", text: "\n\n" + item.prompt });
+        navigate(Path.Chat);
+      },
+    })),
+    ...STUDY_TOOLS.map(([topic, title, keywords]) => ({
+      id: "studio-" + topic.replace("/", "-"),
+      title,
+      keywords,
+      tag: "专业练习",
+      run: () => openStudio(topic),
+    })),
     ...(
       [
         ["vault", "知识手账", "知识 笔记 收藏 课程 Anki 小抄"],
@@ -99,6 +158,7 @@ export default function WorkspaceCommands({
     ...WORKFLOWS.map((flow) => ({
       id: flow.id,
       title: flow.title,
+      tag: "专业模板",
       keywords: `${flow.description} ${flow.major} ${
         MAJOR_LABELS[flow.major]
       } 模板`,
@@ -194,16 +254,26 @@ export default function WorkspaceCommands({
       run: () => preferences.setPreferences({ effort }),
     })),
   ];
-  const entries = query.trim()
-    ? new Fuse(actions, {
-        keys: ["title", "keywords"],
-        threshold: 0.4,
-        ignoreLocation: true,
-      })
-        .search(query)
-        .map((result) => result.item)
-    : actions;
+  const direct = commandMatches(actions, query);
+  const entries =
+    !direct.length && query.trim().length >= 3
+      ? new Fuse(actions, {
+          keys: ["title", "keywords"],
+          threshold: 0.31,
+          ignoreLocation: true,
+        })
+          .search(query)
+          .map((result) => result.item)
+      : direct;
   const activeIndex = Math.min(index, Math.max(0, entries.length - 1));
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = 0;
+  }, [query]);
+  useEffect(() => {
+    const item = list.current?.children[activeIndex];
+    if (item && item.matches('[role="option"]'))
+      item.scrollIntoView({ block: "nearest" });
+  }, [activeIndex]);
   async function run(action?: Action) {
     if (!action) return;
     setError("");
@@ -256,64 +326,101 @@ export default function WorkspaceCommands({
           }
         }}
       />
-      <CampusDialog title="快捷命令" onClose={onClose}>
-        <input
-          ref={input}
-          className={styles.commandSearch}
-          role="combobox"
-          aria-label="搜索模板与操作"
-          aria-expanded="true"
-          aria-controls="campus-command-list"
-          aria-activedescendant={
-            entries[activeIndex]
-              ? `command-${entries[activeIndex].id}`
-              : undefined
-          }
-          placeholder="搜索模板、资料库、思考强度…"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setIndex(0);
-          }}
-          onKeyDown={(event) => {
-            if (
-              event.nativeEvent.isComposing ||
-              event.keyCode === 229 ||
-              !entries.length
-            )
-              return;
-            if (["ArrowDown", "ArrowUp", "Enter"].includes(event.key))
-              event.preventDefault();
-            if (event.key === "ArrowDown")
-              setIndex(Math.min(activeIndex + 1, entries.length - 1));
-            if (event.key === "ArrowUp") setIndex(Math.max(0, activeIndex - 1));
-            if (event.key === "Enter") void run(entries[activeIndex]);
-          }}
-        />
-        <div
-          className={styles.commandList}
-          role="listbox"
-          id="campus-command-list"
-          aria-label="命令结果"
-        >
-          {entries.map((action, i) => (
+      <CampusDialog compact title="快捷命令" onClose={onClose}>
+        <div className={styles.finder}>
+          <div className={styles.commandField}>
+            <StudyIcon name="find" />
+            <input
+              ref={input}
+              data-initial-focus
+              autoComplete="off"
+              maxLength={100}
+              className={styles.commandSearch}
+              role="combobox"
+              aria-label="搜索模板与操作"
+              aria-expanded="true"
+              aria-controls="campus-command-list"
+              aria-activedescendant={
+                entries[activeIndex]
+                  ? `command-${entries[activeIndex].id}`
+                  : undefined
+              }
+              placeholder="搜工具、课程、软件或模板"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setIndex(0);
+              }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing || event.keyCode === 229)
+                  return;
+                if (event.key === "Enter" && query.trim() && !entries.length) {
+                  event.preventDefault();
+                  searchHistory(query);
+                  return;
+                }
+                if (!entries.length) return;
+                if (["ArrowDown", "ArrowUp", "Enter"].includes(event.key))
+                  event.preventDefault();
+                if (event.key === "ArrowDown")
+                  setIndex(Math.min(activeIndex + 1, entries.length - 1));
+                if (event.key === "ArrowUp")
+                  setIndex(Math.max(0, activeIndex - 1));
+                if (event.key === "Enter") void run(entries[activeIndex]);
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="清空搜索"
+                onClick={() => {
+                  setQuery("");
+                  setIndex(0);
+                  input.current?.focus();
+                }}
+              >
+                <StudyIcon name="close" />
+              </button>
+            )}
+          </div>
+          <div
+            ref={list}
+            className={styles.commandList}
+            role="listbox"
+            id="campus-command-list"
+            aria-label="命令结果"
+          >
+            {entries.map((action, i) => (
+              <button
+                id={`command-${action.id}`}
+                type="button"
+                role="option"
+                aria-selected={i === activeIndex}
+                key={action.id}
+                onMouseEnter={() => setIndex(i)}
+                onClick={() => void run(action)}
+              >
+                <strong>
+                  <Excerpt text={action.title} term={query} />
+                </strong>
+                <span aria-hidden="true">{action.tag || "快捷操作"}</span>
+              </button>
+            ))}
+            {!entries.length && <p>没找到这个工具。可以试试课程名或软件名。</p>}
+          </div>
+          {query.trim() && (
             <button
-              id={`command-${action.id}`}
               type="button"
-              role="option"
-              aria-selected={i === activeIndex}
-              key={action.id}
-              onMouseEnter={() => setIndex(i)}
-              onClick={() => void run(action)}
+              className={styles.chatSearchLink}
+              onClick={() => searchHistory(query)}
             >
-              {action.title}
-              <span aria-hidden="true">↵</span>
+              <StudyIcon name="reply" />
+              <span>在对话中查找「{query.trim()}」</span>
             </button>
-          ))}
-          {!entries.length && <p>没有匹配项，试试“医学”或“深度”。</p>}
+          )}
+          <p className={styles.commandKeys}>↑ ↓ 选择 · Enter 执行 · Esc 关闭</p>
+          {error && <p role="alert">{error}</p>}
         </div>
-        <p className={styles.muted}>↑ ↓ 选择 · Enter 执行 · Esc 关闭</p>
-        {error && <p role="alert">{error}</p>}
       </CampusDialog>
     </>
   );

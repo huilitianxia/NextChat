@@ -5,6 +5,72 @@
   flex-direction: column;
 }
 
+.searchVisit {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--primary);
+  background: var(--surface-soft);
+  border-block-end: 1px solid var(--line);
+  padding-inline: var(--gutter);
+  font-size: 13px;
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    gap: 6px;
+    min-height: 42px;
+    min-width: 42px;
+    padding: 0 5px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    border-radius: 11px;
+    &:enabled:hover {
+      background: var(--second);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    &:nth-of-type(2) svg {
+      transform: rotate(180deg);
+    }
+  }
+  span {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--text-secondary);
+  }
+  small {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+@container conversation (max-width: 550px) {
+  .searchVisit {
+    padding-inline: 6px;
+    gap: 0;
+    button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    span {
+      padding-inline: 3px;
+    }
+  }
+}
+:global(html[data-mobile-keyboard]) .searchVisit {
+  display: none;
+}
 .chat-input-panel.drop-active {
   outline: 2px solid var(--primary);
   outline-offset: -6px;

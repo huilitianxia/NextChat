@@ -2,10 +2,17 @@ import type { StudyLocation } from "./study-collection";
 import { splitReasoning } from "./reasoning";
 import { hideCredentials } from "./local-privacy";
 import { readTabRecord, saveTabRecord } from "./tab-storage";
+import {
+  findVisibleRanges,
+  highlightRanges,
+  revealNestedHit,
+} from "./text-hit";
 
 export type TurnLocation = StudyLocation & {
   heading?: number;
   offset?: number;
+  needle?: string;
+  fileIndex?: number;
 };
 
 export function visibleHeadings(raw: string) {
@@ -118,20 +125,46 @@ export function revealTurn(
   let marker: Element | null = null;
   let mutations: MutationObserver | undefined;
   let sizes: ResizeObserver | undefined;
+  let hit: Range | undefined;
+  let clearHighlight: (() => void) | undefined;
+  let openedFile = false;
   function show() {
     if (!active() || !item || !list.contains(item)) return;
+    if (location.needle && !hit?.startContainer.isConnected) {
+      const message = item.querySelector(".markdown-body");
+      const file =
+        location.fileIndex === undefined
+          ? undefined
+          : message?.querySelectorAll<HTMLDetailsElement>(
+              "details[data-sent-file]",
+            )[location.fileIndex];
+      if (file && !openedFile) {
+        openedFile = true;
+        file.open = true;
+      }
+      const body =
+        file?.querySelector("[data-file-source]") ?? (!file ? message : null);
+      if (body) {
+        const ranges = findVisibleRanges(body, location.needle);
+        clearHighlight?.();
+        clearHighlight = highlightRanges(ranges);
+        hit = ranges[0];
+      }
+    }
     const target =
       location.heading !== undefined && location.heading >= 0
         ? item.querySelectorAll(".markdown-body h1,.markdown-body h2")[
             location.heading
           ]
         : item.querySelector(targets[location.kind]);
-    if (target) mutations?.disconnect();
+    if (target && (!location.needle || hit)) mutations?.disconnect();
     const section = target?.closest("section");
+    const match = hit?.startContainer.parentElement;
     const highlight =
-      section && item.contains(section) && location.heading === undefined
+      match?.closest("p,li,h1,h2,h3,h4,h5,h6,td,th,summary,pre") ??
+      (section && item.contains(section) && location.heading === undefined
         ? section
-        : target || item;
+        : target || item);
     if (marker !== highlight) {
       marker?.removeAttribute("data-collected");
       marker = highlight;
@@ -140,10 +173,14 @@ export function revealTurn(
     }
     const destination =
       location.kind === "全文" && (location.heading ?? -1) < 0 ? item : marker;
-    const rect = destination.getBoundingClientRect();
+    if (hit && match) revealNestedHit(hit, match, list);
+    const rect =
+      hit?.getBoundingClientRect?.() ?? destination.getBoundingClientRect();
     const offset =
       location.offset === undefined
-        ? 14
+        ? hit
+          ? Math.min(140, Math.round(list.clientHeight / 4))
+          : 14
         : Math.max(
             16 - (rect.bottom - rect.top),
             Math.min(location.offset, list.clientHeight / 2),
@@ -167,6 +204,7 @@ export function revealTurn(
   return () => {
     mutations?.disconnect();
     sizes?.disconnect();
+    clearHighlight?.();
     marker?.removeAttribute("data-collected");
   };
 }

@@ -12,41 +12,48 @@ export interface Prompt {
   createdAt: number;
 }
 
-export const SearchService = {
-  ready: false,
-  builtinEngine: new Fuse<Prompt>([], { keys: ["title"] }),
-  userEngine: new Fuse<Prompt>([], { keys: ["title"] }),
-  count: {
-    builtin: 0,
-  },
-  allPrompts: [] as Prompt[],
-  builtinPrompts: [] as Prompt[],
+// Nothing on the welcome screen needs the full legacy prompt catalog. A
+// failed optional request must not interfere with chat or local shortcuts.
+const builtinEngine = new Fuse<Prompt>([], { keys: ["title"] });
+let catalog: Prompt[] | undefined;
+let pending: Promise<boolean> | undefined;
 
-  init(builtinPrompts: Prompt[], userPrompts: Prompt[]) {
-    if (this.ready) {
-      return;
-    }
-    this.allPrompts = userPrompts.concat(builtinPrompts);
-    this.builtinPrompts = builtinPrompts.slice();
-    this.builtinEngine.setCollection(builtinPrompts);
-    this.userEngine.setCollection(userPrompts);
-    this.ready = true;
-  },
-
-  remove(id: string) {
-    this.userEngine.remove((doc) => doc.id === id);
-  },
-
-  add(prompt: Prompt) {
-    this.userEngine.add(prompt);
-  },
-
-  search(text: string) {
-    const userResults = this.userEngine.search(text);
-    const builtinResults = this.builtinEngine.search(text);
-    return userResults.concat(builtinResults).map((v) => v.item);
-  },
-};
+export function ensurePromptCatalog() {
+  if (catalog) return Promise.resolve(true);
+  if (pending) return pending;
+  pending = fetch("./prompts.json")
+    .then(async (response) => {
+      if (!response.ok) return false;
+      const raw = await response.json();
+      const groups = [raw?.en, raw?.tw, raw?.cn];
+      if (getLang() === "cn") groups.reverse();
+      const items: Prompt[] = [];
+      for (const group of groups) {
+        if (!Array.isArray(group)) continue;
+        for (const entry of group) {
+          if (!Array.isArray(entry)) continue;
+          const [title, content] = entry;
+          if (
+            typeof title !== "string" ||
+            !title ||
+            typeof content !== "string" ||
+            !content
+          )
+            continue;
+          items.push({ id: nanoid(), title, content, createdAt: Date.now() });
+        }
+      }
+      if (!items.length) return false;
+      builtinEngine.setCollection(items);
+      catalog = items;
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      pending = undefined;
+    });
+  return pending;
+}
 
 export const usePromptStore = createPersistStore(
   {
@@ -73,7 +80,7 @@ export const usePromptStore = createPersistStore(
       const targetPrompt = get().prompts[id];
 
       if (!targetPrompt) {
-        return SearchService.builtinPrompts.find((v) => v.id === id);
+        return catalog?.find((v) => v.id === id);
       }
 
       return targetPrompt;
@@ -90,8 +97,6 @@ export const usePromptStore = createPersistStore(
         }
         return false;
       });
-
-      SearchService.remove(id);
 
       set(() => ({
         prompts,
@@ -114,20 +119,20 @@ export const usePromptStore = createPersistStore(
         id,
       };
 
-      SearchService.remove(id);
       updater(prompt);
       const prompts = get().prompts;
       prompts[id] = prompt;
       set(() => ({ prompts }));
-      SearchService.add(prompt);
     },
 
     search(text: string) {
-      if (text.length === 0) {
-        // return all rompts
-        return this.getUserPrompts().concat(SearchService.builtinPrompts);
-      }
-      return SearchService.search(text) as Prompt[];
+      const personal = this.getUserPrompts();
+      if (!text) return personal.concat(catalog ?? []);
+      // Always use this identity's current prompts, including newly added ones.
+      const local = new Fuse(personal, { keys: ["title"] }).search(text);
+      return local
+        .concat(builtinEngine.search(text))
+        .map((match) => match.item);
     },
   }),
   {
@@ -144,46 +149,6 @@ export const usePromptStore = createPersistStore(
       }
 
       return newState as any;
-    },
-
-    onRehydrateStorage(state) {
-      // Skip store rehydration on server side
-      if (typeof window === "undefined") {
-        return;
-      }
-
-      const PROMPT_URL = "./prompts.json";
-
-      type PromptList = Array<[string, string]>;
-
-      fetch(PROMPT_URL)
-        .then((res) => res.json())
-        .then((res) => {
-          let fetchPrompts = [res.en, res.tw, res.cn];
-          if (getLang() === "cn") {
-            fetchPrompts = fetchPrompts.reverse();
-          }
-          const builtinPrompts = fetchPrompts.map((promptList: PromptList) => {
-            return promptList.map(
-              ([title, content]) =>
-                ({
-                  id: nanoid(),
-                  title,
-                  content,
-                  createdAt: Date.now(),
-                }) as Prompt,
-            );
-          });
-
-          const userPrompts = usePromptStore.getState().getUserPrompts() ?? [];
-
-          const allPromptsForSearch = builtinPrompts
-            .reduce((pre, cur) => pre.concat(cur), [])
-            .filter((v) => !!v.title && !!v.content);
-          SearchService.count.builtin =
-            res.en.length + res.cn.length + res.tw.length;
-          SearchService.init(allPromptsForSearch, userPrompts);
-        });
     },
   },
 );

@@ -3,11 +3,14 @@ import type { Artifact } from "../utils/campus-types";
 import { currentIdentity } from "../utils/identity-storage";
 export type WorkspaceCommand =
   | { kind: "draft" | "append"; text: string }
+  | { kind: "launch"; action: import("../components/studio-symbol").HomeAction }
+  | { kind: "history"; query?: string }
   | {
       kind: "locate";
       target: import("../utils/study-collection").StudyLocation;
+      visit?: import("../utils/study-collection").SearchVisit;
     }
-  | { kind: "library" | "encoder" | "collection" | "history" };
+  | { kind: "library" | "encoder" | "collection" };
 export const useCampusUI = create<{
   artifact: (Artifact & { owner: string }) | null;
   openArtifact: (value: Artifact) => void;

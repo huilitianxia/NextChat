@@ -24,6 +24,19 @@ export type StudyLocation = {
   messageId: string;
   kind: StudyKind;
 };
+export type MessageFilters = {
+  scope: "all" | "current" | "pinned";
+  source: "any" | "user" | "assistant" | "files";
+};
+// Keep the search visit in memory, by IDs only. Nothing is added to chat
+// history, the model context, synced transcripts or the browser address.
+export type SearchVisit = MessageFilters & {
+  query: string;
+  count: number;
+  positions: StudyLocation[];
+  cursor: number;
+  hasMore: boolean;
+};
 export type CollectedItem = StudyLocation & {
   topic: string;
   title: string;
@@ -34,7 +47,7 @@ export type CollectedItem = StudyLocation & {
 };
 type CollectionSession = Pick<
   ChatSession,
-  "messages" | "id" | "topic" | "lastUpdate"
+  "messages" | "id" | "topic" | "lastUpdate" | "pinned"
 >;
 function words(m: ChatMessage) {
   return typeof m.content === "string"
@@ -208,6 +221,7 @@ export function findMessages(
   sessions: readonly CollectionSession[],
   query: string,
   limit = 24,
+  options?: MessageFilters & { currentId?: string },
 ) {
   const tokens = query
     .trim()
@@ -216,7 +230,16 @@ export function findMessages(
     .filter(Boolean)
     .slice(0, 12);
   const results: CollectedItem[] = [];
-  const ordered = sessions.slice().sort((a, b) => b.lastUpdate - a.lastUpdate);
+  const source = options?.source ?? "any";
+  const ordered = sessions
+    .filter((s) =>
+      options?.scope === "current"
+        ? s.id === options.currentId
+        : options?.scope === "pinned"
+        ? s.pinned === true
+        : true,
+    )
+    .sort((a, b) => b.lastUpdate - a.lastUpdate);
   for (const session of ordered) {
     const topic = conversationTitle(session);
     const title = topic.toLowerCase();
@@ -231,8 +254,19 @@ export function findMessages(
         !["user", "assistant"].includes(m.role)
       )
         continue;
-      const raw = words(m);
       const assistant = m.role === "assistant";
+      if (
+        source === "files" ? assistant : source !== "any" && source !== m.role
+      )
+        continue;
+      const raw = words(m);
+      const photo =
+        !assistant &&
+        Array.isArray(m.content) &&
+        m.content.some((part) => part.type === "image_url");
+      const attached =
+        photo || !!m.attachmentPageCount || /(?:^|\n)\[附件：/.test(raw);
+      if (source === "files" && !attached) continue;
       const prepared = assistant
         ? m.imageRevision?.prompt ||
           (/<think>|<export_doc|\x60\x60\x60(?:slides|quiz|json)|~~~(?:slides|quiz|json)/i.test(
@@ -240,6 +274,8 @@ export function findMessages(
           )
             ? reuseAnswer(raw, "", m.presentationDraft, m.reportDraft)
             : raw)
+        : photo && !raw.trim()
+        ? "图片附件"
         : raw;
       if (!prepared.trim()) continue;
       const text = hideCredentials(prepared)
@@ -252,7 +288,12 @@ export function findMessages(
       const hits = tokens.map((t) => lower.indexOf(t)).filter((n) => n >= 0);
       // The first question can also be the display title. Never return an
       // unrelated reply above the actual message just because its title fits.
-      if (!hits.length && (titleOnly || results.length > firstResult)) continue;
+      if (
+        tokens.length &&
+        !hits.length &&
+        (titleOnly || results.length > firstResult)
+      )
+        continue;
       const pos = hits.length ? Math.min(...hits) : 0;
       const start = Math.max(0, pos - 21),
         end = start + 98;
@@ -280,7 +321,7 @@ export function findMessages(
       }
       results.push(item);
       if (results.length > limit) return results;
-      if (!tokens.length) break;
+      if (!tokens.length && source === "any") break;
     }
     if (titleOnly && results.length === firstResult) {
       results.push(titleOnly);
