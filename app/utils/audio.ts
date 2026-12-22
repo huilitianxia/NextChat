@@ -9,36 +9,42 @@ export function createTTSPlayer(): TTSPlayer {
   let audioBufferSourceNode: AudioBufferSourceNode | null = null;
 
   const init = () => {
+    stop();
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
-    audioContext.suspend();
   };
 
   const play = async (audioBuffer: ArrayBuffer, onended: () => void | null) => {
-    if (audioBufferSourceNode) {
-      audioBufferSourceNode.stop();
-      audioBufferSourceNode.disconnect();
-    }
-
-    const buffer = await audioContext!.decodeAudioData(audioBuffer);
-    audioBufferSourceNode = audioContext!.createBufferSource();
-    audioBufferSourceNode.buffer = buffer;
-    audioBufferSourceNode.connect(audioContext!.destination);
-    audioContext!.resume().then(() => {
-      audioBufferSourceNode!.start();
-    });
-    audioBufferSourceNode.onended = onended;
+    const context = audioContext;
+    if (!context) return;
+    const buffer = await context.decodeAudioData(audioBuffer);
+    // A stop or a session switch may have closed the context while decoding.
+    if (audioContext !== context) return;
+    if (context.state !== "running") await context.resume();
+    if (audioContext !== context) return;
+    releaseSource();
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.onended = onended;
+    source.start();
+    audioBufferSourceNode = source;
   };
 
-  const stop = () => {
+  const releaseSource = () => {
     if (audioBufferSourceNode) {
+      audioBufferSourceNode.onended = null;
       audioBufferSourceNode.stop();
       audioBufferSourceNode.disconnect();
       audioBufferSourceNode = null;
     }
-    if (audioContext) {
-      audioContext.close();
-      audioContext = null;
-    }
+  };
+
+  const stop = () => {
+    releaseSource();
+    const context = audioContext;
+    audioContext = null;
+    if (context && context.state !== "closed")
+      void context.close().catch(() => {});
   };
 
   return { init, play, stop };

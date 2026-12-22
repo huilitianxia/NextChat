@@ -1,4 +1,4 @@
-import { Mask } from "../store/mask";
+import type { Mask } from "../store/mask";
 
 import { type BuiltinMask } from "./typing";
 export { type BuiltinMask } from "./typing";
@@ -21,18 +21,28 @@ export const BUILTIN_MASK_STORE = {
 
 export const BUILTIN_MASKS: BuiltinMask[] = [];
 
-if (typeof window != "undefined") {
-  // run in browser skip in next server
-  fetch("/masks.json")
-    .then((res) => res.json())
-    .catch((error) => {
-      console.error("[Fetch] failed to fetch masks", error);
-      return { cn: [], tw: [], en: [] };
-    })
-    .then((masks) => {
-      const { cn = [], tw = [], en = [] } = masks;
-      return [...cn, ...tw, ...en].map((m) => {
-        BUILTIN_MASKS.push(BUILTIN_MASK_STORE.add(m));
-      });
+// Starting a chat only needs its own template. Fetch the optional gallery
+// when it is opened, sharing one request across mounts and allowing a retry.
+let gallery: Promise<boolean> | undefined;
+export function ensureBuiltinMasks() {
+  if (!gallery) {
+    gallery = readGallery().catch(() => {
+      gallery = undefined;
+      return false;
     });
+  }
+  return gallery;
+}
+async function readGallery() {
+  const response = await fetch("/masks.json");
+  if (!response.ok) throw new Error("Template gallery unavailable");
+  const masks = await response.json();
+  const groups = [masks?.cn, masks?.tw, masks?.en].filter(Array.isArray);
+  if (!groups.length) throw new Error("Invalid template gallery");
+  for (const mask of groups.flat()) {
+    if (typeof mask?.name === "string" && Array.isArray(mask.context)) {
+      BUILTIN_MASKS.push(BUILTIN_MASK_STORE.add(mask));
+    }
+  }
+  return true;
 }

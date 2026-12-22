@@ -26,31 +26,29 @@ import {
 
 import { useNavigate } from "react-router-dom";
 import { isIOS, useMobileScreen } from "../utils";
-import dynamic from "next/dynamic";
+import { lazyPage } from "./page-recovery";
 import { showConfirm } from "./ui-lib";
 import clsx from "clsx";
 
-const ChatList = dynamic(async () => (await import("./chat-list")).ChatList, {
-  loading: () => null,
-});
+const ChatList = lazyPage("对话记录", async () => ({
+  default: (await import("./chat-list")).ChatList,
+}));
 
 export function useHotKey() {
-  const chatStore = useChatStore();
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey) {
         if (e.key === "ArrowUp") {
-          chatStore.nextSession(-1);
+          useChatStore.getState().nextSession(-1);
         } else if (e.key === "ArrowDown") {
-          chatStore.nextSession(1);
+          useChatStore.getState().nextSession(1);
         }
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  });
+  }, []);
 }
 
 export function useDragSideBar() {
@@ -265,7 +263,9 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
   useHotKey();
   const { onDragStart, shouldNarrow, toggleSideBar } = useDragSideBar();
   const navigate = useNavigate();
-  const chatStore = useChatStore();
+  const hasHistory = useChatStore((state) =>
+    state.sessions.some((s) => s.messages.length > 0),
+  );
   const profile = useAccessStore((state) => state.friendProfile);
   const canSync = useAccessStore((state) => state.canSync);
   const hasIdentity = useAccessStore(
@@ -334,7 +334,7 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
             className={styles["sidebar-bar-button"]}
             type="primary"
             onClick={() => {
-              chatStore.startBlankChat();
+              useChatStore.getState().startBlankChat();
               navigate(Path.Chat);
             }}
           />
@@ -385,23 +385,21 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
         )}
       </SideBarHeader>
       <SideBarBody>
-        <ChatList narrow={shouldNarrow} />
-        {hasIdentity &&
-          !shouldNarrow &&
-          !chatStore.sessions.some((s) => s.messages.length) && (
-            <button
-              type="button"
-              className={styles.deviceHint}
-              onClick={() => navigate(Path.Chat, { state: { handoff: "" } })}
-            >
-              <StudyIcon name="devices" />
-              <span>
-                <strong>在另一台设备聊过？</strong>
-                {canSync ? "开启同步或手动接收" : "用续聊链接或加密文件接收"}
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
-          )}
+        {(!mobile || props.drawer) && <ChatList narrow={shouldNarrow} />}
+        {hasIdentity && !shouldNarrow && !hasHistory && (
+          <button
+            type="button"
+            className={styles.deviceHint}
+            onClick={() => navigate(Path.Chat, { state: { handoff: "" } })}
+          >
+            <StudyIcon name="devices" />
+            <span>
+              <strong>在另一台设备聊过？</strong>
+              {canSync ? "开启同步或手动接收" : "用续聊链接或加密文件接收"}
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+        )}
       </SideBarBody>
       <SideBarTail
         primaryAction={
@@ -419,7 +417,7 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
               icon={<StudyIcon name="trash" />}
               aria="删除当前对话"
               onClick={async () => {
-                const id = chatStore.currentSession().id;
+                const id = useChatStore.getState().currentSession().id;
                 const owner = currentIdentity();
                 if (
                   (await showConfirm(Locale.Home.DeleteChat)) &&

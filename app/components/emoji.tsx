@@ -7,6 +7,7 @@ const Emoji = dynamic(() => import("emoji-picker-react").then((m) => m.Emoji), {
 });
 
 import { ModelType } from "../store";
+import { DEFAULT_MASK_AVATAR } from "../constant";
 
 import BotIconDefault from "./tide-mark";
 import BotIconGemini from "../icons/llm-icons/gemini.svg";
@@ -28,6 +29,14 @@ export function getEmojiUrl(unified: string, style: EmojiStyle) {
   // Old CDN broken, so I had to switch to this one
   // Author: https://github.com/H0llyW00dzZ
   return `https://fastly.jsdelivr.net/npm/emoji-datasource-apple/img/${style}/64/${unified}.png`;
+}
+
+export function MaskAvatar(props: { avatar: string; model?: ModelType }) {
+  return props.avatar !== DEFAULT_MASK_AVATAR ? (
+    <Avatar avatar={props.avatar} />
+  ) : (
+    <Avatar model={props.model} />
+  );
 }
 
 export function AvatarPicker(props: {

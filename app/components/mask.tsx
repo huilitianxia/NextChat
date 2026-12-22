@@ -13,12 +13,11 @@ import EyeIcon from "../icons/eye.svg";
 import CopyIcon from "../icons/copy.svg";
 import DragIcon from "../icons/drag.svg";
 
-import { DEFAULT_MASK_AVATAR, Mask, useMaskStore } from "../store/mask";
+import { Mask, useMaskStore } from "../store/mask";
 import {
   ChatMessage,
   createMessage,
   ModelConfig,
-  ModelType,
   useAppConfig,
   useChatStore,
 } from "../store";
@@ -32,12 +31,12 @@ import {
   Select,
   showConfirm,
 } from "./ui-lib";
-import { Avatar, AvatarPicker } from "./emoji";
+import { MaskAvatar, AvatarPicker } from "./emoji";
 import Locale, { AllLangs, ALL_LANG_OPTIONS, Lang } from "../locales";
 import { useNavigate } from "react-router-dom";
 
 import chatStyle from "./chat.module.scss";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   copyToClipboard,
   downloadAs,
@@ -47,7 +46,7 @@ import {
 import { Updater } from "../typing";
 import { ModelConfigList } from "./model-config";
 import { FileName, Path } from "../constant";
-import { BUILTIN_MASK_STORE } from "../masks";
+import { BUILTIN_MASK_STORE, ensureBuiltinMasks } from "../masks";
 import {
   DragDropContext,
   Droppable,
@@ -63,14 +62,6 @@ function reorder<T>(list: T[], startIndex: number, endIndex: number): T[] {
   const [removed] = result.splice(startIndex, 1);
   result.splice(endIndex, 0, removed);
   return result;
-}
-
-export function MaskAvatar(props: { avatar: string; model?: ModelType }) {
-  return props.avatar !== DEFAULT_MASK_AVATAR ? (
-    <Avatar avatar={props.avatar} />
-  ) : (
-    <Avatar model={props.model} />
-  );
 }
 
 export function MaskConfig(props: {
@@ -461,6 +452,20 @@ export function MaskPage() {
 
   const maskStore = useMaskStore();
   const chatStore = useChatStore();
+  const hideBuiltin = useAppConfig((state) => state.hideBuiltinMasks);
+  const [gallery, setGallery] = useState<"pending" | "ready" | "error">(
+    "pending",
+  );
+  useEffect(() => {
+    if (hideBuiltin || gallery !== "pending") return;
+    let active = true;
+    ensureBuiltinMasks().then((ok) => {
+      if (active) setGallery(ok ? "ready" : "error");
+    });
+    return () => {
+      active = false;
+    };
+  }, [hideBuiltin, gallery]);
 
   const filterLang = maskStore.language;
 
@@ -468,22 +473,12 @@ export function MaskPage() {
     .getAll()
     .filter((m) => !filterLang || m.lang === filterLang);
 
-  const [searchMasks, setSearchMasks] = useState<Mask[]>([]);
-  const [searchText, setSearchText] = useState("");
-  const masks = searchText.length > 0 ? searchMasks : allMasks;
-
-  // refactored already, now it accurate
-  const onSearch = (text: string) => {
-    setSearchText(text);
-    if (text.length > 0) {
-      const result = allMasks.filter((m) =>
-        m.name.toLowerCase().includes(text.toLowerCase()),
-      );
-      setSearchMasks(result);
-    } else {
-      setSearchMasks(allMasks);
-    }
-  };
+  const [searchText, onSearch] = useState("");
+  const masks = searchText
+    ? allMasks.filter((m) =>
+        m.name.toLowerCase().includes(searchText.toLowerCase()),
+      )
+    : allMasks;
 
   const [editingMaskId, setEditingMaskId] = useState<string | undefined>();
   const editingMask =
@@ -517,6 +512,11 @@ export function MaskPage() {
   return (
     <ErrorBoundary>
       <div className={styles["mask-page"]}>
+        {!hideBuiltin && gallery === "error" && (
+          <button type="button" onClick={() => setGallery("pending")}>
+            内置模板未能加载，点击重试
+          </button>
+        )}
         <div className="window-header">
           <div className="window-header-title">
             <div className="window-header-main-title">

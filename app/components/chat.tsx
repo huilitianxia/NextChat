@@ -22,11 +22,7 @@ import {
   retryPreview,
   retryTarget,
 } from "../utils/chat-retry";
-import {
-  captureConversation,
-  prepareConversationEdit,
-  timelinePatch,
-} from "../utils/conversation-edit";
+import { timelinePatch } from "../utils/conversation-edit";
 import { ContextMeter } from "./context-meter";
 import {
   hideCredentials,
@@ -63,14 +59,11 @@ import { createPortal } from "react-dom";
 import BrainIcon from "../icons/brain.svg";
 import { DEFAULT_CONFIG } from "../store/config";
 import { modelLabel } from "../utils/model-label";
-import CopyIcon from "../icons/copy.svg";
 import LoadingIcon from "../icons/three-dots.svg";
 import LoadingButtonIcon from "../icons/loading.svg";
-import ResetIcon from "../icons/reload.svg";
 import DeleteIcon from "../icons/clear.svg";
 import ConfirmIcon from "../icons/confirm.svg";
 import CloseIcon from "../icons/close.svg";
-import CancelIcon from "../icons/cancel.svg";
 
 import BottomIcon from "../icons/bottom.svg";
 import StopIcon from "../icons/pause.svg";
@@ -172,8 +165,6 @@ import { MobileThinking } from "./mobile-thinking";
 import { IosInstallHint } from "./ios-install-hint";
 
 import {
-  List,
-  ListItem,
   Modal,
   Selector,
   Toast,
@@ -190,19 +181,14 @@ import {
   REQUEST_TIMEOUT_MS,
   ServiceProvider,
 } from "../constant";
-import { Avatar } from "./emoji";
-import { ContextPrompts, MaskAvatar, MaskConfig } from "./mask";
-import { useMaskStore } from "../store/mask";
+import { Avatar, MaskAvatar } from "./emoji";
 import { ChatCommandPrefix, useChatCommand, useCommand } from "../command";
 import { prettyObject } from "../utils/format";
-import { ExportMessageModal } from "./exporter";
 import { getClientConfig } from "../config/client";
 import { useAllModels } from "../utils/hooks";
 import { ClientApi, MultimodalContent } from "../client/api";
 import { createTTSPlayer } from "../utils/audio";
-import { MsEdgeTTS, OUTPUT_FORMAT } from "../utils/ms_edge_tts";
-
-import { RealtimeChat } from "@/app/components/realtime-chat";
+import { lazyWithRetry } from "../utils/lazy-with-retry";
 import clsx from "clsx";
 import campusStyles from "./campus.module.scss";
 import { assertSafePrompt } from "../utils/security-guard";
@@ -260,79 +246,33 @@ const SourceCitations = dynamic(() => import("./source-citations"), {
   ssr: false,
 });
 
-const ttsPlayer = createTTSPlayer();
+const ExportMessageModal = lazyModal(
+  async () => ({ default: (await import("./exporter")).ExportMessageModal }),
+  "导出对话",
+);
+const RealtimeChat = lazyModal(
+  async () => ({ default: (await import("./realtime-chat")).RealtimeChat }),
+  "实时语音",
+);
+const loadSpeechText = lazyWithRetry(() => import("markdown-to-txt"));
+const loadEdgeVoice = lazyWithRetry(() => import("../utils/ms_edge_tts"));
 
 const Markdown = dynamic(async () => (await import("./markdown")).Markdown, {
   loading: () => <LoadingIcon />,
 });
 
-export function SessionConfigModel(props: { onClose: () => void }) {
-  const chatStore = useChatStore();
-  const session = chatStore.currentSession();
-  const maskStore = useMaskStore();
-  const navigate = useNavigate();
-
-  return (
-    <div className="modal-mask">
-      <Modal
-        title={Locale.Context.Edit}
-        onClose={() => props.onClose()}
-        actions={[
-          <IconButton
-            key="reset"
-            icon={<ResetIcon />}
-            bordered
-            text={Locale.Chat.Config.Reset}
-            onClick={async () => {
-              if (await showConfirm(Locale.Memory.ResetConfirm)) {
-                chatStore.updateTargetSession(
-                  session,
-                  (session) => (session.memoryPrompt = ""),
-                );
-              }
-            }}
-          />,
-          <IconButton
-            key="copy"
-            icon={<CopyIcon />}
-            bordered
-            text={Locale.Chat.Config.SaveAs}
-            onClick={() => {
-              navigate(Path.Masks);
-              setTimeout(() => {
-                maskStore.create(session.mask);
-              }, 500);
-            }}
-          />,
-        ]}
-      >
-        <MaskConfig
-          mask={session.mask}
-          updateMask={(updater) => {
-            const mask = { ...session.mask };
-            updater(mask);
-            chatStore.updateTargetSession(
-              session,
-              (session) => (session.mask = mask),
-            );
-          }}
-          shouldSyncFromGlobal
-          extraListItems={
-            session.mask.modelConfig.sendMemory ? (
-              <ListItem
-                className="copyable"
-                title={`${Locale.Memory.Title} (${session.lastSummarizeIndex} of ${session.messages.length})`}
-                subTitle={session.memoryPrompt || Locale.Memory.EmptyContent}
-              ></ListItem>
-            ) : (
-              <></>
-            )
-          }
-        ></MaskConfig>
-      </Modal>
-    </div>
-  );
-}
+export const SessionConfigModel = lazyModal(
+  async () => ({
+    default: (await import("./conversation-dialogs")).SessionConfigModel,
+  }),
+  "会话设置",
+);
+export const EditMessageModal = lazyModal(
+  async () => ({
+    default: (await import("./conversation-dialogs")).EditMessageModal,
+  }),
+  "编辑会话",
+);
 
 function PromptToast(props: {
   showToast?: boolean;
@@ -1009,102 +949,6 @@ export function ChatActions(props: {
           onClick={() => ChatControllerPool.stopAll()}
         />
       )}
-    </div>
-  );
-}
-
-export function EditMessageModal(props: { onClose: () => void }) {
-  const chatStore = useChatStore();
-  const session = chatStore.currentSession();
-  const [before] = useState(() => captureConversation(session));
-  const [owner] = useState(currentIdentity);
-  const [messages, setMessages] = useState(before.messages);
-  const [topic, setTopic] = useState(
-    before.topic === DEFAULT_TOPIC ? "" : before.topic,
-  );
-  const [error, setError] = useState("");
-  const sameChat = before.id === session.id && owner === currentIdentity();
-  const { onClose } = props;
-  useEffect(() => {
-    if (!sameChat) onClose();
-  }, [sameChat, onClose]);
-  if (!sameChat) return null;
-  function confirm() {
-    const store = useChatStore.getState();
-    if (owner !== currentIdentity()) return;
-    try {
-      const live = store.currentSession();
-      const patch = prepareConversationEdit(live, before, {
-        id: before.id,
-        topic: topic.trim() || DEFAULT_TOPIC,
-        messages,
-      });
-      if (Object.keys(patch).length)
-        store.updateTargetSession(live, (s) => Object.assign(s, patch));
-      props.onClose();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "未能保存修改，请稍后重试。");
-    }
-  }
-
-  return (
-    <div className={clsx("modal-mask", styles["conversation-edit"])}>
-      <Modal
-        title={Locale.Chat.EditMessage.Title}
-        onClose={props.onClose}
-        footer={
-          error && (
-            <div className={styles["edit-error"]} role="alert">
-              {error}
-            </div>
-          )
-        }
-        actions={[
-          <IconButton
-            text={Locale.UI.Cancel}
-            icon={<CancelIcon />}
-            key="cancel"
-            aria={Locale.UI.Cancel}
-            onClick={() => {
-              props.onClose();
-            }}
-          />,
-          <IconButton
-            type="primary"
-            text={Locale.UI.Confirm}
-            icon={<ConfirmIcon />}
-            key="ok"
-            aria={Locale.UI.Confirm}
-            onClick={confirm}
-          />,
-        ]}
-      >
-        <List>
-          <ListItem
-            title={Locale.Chat.EditMessage.Topic.Title}
-            subTitle={Locale.Chat.EditMessage.Topic.SubTitle}
-          >
-            <input
-              type="text"
-              className={styles["edit-title"]}
-              aria-label={Locale.Chat.EditMessage.Topic.Title}
-              autoComplete="off"
-              placeholder={conversationTitle(before, DEFAULT_TOPIC)}
-              value={topic}
-              onChange={(e) => setTopic(e.currentTarget.value)}
-            ></input>
-          </ListItem>
-        </List>
-        <ContextPrompts
-          editingHistory
-          context={messages}
-          updateContext={(updater) => {
-            const newMessages = messages.slice();
-            updater(newMessages);
-            setMessages(newMessages);
-          }}
-        />
-      </Modal>
     </div>
   );
 }
@@ -1895,30 +1739,58 @@ function _Chat() {
 
   const accessStore = useAccessStore();
   const [speechStatus, setSpeechStatus] = useState(false);
-  const [speechLoading, setSpeechLoading] = useState(false);
+  const speech = useRef<ReturnType<typeof createTTSPlayer> | null>(null);
+  useEffect(
+    () => () => {
+      const player = speech.current;
+      speech.current = null;
+      player?.stop();
+    },
+    [],
+  );
 
   async function openaiSpeech(text: string) {
-    if (speechStatus) {
-      ttsPlayer.stop();
+    if (speech.current) {
+      const player = speech.current;
+      speech.current = null;
+      player.stop();
       setSpeechStatus(false);
-    } else {
-      var api: ClientApi;
-      api = new ClientApi(ModelProvider.GPT);
+      return;
+    }
+    const player = createTTSPlayer();
+    speech.current = player;
+    setSpeechStatus(true);
+    const finish = () => {
+      if (speech.current !== player) return;
+      speech.current = null;
+      player.stop();
+      setSpeechStatus(false);
+    };
+    try {
+      // Initialise audio inside the tap. The optional voices and Markdown
+      // converter should never delay the composer or a normal voice input.
+      player.init();
       const config = useAppConfig.getState();
-      setSpeechLoading(true);
-      ttsPlayer.init();
       let audioBuffer: ArrayBuffer;
-      const { markdownToTxt } = require("markdown-to-txt");
+      const [{ markdownToTxt }, edge] = await Promise.all([
+        loadSpeechText(),
+        config.ttsConfig.engine !== DEFAULT_TTS_ENGINE
+          ? loadEdgeVoice()
+          : undefined,
+      ]);
+      if (speech.current !== player) return;
       const textContent = markdownToTxt(text);
-      if (config.ttsConfig.engine !== DEFAULT_TTS_ENGINE) {
+      if (edge) {
         const edgeVoiceName = accessStore.edgeVoiceName();
-        const tts = new MsEdgeTTS();
+        const tts = new edge.MsEdgeTTS();
         await tts.setMetadata(
           edgeVoiceName,
-          OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3,
+          edge.OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3,
         );
+        if (speech.current !== player) return;
         audioBuffer = await tts.toArrayBuffer(textContent);
       } else {
+        const api = new ClientApi(ModelProvider.GPT);
         audioBuffer = await api.llm.speech({
           model: config.ttsConfig.model,
           input: textContent,
@@ -1926,17 +1798,11 @@ function _Chat() {
           speed: config.ttsConfig.speed,
         });
       }
-      setSpeechStatus(true);
-      ttsPlayer
-        .play(audioBuffer, () => {
-          setSpeechStatus(false);
-        })
-        .catch((e) => {
-          console.error("[OpenAI Speech]", e);
-          showToast(prettyObject(e));
-          setSpeechStatus(false);
-        })
-        .finally(() => setSpeechLoading(false));
+      if (speech.current === player) await player.play(audioBuffer, finish);
+    } catch {
+      if (speech.current !== player) return;
+      finish();
+      showToast("暂时无法朗读，请检查网络和语音设置后重试。");
     }
   }
 

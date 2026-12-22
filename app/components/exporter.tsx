@@ -24,7 +24,7 @@ import LoadingIcon from "../icons/three-dots.svg";
 import DownloadIcon from "../icons/download.svg";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSelector, useMessageSelector } from "./message-selector";
-import { Avatar } from "./emoji";
+import { Avatar, MaskAvatar } from "./emoji";
 import dynamic from "next/dynamic";
 import NextImage from "next/image";
 
@@ -33,7 +33,6 @@ import { toBlob, toPng } from "html-to-image";
 import { EXPORT_MESSAGE_CLASS_NAME } from "../constant";
 import { getClientConfig } from "../config/client";
 import { getMessageTextContent } from "../utils";
-import { MaskAvatar } from "./mask";
 import clsx from "clsx";
 
 const Markdown = dynamic(async () => (await import("./markdown")).Markdown, {

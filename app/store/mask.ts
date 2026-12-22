@@ -1,8 +1,8 @@
 import { BUILTIN_MASKS } from "../masks";
-import { getLang, Lang } from "../locales";
-import { DEFAULT_TOPIC, ChatMessage } from "./chat";
+import Locale, { getLang, Lang } from "../locales";
+import type { ChatMessage } from "./chat";
 import { ModelConfig, useAppConfig } from "./config";
-import { StoreKey } from "../constant";
+import { DEFAULT_MASK_AVATAR, StoreKey } from "../constant";
 import { nanoid } from "nanoid";
 import { createPersistStore } from "../utils/store";
 
@@ -31,12 +31,12 @@ export type MaskState = typeof DEFAULT_MASK_STATE & {
   language?: Lang | undefined;
 };
 
-export const DEFAULT_MASK_AVATAR = "gpt-bot";
+export { DEFAULT_MASK_AVATAR };
 export const createEmptyMask = () =>
   ({
     id: nanoid(),
     avatar: DEFAULT_MASK_AVATAR,
-    name: DEFAULT_TOPIC,
+    name: Locale.Store.DefaultTopic,
     context: [],
     syncGlobalConfig: true, // use global config as default
     modelConfig: { ...useAppConfig.getState().modelConfig },

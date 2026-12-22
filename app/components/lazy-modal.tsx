@@ -4,6 +4,7 @@ import React, {
   ComponentType,
   ReactNode,
   useCallback,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -12,6 +13,29 @@ import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { lazyWithRetry } from "../utils/lazy-with-retry";
 import styles from "./junior.module.scss";
+
+// Cached panels normally resolve immediately. On a slow first open give
+// feedback without blocking the rest of the page or stealing keyboard focus.
+function Opening({ title, onClose }: { title: string; onClose?: () => void }) {
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 220);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!visible) return null;
+  return createPortal(
+    <aside className={styles.opening} data-opening-tool={title}>
+      <span role="status">正在打开{title}…</span>
+      {onClose && (
+        <button type="button" aria-label={`取消打开${title}`} onClick={onClose}>
+          取消
+        </button>
+      )}
+    </aside>,
+    document.body,
+  );
+}
+
 function Recovery({
   title,
   retry,
@@ -94,7 +118,12 @@ export function lazyModal<P extends object>(
         loading: ({ error }) =>
           error ? (
             <Recovery title={title} retry={restart} onClose={close} />
-          ) : null,
+          ) : (
+            <Opening
+              title={title}
+              onClose={closeRef.current ? close : undefined}
+            />
+          ),
       });
       RetryingComponent.displayName = `Retryable(${title}:${attempt})`;
       return RetryingComponent;

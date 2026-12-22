@@ -17,10 +17,15 @@ jest.unstable_mockModule("@/app/utils", () => ({
   useWindowSize: () => ({ width: 1000, height: 800 }),
 }));
 jest.unstable_mockModule("@/app/store", () => ({
-  useChatStore: () => ({ currentSession: () => session }),
+  useChatStore: (
+    select: (s: {
+      currentSessionIndex: number;
+      sessions: (typeof session)[];
+    }) => unknown,
+  ) => select({ currentSessionIndex: 0, sessions: [session] }),
 }));
 jest.unstable_mockModule("@/app/store/config", () => ({
-  useAppConfig: () => config,
+  useAppConfig: (select: (s: typeof config) => unknown) => select(config),
 }));
 jest.unstable_mockModule("@/app/locales", () => ({
   default: { NewChat: { More: "展开代码" } },

@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChatMessage, useAppConfig, useChatStore } from "../store";
 import { Updater } from "../typing";
 import { IconButton } from "./button";
-import { Avatar } from "./emoji";
-import { MaskAvatar } from "./mask";
+import { Avatar, MaskAvatar } from "./emoji";
 import Locale from "../locales";
 
 import styles from "./message-selector.module.scss";

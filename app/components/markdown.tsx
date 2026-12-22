@@ -112,8 +112,11 @@ export function PreCode(props: {
   const { source, streaming } = useContext(MarkdownSource);
   const ref = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
-  const chatStore = useChatStore();
-  const session = chatStore.currentSession();
+  const sessionArtifacts = useChatStore(
+    (state) =>
+      state.sessions[state.currentSessionIndex]?.mask?.enableArtifacts !==
+      false,
+  );
   const language = useMemo(() => {
     const code = React.Children.toArray(props.children).find((child) =>
       React.isValidElement<{ className?: string }>(child),
@@ -154,9 +157,8 @@ export function PreCode(props: {
     return labels[name.toLowerCase()] ?? (name || "纯文本");
   }, [props.children]);
 
-  const config = useAppConfig();
-  const enableArtifacts =
-    session.mask?.enableArtifacts !== false && config.enableArtifacts;
+  const allowArtifacts = useAppConfig((state) => state.enableArtifacts);
+  const enableArtifacts = sessionArtifacts && allowArtifacts;
   const kind =
     rawLanguage.toLowerCase() === "mermaid"
       ? "mermaid"
@@ -284,13 +286,12 @@ export function PreCode(props: {
 
 function CustomCode(props: { children: any; className?: string }) {
   const { streaming, attachment } = useContext(MarkdownSource);
-  const chatStore = useChatStore();
-  const session = chatStore.currentSession();
-  const config = useAppConfig();
-  const enableCodeFold =
-    !attachment &&
-    session.mask?.enableCodeFold !== false &&
-    config.enableCodeFold;
+  const sessionFold = useChatStore(
+    (state) =>
+      state.sessions[state.currentSessionIndex]?.mask?.enableCodeFold !== false,
+  );
+  const allowFold = useAppConfig((state) => state.enableCodeFold);
+  const enableCodeFold = !attachment && sessionFold && allowFold;
 
   const ref = useRef<HTMLPreElement>(null);
   const [collapsed, setCollapsed] = useState(true);
