@@ -7,15 +7,15 @@ type TopicSource = {
   topic: string;
   messages: Pick<ChatMessage, "content" | "role">[];
 };
+export function isDefaultTitle(title: string, fallback: string) {
+  return (
+    !title || title === fallback || title === "新的聊天" || title === "New Chat"
+  );
+}
+
 export function conversationTitle(chat: TopicSource, fallback = "新的聊天") {
   const title = chat.topic?.trim();
-  if (
-    title &&
-    title !== fallback &&
-    title !== "新的聊天" &&
-    title !== "New Chat"
-  )
-    return title;
+  if (!isDefaultTitle(title, fallback)) return title;
   const first = chat.messages.find((m) => m.role === "user");
   if (!first) return title || fallback;
   const raw =

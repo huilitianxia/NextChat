@@ -8,14 +8,16 @@ import {
 
 import { useChatStore, DEFAULT_TOPIC } from "../store";
 import { conversationTitle } from "../utils/conversation-title";
-import { currentIdentity } from "../utils/identity-storage";
+import { currentIdentity, identityChanging } from "../utils/identity-storage";
 
 import Locale from "../locales";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Path } from "../constant";
 import { StudyIcon } from "./study-icon";
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState, type ReactNode } from "react";
 import { showConfirm } from "./ui-lib";
+import { useTitlePress } from "./mobile-gestures";
+import { ChatListDialog, type ChatListTarget } from "./chat-list-dialog";
 import { useMobileScreen } from "../utils";
 import clsx from "clsx";
 
@@ -36,9 +38,32 @@ function shortTime(timestamp: number) {
   );
 }
 
+function MobileTitle(props: {
+  title: string;
+  selected: boolean;
+  open: () => void;
+  rename: () => void;
+  children: ReactNode;
+}) {
+  const handlers = useTitlePress(props.open, props.rename);
+  return (
+    <button
+      type="button"
+      className={styles.chatOpen}
+      aria-current={props.selected || undefined}
+      aria-label={props.title}
+      {...handlers}
+    >
+      {props.children}
+    </button>
+  );
+}
+
 export function ChatItem(props: {
-  onClick?: () => void;
-  onDelete?: () => void;
+  onClick: () => void;
+  onDelete: () => void;
+  onAction: (mode: ChatListTarget["mode"]) => void;
+  mobile: boolean;
   title: string;
   count: number;
   time: number;
@@ -57,6 +82,20 @@ export function ChatItem(props: {
   }, [props.selected]);
 
   const { pathname: currentPath } = useLocation();
+  const label = (
+    <>
+      <span className={styles["chat-item-title"]}>
+        {!props.count && props.selected && props.title === DEFAULT_TOPIC
+          ? "当前对话"
+          : props.title}
+      </span>
+      {props.count > 0 && (
+        <time className={styles["chat-item-date"]}>
+          {shortTime(props.time)}
+        </time>
+      )}
+    </>
+  );
   return (
     <Draggable draggableId={`${props.id}`} index={props.index}>
       {(provided) => (
@@ -66,19 +105,48 @@ export function ChatItem(props: {
               props.selected &&
               (currentPath === Path.Chat || currentPath === Path.Home),
           })}
-          onClick={props.onClick}
+          onClick={props.mobile ? undefined : props.onClick}
           ref={(ele) => {
             draggableRef.current = ele;
             provided.innerRef(ele);
           }}
           {...provided.draggableProps}
-          {...provided.dragHandleProps}
-          aria-label={props.title}
+          {...(props.mobile ? {} : provided.dragHandleProps)}
+          aria-label={props.mobile ? undefined : props.title}
           title={`${props.title}\n${Locale.ChatItem.ChatItemCount(
             props.count,
           )}\n${new Date(props.time).toLocaleString()}`}
         >
-          {props.narrow ? (
+          {props.mobile ? (
+            <>
+              <span
+                {...provided.dragHandleProps}
+                className={styles.chatGrip}
+                aria-label={`拖动排序 ${props.title}`}
+                title="按住拖动排序"
+              >
+                <StudyIcon name="grip" />
+              </span>
+              <MobileTitle
+                title={props.title}
+                selected={props.selected}
+                open={props.onClick}
+                rename={() => props.onAction("rename")}
+              >
+                {label}
+              </MobileTitle>
+              <button
+                type="button"
+                className={styles.chatMore}
+                aria-label={`对话操作 ${props.title}`}
+                aria-haspopup="dialog"
+                title="重命名或删除对话"
+                onClick={() => props.onAction("menu")}
+              >
+                <StudyIcon name="more" />
+              </button>
+            </>
+          ) : props.narrow ? (
             <div className={styles["chat-item-narrow"]}>
               {props.title !== DEFAULT_TOPIC && props.title.trim() ? (
                 <strong>
@@ -93,31 +161,36 @@ export function ChatItem(props: {
             </div>
           ) : (
             <>
-              <div className={styles["chat-item-title"]}>
-                {!props.count && props.selected && props.title === DEFAULT_TOPIC
-                  ? "当前对话"
-                  : props.title}
-              </div>
-              {props.count > 0 && (
-                <time className={styles["chat-item-date"]}>
-                  {shortTime(props.time)}
-                </time>
-              )}
+              {label}
+              <button
+                type="button"
+                aria-label={`重命名对话 ${props.title}`}
+                title="重命名对话"
+                className={styles.chatRename}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  props.onAction("rename");
+                }}
+              >
+                <StudyIcon name="compose" />
+              </button>
             </>
           )}
 
-          <button
-            type="button"
-            aria-label={`删除对话 ${props.title}`}
-            className={styles["chat-item-delete"]}
-            onClickCapture={(e) => {
-              props.onDelete?.();
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-          >
-            <StudyIcon name="trash" />
-          </button>
+          {!props.mobile && (
+            <button
+              type="button"
+              aria-label={`删除对话 ${props.title}`}
+              className={styles["chat-item-delete"]}
+              onClickCapture={(e) => {
+                props.onDelete?.();
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+            >
+              <StudyIcon name="trash" />
+            </button>
+          )}
         </div>
       )}
     </Draggable>
@@ -135,6 +208,17 @@ export function ChatList(props: { narrow?: boolean }) {
   );
   const navigate = useNavigate();
   const isMobileScreen = useMobileScreen();
+  const [target, setTarget] = useState<ChatListTarget>();
+  const owner = currentIdentity();
+  const { key } = useLocation();
+  useEffect(() => setTarget(undefined), [key, owner]);
+  async function remove(id: string, confirm: boolean) {
+    if (confirm && !(await showConfirm(Locale.Home.DeleteChat))) return;
+    if (identityChanging() || currentIdentity() !== owner) return;
+    const store = useChatStore.getState();
+    const index = store.sessions.findIndex((s) => s.id === id);
+    if (index >= 0) store.deleteSession(index);
+  }
 
   const onDragEnd: OnDragEndResponder = (result) => {
     const { destination, source } = result;
@@ -153,48 +237,57 @@ export function ChatList(props: { narrow?: boolean }) {
   };
 
   return (
-    <DragDropContext onDragEnd={onDragEnd}>
-      <Droppable droppableId="chat-list">
-        {(provided) => (
-          <div
-            className={styles["chat-list"]}
-            ref={provided.innerRef}
-            {...provided.droppableProps}
-          >
-            {sessions.map((item, i) => (
-              <ChatItem
-                title={conversationTitle(item, DEFAULT_TOPIC)}
-                time={item.lastUpdate}
-                count={item.messages.length}
-                key={item.id}
-                id={item.id}
-                index={i}
-                selected={i === selectedIndex}
-                onClick={() => {
-                  navigate(Path.Chat);
-                  selectSession(i);
-                }}
-                onDelete={async () => {
-                  const owner = currentIdentity();
-                  if (
-                    (!props.narrow && !isMobileScreen) ||
-                    (await showConfirm(Locale.Home.DeleteChat))
-                  ) {
-                    if (currentIdentity() !== owner) return;
-                    const store = useChatStore.getState();
-                    const liveIndex = store.sessions.findIndex(
-                      (s) => s.id === item.id,
-                    );
-                    if (liveIndex >= 0) store.deleteSession(liveIndex);
-                  }
-                }}
-                narrow={props.narrow}
-              />
-            ))}
-            {provided.placeholder}
-          </div>
-        )}
-      </Droppable>
-    </DragDropContext>
+    <>
+      <DragDropContext onDragEnd={onDragEnd}>
+        <Droppable droppableId="chat-list">
+          {(provided) => (
+            <div
+              className={styles["chat-list"]}
+              ref={provided.innerRef}
+              {...provided.droppableProps}
+            >
+              {sessions.map((item, i) => {
+                const title = conversationTitle(item, DEFAULT_TOPIC);
+                return (
+                  <ChatItem
+                    title={title}
+                    mobile={isMobileScreen}
+                    time={item.lastUpdate}
+                    count={item.messages.length}
+                    key={item.id}
+                    id={item.id}
+                    index={i}
+                    selected={i === selectedIndex}
+                    onClick={() => {
+                      navigate(Path.Chat);
+                      selectSession(i);
+                    }}
+                    onAction={(mode) =>
+                      setTarget({
+                        id: item.id,
+                        owner,
+                        mode,
+                        title,
+                        topic: item.topic,
+                      })
+                    }
+                    onDelete={() => remove(item.id, !!props.narrow)}
+                    narrow={props.narrow}
+                  />
+                );
+              })}
+              {provided.placeholder}
+            </div>
+          )}
+        </Droppable>
+      </DragDropContext>
+      {target && target.owner === owner && (
+        <ChatListDialog
+          target={target}
+          onClose={() => setTarget(undefined)}
+          onDelete={() => remove(target.id, true)}
+        />
+      )}
+    </>
   );
 }

@@ -2,6 +2,7 @@ import type { ChatMessage, ChatSession } from "../app/store/chat";
 import {
   captureConversation,
   prepareConversationEdit,
+  prepareTitleChange,
   timelinePatch,
 } from "../app/utils/conversation-edit";
 
@@ -25,6 +26,36 @@ test("editing a title without confirming leaves the store untouched", () => {
   draft.messages[0].content = "临时内容";
   expect(active.topic).toBe("原始标题");
   expect(active.messages[0].content).toBe("text-q1");
+});
+test("list rename targets the conversation by ID, even as later turns arrive", () => {
+  const active = chat();
+  const before = { id: active.id, topic: active.topic };
+  active.messages.push({ ...item("next", "assistant"), streaming: true });
+  const patch = prepareTitleChange(active, before, "  电路实验 🔋  ");
+  expect(patch).toEqual({ topic: "电路实验 🔋" });
+  expect(active.topic).toBe("原始标题");
+  expect(prepareTitleChange(active, before, " 原始标题 ")).toEqual({});
+  expect(() => prepareTitleChange(active, before, "　 ")).toThrow(/输入/);
+  expect(() => prepareTitleChange(undefined, before, "失效")).toThrow(/不存在/);
+  expect(() =>
+    prepareTitleChange({ ...active, id: "another" }, before, "失效"),
+  ).toThrow(/不存在/);
+});
+test("a stale rename in either editor cannot overwrite a newer title", () => {
+  const active = chat();
+  const before = captureConversation(active);
+  active.topic = "另一窗口刚改的名称";
+  expect(prepareTitleChange(active, before, active.topic)).toEqual({});
+  expect(prepareTitleChange(active, before, before.topic)).toEqual({});
+  expect(() => prepareTitleChange(active, before, "旧窗口的修改")).toThrow(
+    /名称已有更新/,
+  );
+  expect(() =>
+    prepareConversationEdit(active, before, {
+      ...before,
+      topic: "旧窗口的修改",
+    }),
+  ).toThrow(/名称已有更新/);
 });
 test("a title-only change leaves incoming responses intact, including a streaming turn", () => {
   const active = chat(),

@@ -23,6 +23,46 @@ const serialize = (sessions: object[], currentSessionIndex = 0) =>
     state: { sessions, currentSessionIndex, _hasHydrated: true },
   });
 
+test("tabs follow a committed rename only for a matching conversation", () => {
+  const local = row("a", "one") as ChatSession;
+  const remote = {
+    ...row("a", "one"),
+    topic: "实验一",
+    lastUpdate: 300,
+  } as ChatSession;
+  const follow = (incoming: ChatSession) =>
+    followCommittedTurns([local], [incoming], () => false);
+  const renamed = follow(remote)![0];
+  expect(renamed).toEqual({ ...local, topic: "实验一" });
+  expect(renamed.messages).toBe(local.messages);
+  expect(local.topic).toBe("a");
+  expect(
+    followCommittedTurns([renamed], [remote], () => false),
+  ).toBeUndefined();
+  expect(followCommittedTurns([local], [remote], () => true)).toBeUndefined();
+  expect(follow({ ...remote, clearContextIndex: 1 })).toBeUndefined();
+  expect(follow({ ...remote, messages: [] })).toBeUndefined();
+  const longer = {
+    ...row("a", "one", "two"),
+    topic: "两次实验",
+  } as ChatSession;
+  expect(follow(longer)![0].topic).toBe("两次实验");
+  remote.messages[1].streaming = true;
+  expect(follow(remote)).toBeUndefined();
+  remote.messages[1].streaming = false;
+  remote.messages[1].content = "different";
+  expect(follow(remote)).toBeUndefined();
+});
+
+test("empty chats can be renamed in place but do not create new placeholders in other tabs", () => {
+  const local = row("draft") as ChatSession;
+  const remote = { ...local, topic: "复习计划" };
+  expect(followCommittedTurns([local], [remote], () => false)?.[0].topic).toBe(
+    "复习计划",
+  );
+  expect(followCommittedTurns([], [remote], () => false)).toBeUndefined();
+});
+
 test("live tabs receive completed turns without deleting or reordering local work", () => {
   const a = row("a", "one", "mine") as ChatSession;
   const original = JSON.stringify(a);

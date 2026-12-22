@@ -319,11 +319,104 @@ async function tabFlow(browser) {
   await second.page.bringToFront();
   await second.text("答复第一窗口追问").waitFor();
   assert.equal(await second.editor.inputValue(), "另一个标签页的独立草稿");
+  // Leave a stale title editor open while another tab commits a rename.
+  for (const view of [second, first]) {
+    await view.page.bringToFront();
+    const pencil = view.page
+      .locator('button[aria-label^="重命名对话 "]')
+      .first();
+    await pencil.focus();
+    await pencil.click();
+    await view.page
+      .getByLabel("对话名称")
+      .fill(view === first ? "已改名" : "旧窗口");
+  }
+  await first.button("保存").click();
+  await second.page.bringToFront();
+  await second.page.locator('button[aria-label="重命名对话 已改名"]').waitFor();
+  await second.button("保存").click();
+  await second.page
+    .getByRole("alert")
+    .filter({ hasText: "名称已有更新" })
+    .waitFor();
+  await second.button("取消").click();
   await second.page.reload();
   await second.editor.waitFor();
+  await second.page.locator('button[aria-label="重命名对话 已改名"]').waitFor();
   assert.equal(await second.editor.inputValue(), "另一个标签页的独立草稿");
   assert.equal(first.prompts.length, 2);
-  console.log("PASS tab updates, draft isolation and reload");
+  console.log(
+    "PASS tab updates, conflicting renames, draft isolation and reload",
+  );
+}
+
+async function mobileRenameFlow(browser) {
+  const phone = await device(browser, { mobile: true });
+  const { page, button, editor } = phone;
+  const name = page.getByLabel("对话名称");
+  await phone.login();
+  await phone.send("物理实验");
+  await button("新建对话").click();
+  await phone.send("复习计划");
+  await editor.fill("仍在编辑的草稿");
+  await phone.history();
+  const title = button("复习计划");
+  await title.waitFor();
+  const handle = page.getByRole("button", { name: "拖动排序 复习计划" });
+  await handle.waitFor();
+  assert.equal(
+    await title.getAttribute("data-rfd-drag-handle-draggable-id"),
+    null,
+  );
+
+  if (browser.browserType().name() === "chromium") {
+    // Lifting a finger over the new backdrop must not dismiss the dialog.
+    const session = await page.context().newCDPSession(page);
+    // The drawer starts outside the viewport. Wait for the slide to finish
+    // before using physical touch coordinates instead of a locator click.
+    await title.tap({ trial: true });
+    const box = await title.boundingBox();
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    });
+    await name.waitFor();
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+    await session.detach();
+    await page.waitForFunction(
+      () => document.activeElement?.getAttribute("aria-label") === "对话名称",
+    );
+    await name.fill("不保存");
+    await button("取消").tap();
+    await title.waitFor();
+  }
+
+  await button("对话操作 物理实验").tap();
+  await button("重命名").tap();
+  assert.equal(await name.inputValue(), "物理实验");
+  await name.fill("   ");
+  assert.ok(await button("保存").isDisabled());
+  await name.fill("  实验报告  ");
+  await name.dispatchEvent("compositionstart");
+  await name.press("Enter");
+  assert.ok(await name.isVisible());
+  await name.dispatchEvent("compositionend");
+  await button("保存").tap();
+  await button("实验报告").waitFor();
+  assert.equal(await title.getAttribute("aria-current"), "true");
+  await button("返回当前对话").tap();
+  await editor.waitFor();
+  assert.equal(await editor.inputValue(), "仍在编辑的草稿");
+  await page.reload();
+  await editor.waitFor();
+  await phone.history();
+  await button("实验报告").tap();
+  await phone.text("答复物理实验").waitFor();
+  assert.equal(phone.prompts.length, 2);
+  console.log("PASS mobile rename, IME, draft, reload and normal navigation");
 }
 
 async function optInFlow(browser) {
@@ -381,6 +474,7 @@ async function optInFlow(browser) {
     await handoffFlow(browser);
     await fileFlow(browser);
     await tabFlow(browser);
+    await mobileRenameFlow(browser);
     await optInFlow(browser);
     assert.deepEqual(errors, []);
   } finally {

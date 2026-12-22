@@ -52,7 +52,7 @@ function unchanged(a: unknown, b: unknown) {
   return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
-// Another tab's completed turns can be displayed without reloading. Do not
+// Another tab's completed turns and titles can be shown without reloading. Do not
 // switch conversations, apply deletes, accept edits to an existing message or
 // swap local settings while the reader is working. A concurrent turn may have
 // been inserted before ours, so check order and content, not just length.
@@ -65,14 +65,14 @@ export function followCommittedTurns(
   const additions: ChatSession[] = [];
   const updates = new Map<string, ChatSession>();
   for (const remote of stored) {
+    const current = open.get(remote.id);
     if (
-      !remote.messages.length ||
+      (!current && !remote.messages.length) ||
       remote.messages.some(
         (m) => !m.id || m.streaming || m.replyNotice === REOPENED_REPLY,
       )
     )
       continue;
-    const current = open.get(remote.id);
     if (!current) {
       byId(remote.messages);
       additions.push(remote);
@@ -81,8 +81,10 @@ export function followCommittedTurns(
     const interrupted = current.messages.some(
       (m) => m.replyNotice === REOPENED_REPLY,
     );
+    const titleOnly =
+      remote.messages.length === current.messages.length && !interrupted;
     if (
-      (remote.messages.length <= current.messages.length && !interrupted) ||
+      (titleOnly && current.topic === remote.topic) ||
       remote.messages.length < current.messages.length ||
       current.clearContextIndex !== remote.clearContextIndex ||
       current.messages.some((m) => m.streaming) ||
@@ -119,8 +121,15 @@ export function followCommittedTurns(
       messages.length !== storedById.size
     )
       continue;
+    if (titleOnly) {
+      // Do not remount messages, move the reading position or copy settings
+      // from another tab when only the name changed.
+      updates.set(remote.id, { ...current, topic: remote.topic });
+      continue;
+    }
     updates.set(remote.id, {
       ...current,
+      topic: remote.topic,
       lastUpdate: Math.max(current.lastUpdate, remote.lastUpdate),
       lastUploadNumber:
         Math.max(current.lastUploadNumber || 0, remote.lastUploadNumber || 0) ||

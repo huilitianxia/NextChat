@@ -2,6 +2,23 @@ import type { ChatMessage, ChatSession } from "../store/chat";
 
 type Editable = Pick<ChatSession, "id" | "topic" | "messages">;
 
+// Renaming does not need a copy of the transcript. Resolve the live row by
+// ID and compare only the title, so a new reply never conflicts with a rename.
+export function prepareTitleChange(
+  live: Pick<Editable, "id" | "topic"> | undefined,
+  before: Pick<Editable, "id" | "topic">,
+  name: string,
+): Partial<Pick<ChatSession, "topic">> {
+  if (!live || live.id !== before.id)
+    throw new Error("这段对话已不存在，请重新打开对话列表。");
+  const topic = name.trim();
+  if (!topic) throw new Error("请输入对话名称。");
+  if (topic === before.topic.trim() || topic === live.topic.trim()) return {};
+  if (live.topic !== before.topic)
+    throw new Error("对话名称已有更新，请重新打开后再改名。");
+  return { topic };
+}
+
 export function captureConversation(session: Editable): Editable {
   // Each turn can still be updating in place while the dialog is open.
   return {
@@ -56,7 +73,9 @@ export function prepareConversationEdit(
     draft.messages.length !== before.messages.length ||
     draft.messages.some((m, i) => !unchanged(m, before.messages[i]));
   const title =
-    draft.topic === before.topic ? {} : { topic: draft.topic.trim() };
+    draft.topic === before.topic
+      ? {}
+      : prepareTitleChange(live, before, draft.topic);
   // A title-only edit must not roll back a new reply or a sync.
   if (!changed) return title;
   if (live.messages.some((m) => m.streaming))

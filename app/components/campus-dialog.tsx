@@ -30,9 +30,10 @@ export function CampusDialog({
   useEffect(() => {
     if (!mounted) return;
     const opener = document.activeElement as HTMLElement | null;
-    ref.current
-      ?.querySelector<HTMLButtonElement>("button")
-      ?.focus({ preventScroll: true });
+    const initial =
+      ref.current?.querySelector<HTMLElement>("[data-initial-focus]") ??
+      ref.current?.querySelector<HTMLButtonElement>("button");
+    initial?.focus({ preventScroll: true });
     const key = (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
