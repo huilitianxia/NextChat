@@ -226,6 +226,50 @@
     place-items: center;
   }
 }
+.groupStrip {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+  button {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    min-height: 34px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 13px;
+    flex: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    background: var(--surface-raised);
+    &[aria-pressed="true"] {
+      color: var(--on-primary);
+      background: var(--primary);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    &:active {
+      scale: 0.98;
+    }
+  }
+  @media (max-width: 600px) {
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(7, minmax(34px, 1fr));
+    padding-inline: 0;
+    button {
+      padding-inline: 1px;
+      min-height: 38px;
+      border-radius: 12px;
+    }
+  }
+}
 .commandList {
   min-height: 46px;
   overflow: auto;
@@ -250,6 +294,37 @@
     color: var(--black);
     cursor: pointer;
     font-size: 14px;
+    &[data-course] {
+      padding: 10px 8px;
+      strong {
+        flex: 1;
+        min-width: 0;
+        font-weight: 600;
+      }
+      i {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        color: var(--primary);
+        background: color-mix(
+          in srgb,
+          var(--primary) 8%,
+          var(--surface-raised)
+        );
+      }
+      &[aria-selected="true"] i {
+        background: var(--primary);
+        color: var(--on-primary);
+      }
+      @media (max-width: 355px) {
+        i {
+          display: none;
+        }
+      }
+    }
     &[aria-selected="true"] {
       background: var(--second);
       color: var(--primary);
@@ -257,6 +332,27 @@
     strong {
       font-weight: 520;
       overflow-wrap: anywhere;
+      small {
+        display: block;
+        font-size: 12px;
+        margin-top: 3px;
+        line-height: 1.5;
+        color: var(--text-secondary);
+        font-weight: 400;
+      }
+    }
+    &[data-recent] > span {
+      color: var(--primary);
+      font-weight: 600;
+      &::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        margin: 0 5px 2px 0;
+      }
     }
     mark {
       color: var(--primary);

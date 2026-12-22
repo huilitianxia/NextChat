@@ -34,6 +34,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import { utilityFromSearch } from "../utils/studio-bridge";
+import { findToolEvent } from "../utils/tool-history";
 import { CampusWorkspace, useCampusWorkspace } from "./campus-workspace";
 import { SideBar } from "./sidebar";
 import { useWorkspacePreferences } from "../store/workspace-preferences";
@@ -104,7 +105,7 @@ const PdfSplitViewer = lazyModal(
 // Register the shortcut immediately, but fetch the palette only on demand.
 // Closing the palette also discards a rejected import, so it can be reopened.
 function CommandShortcut() {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<"all" | "tools" | null>(null);
   useEffect(() => {
     const toggle = (event: KeyboardEvent) => {
       if (
@@ -114,18 +115,27 @@ function CommandShortcut() {
         event.key.toLowerCase() === "k"
       ) {
         event.preventDefault();
-        if (!event.repeat) setOpen((value) => !value);
+        if (!event.repeat) setOpen((value) => (value ? null : "all"));
       }
     };
-    const show = () => setOpen(true);
+    const show = () => setOpen("all");
+    const showTools = () => setOpen("tools");
     document.addEventListener("keydown", toggle);
     window.addEventListener("campus:commands", show);
+    window.addEventListener(findToolEvent, showTools);
     return () => {
       document.removeEventListener("keydown", toggle);
       window.removeEventListener("campus:commands", show);
+      window.removeEventListener(findToolEvent, showTools);
     };
   }, []);
-  return open ? <WorkspaceCommands onClose={() => setOpen(false)} /> : null;
+  return open ? (
+    <WorkspaceCommands
+      key={open}
+      toolsOnly={open === "tools"}
+      onClose={() => setOpen(null)}
+    />
+  ) : null;
 }
 
 export function useSwitchTheme() {

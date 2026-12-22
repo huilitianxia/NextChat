@@ -19,6 +19,11 @@ import { useChatStore } from "../store";
 import type { ChatSession } from "../store/chat";
 import { useReplyActivity } from "../utils/reply-activity";
 import { usePendingDraft } from "../utils/chat-draft";
+import {
+  clearRecentTools,
+  findTool,
+  rememberTool,
+} from "../utils/tool-history";
 import { useFinale } from "../store/finale";
 import { useCampusUI } from "../store/campus";
 import {
@@ -234,6 +239,16 @@ export function CampusWorkspace({
   const expand = layoutChoice ?? (!wide && !inSheet);
   const split = !mobile && !expand;
   const sheetOpen = compact && inSheet;
+  useEffect(() => {
+    if (
+      active &&
+      current &&
+      selected &&
+      (isUtility(selected) || selected === "models")
+    ) {
+      rememberTool(current, selected);
+    }
+  }, [active, current, selected]);
   const [full, setFull] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const dock = useRef<HTMLButtonElement>(null);
@@ -495,6 +510,8 @@ export function CampusWorkspace({
     )
       return;
     if (!live(session, owner)) return;
+    if (current) clearRecentTools(current);
+    recent.delete(session);
     setSlots((list) => list.filter((slot) => slot.session !== session));
     setLast((map) => {
       const copy = new Map(map);
@@ -625,6 +642,17 @@ export function CampusWorkspace({
                   </button>
                 ))}
               </div>
+              <button
+                type="button"
+                aria-label="查找工作台工具"
+                aria-haspopup="dialog"
+                className={styles.toolSearch}
+                onClick={findTool}
+                title="查找工具（Ctrl K）"
+              >
+                <StudyIcon name="find" />
+                <span>查找工具</span>
+              </button>
               {!mobile && current && (
                 <LayoutToggle
                   session={current}

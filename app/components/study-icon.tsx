@@ -1,4 +1,10 @@
 const strokes = {
+  bolt: "M13 2 4 14h7l-1 8 10-13h-7l1-7Z",
+  flask:
+    "M8 3h8M10 3v6L4 19a1.3 1.3 0 0 0 1 2h14a1.3 1.3 0 0 0 1-2L14 9V3M7.5 13h9M11 17h.1",
+  capsule:
+    "M19.5 4.5a5 5 0 0 1 0 7l-8 8a5 5 0 0 1-7-7l8-8a5 5 0 0 1 7 0ZM8.5 8.5l7 7",
+  clinic: "M5 4h14l1 1v14l-1 1H5l-1-1V5ZM12 8v8M8 12h8",
   copy: "M9 8h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM4 16H3V5a2 2 0 0 1 2-2h10v2",
   check: "m4 12 5 5L20 6",
   trash:

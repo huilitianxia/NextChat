@@ -16,6 +16,7 @@ import {
   type CampusRequest,
 } from "../utils/studio-bridge";
 import { currentIdentity, identityChanging } from "../utils/identity-storage";
+import { rememberTool, findTool } from "../utils/tool-history";
 import { StudyIcon } from "./study-icon";
 import styles from "./campus-workspace.module.scss";
 
@@ -148,12 +149,14 @@ export function ToolFrame({
       return;
     }
     const remember = () => {
+      if (!live(session, owner) || trusted() !== doc) return;
       let path: string = page;
       if (page === "studio") {
         if (["#topics", "#inspect"].includes(doc.location.hash)) return;
         const { subject, tool } = doc.body.dataset;
         path = subject + "/" + tool;
       }
+      rememberTool(useChatStore.getState().currentSession(), path);
       const updated = modelTrail(recent.get(session) || [], path);
       if (updated.length) recent.set(session, updated);
     };
@@ -253,9 +256,28 @@ export function ToolFrame({
       e.preventDefault();
       dispatch({ ask: true });
     };
+    // Key events in an embedded exercise never reach the outer document.
+    const searchTools = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== "k" ||
+        trusted() !== doc ||
+        !live(session, owner)
+      )
+        return;
+      event.preventDefault();
+      if (!event.repeat) findTool();
+    };
+    doc.addEventListener("keydown", searchTools);
     doc.addEventListener("click", anchor, true);
     frame.addEventListener("campus:from-tool", receive);
     return () => {
+      doc.removeEventListener("keydown", searchTools);
       doc.removeEventListener("click", anchor, true);
       frame.removeEventListener("campus:from-tool", receive);
     };

@@ -77,6 +77,21 @@
       background: #0b473b;
     }
   }
+  .toolSearch {
+    flex: none;
+    color: var(--ink);
+    background: #eff3ed;
+    min-width: 38px;
+    padding-inline: 9px;
+    span {
+      display: none;
+    }
+    @media (min-width: 1480px) {
+      span {
+        display: inline;
+      }
+    }
+  }
   .toggle {
     padding: 0 7px;
     &[data-reply-state] {
@@ -499,6 +514,25 @@
       max(9px, env(safe-area-inset-left));
     background: var(--campus-top, var(--paper));
     border-color: var(--line);
+    .toolSearch {
+      margin-right: 8px;
+      color: var(--primary);
+      background: var(--second);
+      padding-inline: 10px;
+      min-height: 42px;
+      min-width: 42px;
+      border-radius: 13px;
+      svg {
+        display: block;
+        width: 19px;
+        height: 19px;
+      }
+      @media (min-width: 735px) {
+        span {
+          display: inline;
+        }
+      }
+    }
     .modes {
       padding: 0;
       border: 0;

@@ -30,6 +30,14 @@ export function CampusDialog({
   useEffect(() => {
     if (!mounted) return;
     const opener = document.activeElement as HTMLElement | null;
+    // Ctrl K can originate inside a same-origin workbench exercise. Keep
+    // the precise field so cancelling the search doesn't lose keyboard focus.
+    const frame =
+      opener instanceof HTMLIFrameElement &&
+      opener.hasAttribute("data-campus-tool")
+        ? opener
+        : null;
+    const field = frame?.contentDocument?.activeElement as HTMLElement | null;
     const initial =
       ref.current?.querySelector<HTMLElement>("[data-initial-focus]") ??
       ref.current?.querySelector<HTMLButtonElement>("button");
@@ -80,6 +88,16 @@ export function CampusDialog({
     return () => {
       document.removeEventListener("keydown", key, true);
       if (opener?.isConnected) opener.focus({ preventScroll: true });
+      if (
+        frame?.isConnected &&
+        field?.isConnected &&
+        field.tagName !== "BODY" &&
+        field.ownerDocument === frame.contentDocument &&
+        frame.getClientRects().length &&
+        field.getClientRects().length &&
+        typeof field.focus === "function"
+      )
+        field.focus({ preventScroll: true });
     };
   }, [mounted]);
   if (!mounted) return null;
