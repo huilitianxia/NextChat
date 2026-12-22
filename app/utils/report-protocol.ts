@@ -83,6 +83,21 @@ function fallbackReport(
   if (/^ {0,3}(?:\x60{3,}|~{3,})(?:quiz|slides|mermaid)\s*$/im.test(answer))
     return;
   const named = reportHeading.exec(answer);
+  // A heading about writing or revising a report can be ordinary study
+  // advice. An explicit export request or a structured report still wins.
+  if (
+    !explicit &&
+    !recognizable &&
+    named &&
+    (/[?？]\s*(?:#+)?$/.test(named[1].trim()) ||
+      /(?:报告|综述|实验记录)(?:的)?(?:写作方法|写作技巧|怎么写|怎么复习|如何复习|常见问题|写作指南)$/.test(
+        named[1].trim(),
+      ) ||
+      /^(?:如何|怎样|怎么)(?:写|复习|准备|整理|完成|修改)/.test(
+        named[1].trim(),
+      ))
+  )
+    return;
   const h =
     (explicit || recognizable
       ? /^#[ \t]+([^\n]{1,180})$/m.exec(answer)

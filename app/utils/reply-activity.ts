@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import type { ChatSession } from "../store/chat";
 
 export type ReplyActivity = {
-  state: "writing" | "ready" | "interrupted";
+  state: "preparing" | "writing" | "ready" | "interrupted";
   id: string;
 };
 
@@ -25,7 +25,21 @@ function createActivity() {
       };
     },
     seen(item: ReplyActivity) {
-      if (item === value && item.state !== "writing") update();
+      if (
+        item === value &&
+        (item.state === "ready" || item.state === "interrupted")
+      )
+        update();
+    },
+    prepare() {
+      const previous = value;
+      const pending: ReplyActivity = { state: "preparing", id: "" };
+      update(pending);
+      // Preparation may fail before a message exists. Never clear a reply
+      // that has already started or completed when the promise settles.
+      return () => {
+        if (value === pending) update(previous);
+      };
     },
     start(id: string) {
       const request: ReplyActivity = { state: "writing", id };
@@ -60,7 +74,13 @@ export function useReplyActivity(session: ChatSession) {
 export function useReadReplies(session: ChatSession, visible: boolean) {
   const latest = useReplyActivity(session);
   useEffect(() => {
-    if (!visible || !latest || latest.state === "writing") return;
+    if (
+      !visible ||
+      !latest ||
+      latest.state === "writing" ||
+      latest.state === "preparing"
+    )
+      return;
     const mark = () => {
       if (!document.hidden) replyActivity(session).seen(latest);
     };

@@ -3,6 +3,19 @@ import type { ChatSession } from "../app/store/chat";
 import { replyActivity, useReadReplies } from "../app/utils/reply-activity";
 const session = () => ({ id: "chat", messages: [] }) as unknown as ChatSession;
 
+test("a slow preparatory step has its own state, clears on cancellation and never hides an answer", () => {
+  const row = replyActivity(session());
+  const cancel = row.prepare();
+  expect(row.read()?.state).toBe("preparing");
+  row.seen(row.read()!);
+  expect(row.read()?.state).toBe("preparing");
+  cancel();
+  expect(row.read()).toBeUndefined();
+  const settled = row.prepare();
+  row.start("response")("ready");
+  settled();
+  expect(row.read()).toEqual({ id: "response", state: "ready" });
+});
 test("reply signals don't enter local, imported or shared histories", () => {
   const first = session();
   const activity = replyActivity(first);

@@ -89,6 +89,7 @@ export function ChatItem(props: {
   const update =
     activity &&
     {
+      preparing: "准备中",
       writing: "回答中",
       ready: "新回复",
       interrupted: "未完成",

@@ -94,6 +94,7 @@ function AskDock({
   const hint = useId();
   const state = activity?.state ?? (pending ? "draft" : "idle");
   const text = {
+    preparing: "正在准备提问，点击查看",
     writing: "正在生成回答，点击查看",
     ready: "回答已完成，点击查看",
     interrupted: "回答未完成，查看详情",
@@ -115,7 +116,7 @@ function AskDock({
         show(!activity);
         if (
           activity &&
-          activity.state !== "writing" &&
+          (activity.state === "ready" || activity.state === "interrupted") &&
           session.messages.some((m) => m.id === activity.id)
         ) {
           useCampusUI.getState().dispatch({
@@ -154,9 +155,12 @@ function LayoutToggle({
   const activity = useReplyActivity(session);
   const alt =
     expanded && activity
-      ? { writing: "正在回答", ready: "查看回复", interrupted: "查看中断" }[
-          activity.state
-        ]
+      ? {
+          preparing: "准备提问",
+          writing: "正在回答",
+          ready: "查看回复",
+          interrupted: "查看中断",
+        }[activity.state]
       : undefined;
   const label = expanded ? "显示对话" : "展开工具";
   return (

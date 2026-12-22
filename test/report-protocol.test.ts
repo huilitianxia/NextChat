@@ -5,6 +5,20 @@ import {
   REPORT_PROMPT,
 } from "../app/utils/report-protocol";
 import { renderedReportFigures } from "../app/utils/report-figures";
+test("a question about a lab report stays a normal answer, while requested files still have a preview", () => {
+  const text = "## 实验报告怎么复习？\n\n先说清楚目的，再整理原始读数。";
+  expect(readExportReport(text, "实验报告 · 期末复习")).toBeUndefined();
+  expect(
+    readExportReport("# 如何写实验报告\n\n先准备材料。", "给我学习建议"),
+  ).toBeUndefined();
+  expect(
+    readExportReport("# 课程报告写作技巧\n\n先写大纲。", "谈谈课程报告"),
+  ).toBeUndefined();
+  expect(readExportReport(text, "请生成 Word 文件")?.complete).toBe(true);
+  expect(
+    readExportReport("# 电路实验报告\n\n参数表", "课堂笔记")?.complete,
+  ).toBe(true);
+});
 const prepareReportBody = (
   report: Parameters<typeof prepare>[0],
   request: string,

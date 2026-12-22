@@ -1309,11 +1309,21 @@ export const useChatStore = createPersistStore(
       checkMcpJson(_message: ChatMessage) {},
     };
 
+    async function prepareTurn(
+      ...args: Parameters<typeof methods.onUserInput>
+    ) {
+      const clear = replyActivity(methods.currentSession()).prepare();
+      try {
+        await methods.onUserInput(...args);
+      } finally {
+        clear();
+      }
+    }
     return {
       ...methods,
       onUserInput: guardChatRequest(
         () => methods.currentSession().id,
-        methods.onUserInput,
+        prepareTurn,
       ),
     };
   },
