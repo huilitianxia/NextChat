@@ -309,6 +309,27 @@
   font-size: 11px;
   color: var(--text-secondary);
 }
+.draftMark {
+  flex: none;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.55;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 9%, var(--surface-raised));
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+.pinMark {
+  display: inline-flex;
+  flex: none;
+  color: var(--primary);
+  svg {
+    width: 15px;
+    height: 15px;
+    fill: color-mix(in srgb, var(--primary) 14%, transparent);
+  }
+}
+.chatPin,
 .chatRename,
 .chat-item-delete {
   position: absolute;
@@ -333,11 +354,22 @@
 }
 .chatRename {
   inset-inline-end: 37px;
+}
+.chatPin {
+  inset-inline-end: 71px;
+}
+.chat-item[data-pinned] .chatPin {
+  color: var(--primary);
+  background: var(--second);
+}
+.chatPin,
+.chatRename {
   &:hover {
     color: var(--primary);
   }
 }
 .chat-item:is(:hover, :focus-within) {
+  .chatPin,
   .chatRename,
   .chat-item-delete {
     opacity: 1;
@@ -346,7 +378,9 @@
 }
 @media (min-width: 1024px) {
   .sidebar:not(.narrow-sidebar) .chat-item:is(:hover, :focus-within) {
-    padding-inline-end: 74px;
+    padding-inline-end: 108px;
+    .pinMark,
+    .draftMark,
     .chat-item-date {
       display: none;
     }
@@ -359,6 +393,11 @@
     min-height: 48px;
     cursor: default;
     -webkit-touch-callout: none;
+  }
+  @media (hover: none) {
+    .sidebar .chat-item:not(.chat-item-selected):is(:hover, :focus-within) {
+      background: transparent;
+    }
   }
   .chatOpen,
   .chatMore,
@@ -842,7 +881,7 @@
     width: min(100%, 750px);
     border-radius: 24px 24px 0 0;
     box-shadow: var(--shadow-lift);
-    animation: rise 0.22s cubic-bezier(0.2, 0.72, 0.1, 1);
+    animation: rise 0.16s ease-out;
   }
   .container[data-campus-chat="full"][data-campus-layout="tool"]
     .window-content,
@@ -874,7 +913,8 @@
 }
 @keyframes rise {
   from {
-    transform: translateY(55px);
-    opacity: 0.55;
+    // Keep the send row inside the visual viewport even on the first frame.
+    transform: translateY(6px);
+    opacity: 0.78;
   }
 }

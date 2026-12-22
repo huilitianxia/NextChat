@@ -681,25 +681,80 @@ function useScrollToBottom(
   };
 }
 
+type TextRange = Pick<
+  HTMLTextAreaElement,
+  "selectionStart" | "selectionEnd" | "selectionDirection"
+>;
+function draftRange(input: HTMLTextAreaElement): TextRange {
+  const { selectionStart, selectionEnd, selectionDirection } = input;
+  return { selectionStart, selectionEnd, selectionDirection };
+}
+function restoreRange(input: HTMLTextAreaElement, range?: TextRange) {
+  if (!range) return;
+  input.setSelectionRange(
+    range.selectionStart,
+    range.selectionEnd,
+    range.selectionDirection,
+  );
+}
+
 function DraftEditor({
   value,
   change,
   canPreview,
+  original,
   onClose,
 }: {
   value: string;
   change: (text: string) => void;
   canPreview: boolean;
+  original: RefObject<HTMLTextAreaElement>;
   onClose: () => void;
 }) {
   const [preview, setPreview] = useState(false);
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const range = useRef<TextRange>();
+  const restore = useRef(true);
+  function remember() {
+    if (!preview && editor.current) range.current = draftRange(editor.current);
+  }
+  function finish() {
+    remember();
+    const target = original.current;
+    onClose();
+    requestAnimationFrame(() => {
+      if (target?.isConnected && original.current === target) {
+        target.focus({ preventScroll: true });
+        restoreRange(target, range.current);
+      }
+    });
+  }
+  function togglePreview() {
+    remember();
+    setPreview(!preview);
+    if (preview) {
+      restore.current = true;
+      requestAnimationFrame(
+        () => editor.current?.focus({ preventScroll: true }),
+      );
+    }
+  }
   return (
-    <CampusDialog title="展开输入" onClose={onClose}>
+    <CampusDialog title="展开输入" onClose={finish}>
       <div className={styles.largeDraft}>
         <textarea
+          ref={editor}
+          data-initial-focus
           aria-label="完整草稿"
           value={value}
           hidden={preview}
+          onFocus={(event) => {
+            if (!restore.current) return;
+            restore.current = false;
+            if (!range.current && original.current)
+              range.current = draftRange(original.current);
+            restoreRange(event.currentTarget, range.current);
+          }}
           onChange={(event) => change(event.currentTarget.value)}
           placeholder="在这里编辑问题或粘贴长段内容…"
         />
@@ -715,12 +770,12 @@ function DraftEditor({
               type="button"
               aria-pressed={preview}
               disabled={!value.trim()}
-              onClick={() => setPreview(!preview)}
+              onClick={togglePreview}
             >
               {preview ? "继续编辑" : "预览排版"}
             </button>
           )}
-          <button type="button" onClick={onClose}>
+          <button type="button" onClick={finish}>
             完成
           </button>
         </footer>
@@ -1245,7 +1300,11 @@ function _Chat() {
         requestAnimationFrame(() => inputRef.current?.focus());
       }
       if (pendingCommand.kind === "append") {
-        setUserInput((input) => input + pendingCommand.text);
+        setUserInput((input) =>
+          input.trim()
+            ? input + pendingCommand.text
+            : pendingCommand.text.replace(/^\n+/, ""),
+        );
         requestAnimationFrame(() => inputRef.current?.focus());
       }
       if (
@@ -1376,12 +1435,11 @@ function _Chat() {
   );
 
   // auto grow input
-  const [inputRows, setInputRows] = useState(2);
+  const [inputRows, setInputRows] = useState(1);
   const measure = useDebouncedCallback(
     () => {
       const rows = inputRef.current ? autoGrowTextArea(inputRef.current) : 1;
-      const inputRows = Math.min(20, Math.max(2, rows));
-      setInputRows(inputRows);
+      setInputRows(Math.min(20, rows));
     },
     100,
     {
@@ -1390,8 +1448,29 @@ function _Chat() {
     },
   );
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(measure, [userInput]);
+  useEffect(() => {
+    measure();
+  }, [measure, userInput, fontSize, fontFamily, isMobileScreen]);
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input || typeof ResizeObserver === "undefined") return;
+    let lastWidth = 0;
+    let frame = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width !== lastWidth && width > 0) {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(() => measure());
+      }
+      lastWidth = width;
+    });
+    observer.observe(input);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+      measure.cancel();
+    };
+  }, [measure]);
 
   // chat commands shortcuts
   const chatCommands = useChatCommand({
@@ -2221,6 +2300,7 @@ function _Chat() {
       );
     };
     uploadInProgress.current = true;
+    draft.touched = true;
     setUploading(true);
     setAttachmentError("");
     const nextImages = [...attachImages];
@@ -2501,7 +2581,7 @@ function _Chat() {
       ) {
         event.preventDefault();
         setTimeout(() => {
-          chatStore.newSession();
+          chatStore.startBlankChat();
           navigate(Path.Chat);
         }, 10);
       }
@@ -2594,7 +2674,7 @@ function _Chat() {
       (input) => input + (input && !/\s$/.test(input) ? " " : "") + text,
     );
   const openNewChat = () => {
-    chatStore.newSession();
+    chatStore.startBlankChat();
     navigate(Path.Chat);
   };
   async function editSelectedImage() {
@@ -2767,6 +2847,7 @@ function _Chat() {
         )}
         {studio === "draft" && (
           <DraftEditor
+            original={inputRef}
             value={userInput}
             change={onInput}
             canPreview={config.sendPreviewBubble}
@@ -3139,7 +3220,9 @@ function _Chat() {
               setAudioFile(undefined);
             }}
             onInsert={(text) => {
-              onInput(text);
+              setUserInput((current) =>
+                current.trim() ? current.trimEnd() + "\n\n" + text : text,
+              );
               inputRef.current?.focus();
             }}
           />
@@ -4288,14 +4371,14 @@ function _Chat() {
                       : scrollToBottom
                   }
                   onPaste={handlePaste}
-                  rows={isMobileScreen ? Math.max(1, inputRows - 1) : inputRows}
+                  rows={isMobileScreen ? inputRows : Math.max(2, inputRows)}
                   autoFocus={autoFocus}
                   style={{
                     fontSize: isMobileScreen ? 16 : fontSize,
                     fontFamily: config.fontFamily,
                   }}
                 />
-                {inputRows >= 5 && (
+                {inputRows >= (isMobileScreen ? 4 : 5) && (
                   <button
                     className={styles.expandText}
                     type="button"

@@ -407,16 +407,77 @@ async function mobileRenameFlow(browser) {
   await button("保存").tap();
   await button("实验报告").waitFor();
   assert.equal(await title.getAttribute("aria-current"), "true");
+  await button("对话操作 实验报告").tap();
+  await button("置顶对话").tap();
+  const rows = page.locator("[data-rfd-draggable-id]:visible");
+  await rows.first().locator('[title="已置顶"]').waitFor();
+  assert.ok((await rows.first().innerText()).includes("实验报告"));
+  assert.equal(await rows.last().getAttribute("data-has-draft"), "true");
+  assert.ok(!(await rows.last().innerText()).includes("仍在编辑的草稿"));
   await button("返回当前对话").tap();
   await editor.waitFor();
   assert.equal(await editor.inputValue(), "仍在编辑的草稿");
   await page.reload();
   await editor.waitFor();
   await phone.history();
+  await rows.first().locator('[title="已置顶"]').waitFor();
+  await button("对话操作 实验报告").tap();
+  await button("取消置顶").tap();
+  await rows
+    .first()
+    .getByRole("button", { name: "复习计划", exact: true })
+    .waitFor();
   await button("实验报告").tap();
   await phone.text("答复物理实验").waitFor();
   assert.equal(phone.prompts.length, 2);
-  console.log("PASS mobile rename, IME, draft, reload and normal navigation");
+  console.log(
+    "PASS mobile rename, IME, pinned order, draft, reload and normal navigation",
+  );
+}
+
+async function composerFlow(browser) {
+  const view = await device(browser, { mobile: true });
+  const { page, editor, button } = view;
+  await view.login();
+  await view.send("del");
+  await view.send("new");
+  await view.text("答复del").waitFor();
+  await editor.fill(":de");
+  await view.text("删除聊天").waitFor();
+  await editor.fill("已经换成普通问题了");
+  await view.text("删除聊天").waitFor({ state: "hidden" });
+  await editor.fill("：del");
+  await button("发送消息").tap();
+  await button("取消").tap();
+  await view.text("答复new").waitFor();
+  await editor.fill("一行\n两行\n三行");
+  await page.waitForFunction(() => {
+    const input = document.getElementById("chat-input");
+    return input.rows === 3 && input.scrollHeight <= input.clientHeight + 1;
+  });
+  await editor.fill("第一行\n第二行\n第三行\n第四行\n第五行\n第六行");
+  await editor.evaluate((e) => e.setSelectionRange(1, 8));
+  await button("展开编辑草稿").tap();
+  const expanded = page.getByLabel("完整草稿");
+  await expanded.waitFor();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute("aria-label") === "完整草稿",
+  );
+  assert.deepEqual(
+    await expanded.evaluate((e) => [e.selectionStart, e.selectionEnd]),
+    [1, 8],
+  );
+  await expanded.evaluate((e) => e.setSelectionRange(2, 7));
+  await button("完成").tap();
+  await page.waitForFunction(() => document.activeElement?.id === "chat-input");
+  assert.deepEqual(
+    await editor.evaluate((e) => [e.selectionStart, e.selectionEnd]),
+    [2, 7],
+  );
+  assert.equal(view.prompts.length, 2);
+  console.log(
+    "PASS literal commands, delete confirmation, composer sizing and selection",
+  );
 }
 
 async function optInFlow(browser) {
@@ -475,6 +536,7 @@ async function optInFlow(browser) {
     await fileFlow(browser);
     await tabFlow(browser);
     await mobileRenameFlow(browser);
+    await composerFlow(browser);
     await optInFlow(browser);
     assert.deepEqual(errors, []);
   } finally {

@@ -67,6 +67,7 @@ import {
   registerIdentityStore,
 } from "../utils/identity-storage";
 import { composerDraft, resetComposerDrafts } from "../utils/composer-draft";
+import { nextConversation, reusableBlank } from "../utils/conversation-order";
 import {
   REOPENED_REPLY,
   CHAT_STORAGE_VERSION,
@@ -162,6 +163,7 @@ export interface ChatStat {
 }
 
 export interface ChatSession {
+  pinned?: boolean;
   syncMark?: SyncMark;
   handoffOf?: string;
   lastUploadNumber?: number;
@@ -571,11 +573,25 @@ export const useChatStore = createPersistStore(
         }));
       },
 
+      // Repeated presses on the blank starter should not fill the sidebar
+      // with placeholders. Imports, forks and named workflows still always
+      // create a distinct session through newSession().
+      startBlankChat() {
+        const current = get().currentSession();
+        const draft = composerDraft(current);
+        if (
+          !draft.touched &&
+          reusableBlank(current, DEFAULT_TOPIC, draft.pending())
+        )
+          return;
+        get().newSession();
+      },
+
       nextSession(delta: number) {
-        const n = get().sessions.length;
-        const limit = (x: number) => (x + n) % n;
-        const i = get().currentSessionIndex;
-        get().selectSession(limit(i + delta));
+        const { sessions, currentSessionIndex } = get();
+        get().selectSession(
+          nextConversation(sessions, currentSessionIndex, delta),
+        );
       },
 
       deleteSession(index: number) {
@@ -631,6 +647,7 @@ export const useChatStore = createPersistStore(
                 !placeholder.messages.length &&
                 !placeholder.workflowId &&
                 placeholder.topic === DEFAULT_TOPIC &&
+                !placeholder.pinned &&
                 !composerDraft(placeholder).touched;
               const restored = list.filter(
                 (s) => !removePlaceholder || s !== placeholder,

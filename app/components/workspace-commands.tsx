@@ -109,7 +109,7 @@ export default function WorkspaceCommands({
           return;
         }
         const store = useChatStore.getState();
-        if (store.currentSession().messages.length) store.newSession();
+        store.startBlankChat();
         store.updateTargetSession(store.currentSession(), (session) => {
           session.workflowId = flow.id;
         });
@@ -242,7 +242,7 @@ export default function WorkspaceCommands({
             });
             if (owner !== currentIdentity()) return;
             const store = useChatStore.getState();
-            if (store.currentSession().messages.length) store.newSession();
+            store.startBlankChat();
             store.updateTargetSession(store.currentSession(), (session) => {
               session.workflowId = "arch-edit";
             });

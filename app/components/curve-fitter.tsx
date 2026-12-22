@@ -293,12 +293,14 @@ export default function CurveFitter({
                 <button
                   onClick={() => {
                     useCampusUI.getState().dispatch({
-                      kind: "draft",
-                      text: fitReport(
-                        result.fit!,
-                        `${file.name} / ${data.sheets[sheet].name}`,
-                        excluded,
-                      ),
+                      kind: "append",
+                      text:
+                        "\n\n" +
+                        fitReport(
+                          result.fit!,
+                          `${file.name} / ${data.sheets[sheet].name}`,
+                          excluded,
+                        ),
                     });
                     onClose();
                   }}

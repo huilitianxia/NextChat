@@ -18,6 +18,7 @@ const strokes = {
   down: "m6 9 6 6 6-6",
   more: "M5 12h.5m6.5 0h.5m6.5 0h.5",
   grip: "M9 5h.2M15 5h.2M9 12h.2M15 12h.2M9 19h.2M15 19h.2",
+  pin: "m14 3 7 7-4 1-4 5-1 4-8-8 4-1 5-4zM8 16l-5 5",
   document:
     "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8M8 17h5",
   close: "m6 6 12 12M6 18 18 6",

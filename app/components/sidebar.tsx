@@ -334,7 +334,7 @@ export function SideBar(props: { className?: string; drawer?: boolean }) {
             className={styles["sidebar-bar-button"]}
             type="primary"
             onClick={() => {
-              chatStore.newSession();
+              chatStore.startBlankChat();
               navigate(Path.Chat);
             }}
           />

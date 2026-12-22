@@ -9,6 +9,7 @@ import styles from "./home.module.scss";
 
 export type ChatListTarget = {
   id: string;
+  pending?: boolean;
   owner: string;
   mode: "menu" | "rename";
   title: string;
@@ -18,10 +19,14 @@ export type ChatListTarget = {
 export function ChatListDialog({
   target,
   onClose,
+  onPin,
+  pinned,
   onDelete,
 }: {
   target: ChatListTarget;
   onClose: () => void;
+  pinned: boolean;
+  onPin: () => void;
   onDelete: () => void;
 }) {
   const [mode, setMode] = useState(target.mode);
@@ -62,6 +67,16 @@ export function ChatListDialog({
           </button>
           <button
             type="button"
+            onClick={() => {
+              onClose();
+              onPin();
+            }}
+          >
+            <StudyIcon name="pin" />
+            {pinned ? "取消置顶" : "置顶对话"}
+          </button>
+          <button
+            type="button"
             className={styles.danger}
             onClick={() => {
               onClose();
@@ -71,7 +86,7 @@ export function ChatListDialog({
             <StudyIcon name="trash" />
             删除对话
           </button>
-          <small>长按标题可改名，按住左侧六个点可拖动排序。</small>
+          <small>长按标题改名，拖动左侧六个点排序。置顶仅在本机生效。</small>
         </div>
       </CampusDialog>
     );

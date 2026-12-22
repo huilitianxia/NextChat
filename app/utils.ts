@@ -189,54 +189,43 @@ export function selectOrCopy(el: HTMLElement, content: string) {
   return true;
 }
 
-function getDomContentWidth(dom: HTMLElement) {
-  const style = window.getComputedStyle(dom);
-  const paddingWidth =
-    parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-  const width = dom.clientWidth - paddingWidth;
-  return width;
-}
-
-function getOrCreateMeasureDom(id: string, init?: (dom: HTMLElement) => void) {
-  let dom = document.getElementById(id);
-
-  if (!dom) {
-    dom = document.createElement("span");
-    dom.style.position = "absolute";
-    dom.style.wordBreak = "break-word";
-    dom.style.fontSize = "14px";
-    dom.style.transform = "translateY(-200vh)";
-    dom.style.pointerEvents = "none";
-    dom.style.opacity = "0";
-    dom.id = id;
-    document.body.appendChild(dom);
-    init?.(dom);
-  }
-
-  return dom!;
-}
-
 export function autoGrowTextArea(dom: HTMLTextAreaElement) {
-  const measureDom = getOrCreateMeasureDom("__measure");
-  const singleLineDom = getOrCreateMeasureDom("__single_measure", (dom) => {
-    dom.innerText = "TEXT_FOR_MEASURE";
+  if (!dom.value) return 1;
+  if (!dom.clientWidth) return dom.rows;
+  const style = getComputedStyle(dom);
+  const width =
+    dom.clientWidth -
+    parseFloat(style.paddingLeft) -
+    parseFloat(style.paddingRight);
+  // Measuring the live textarea by shrinking it resets the scroll position
+  // during composition. Match its actual font and wrapping off-screen, then
+  // remove the scratch element so a draft never lingers in the page text.
+  const mirror = document.createElement("textarea");
+  mirror.tabIndex = -1;
+  mirror.setAttribute("aria-hidden", "true");
+  mirror.style.cssText =
+    "position:fixed;visibility:hidden;pointer-events:none;inset:0 auto auto 0;padding:0;border:0;min-height:0;max-height:none;height:0;overflow:hidden;resize:none";
+  Object.assign(mirror.style, {
+    width: Math.max(1, width) + "px",
+    fontFamily: style.fontFamily,
+    fontSize: style.fontSize,
+    fontWeight: style.fontWeight,
+    lineHeight: style.lineHeight,
+    letterSpacing: style.letterSpacing,
+    wordBreak: style.wordBreak,
+    whiteSpace: style.whiteSpace,
+    overflowWrap: style.overflowWrap,
+    tabSize: style.tabSize,
   });
-
-  const width = getDomContentWidth(dom);
-  measureDom.style.width = width + "px";
-  measureDom.innerText = dom.value !== "" ? dom.value : "1";
-  measureDom.style.fontSize = dom.style.fontSize;
-  measureDom.style.fontFamily = dom.style.fontFamily;
-  const endWithEmptyLine = dom.value.endsWith("\n");
-  const height = parseFloat(window.getComputedStyle(measureDom).height);
-  const singleLineHeight = parseFloat(
-    window.getComputedStyle(singleLineDom).height,
-  );
-
-  const rows =
-    Math.round(height / singleLineHeight) + (endWithEmptyLine ? 1 : 0);
-
-  return rows;
+  mirror.value = dom.value;
+  document.body.appendChild(mirror);
+  try {
+    const lineHeight =
+      parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+    return Math.max(1, Math.round(mirror.scrollHeight / lineHeight));
+  } finally {
+    mirror.remove();
+  }
 }
 
 export function getCSSVar(varName: string) {

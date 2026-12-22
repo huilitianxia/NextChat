@@ -2203,9 +2203,32 @@
         gap: 2px;
       }
       .chat-input-send {
-        width: 41px;
-        height: 41px;
-        min-width: 41px;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+      }
+      // A real grid track keeps the expand control clear of the last word,
+      // photo strip and send button, even when the software keyboard is up.
+      &:has(.expandText) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 46px;
+        align-items: start;
+        .chat-input {
+          padding-inline-end: 3px;
+        }
+        .expandText {
+          position: static;
+          width: 44px;
+          height: 44px;
+          display: grid;
+        }
+        .composerBar,
+        .attach-images {
+          grid-column: 1 / -1;
+        }
+        .attach-images {
+          grid-row: 1;
+        }
       }
     }
   }
@@ -2253,6 +2276,17 @@
       }
       .chat-input-panel-inner .composerBar {
         padding-bottom: 3px;
+      }
+    }
+  }
+  @media (min-width: 550px) and (max-height: 460px) {
+    .chat[data-companion]
+      .chat-input-panel
+      .chat-input-panel-inner:has(.expandText) {
+      grid-template-columns: minmax(0, 1fr) 44px auto;
+      align-items: center;
+      .composerBar {
+        grid-column: auto;
       }
     }
   }

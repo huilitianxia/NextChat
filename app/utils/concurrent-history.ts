@@ -83,8 +83,10 @@ export function followCommittedTurns(
     );
     const titleOnly =
       remote.messages.length === current.messages.length && !interrupted;
+    const pinChanged = (current.pinned === true) !== (remote.pinned === true);
+    const pin = pinChanged ? { pinned: remote.pinned === true } : {};
     if (
-      (titleOnly && current.topic === remote.topic) ||
+      (titleOnly && current.topic === remote.topic && !pinChanged) ||
       remote.messages.length < current.messages.length ||
       current.clearContextIndex !== remote.clearContextIndex ||
       current.messages.some((m) => m.streaming) ||
@@ -124,12 +126,13 @@ export function followCommittedTurns(
     if (titleOnly) {
       // Do not remount messages, move the reading position or copy settings
       // from another tab when only the name changed.
-      updates.set(remote.id, { ...current, topic: remote.topic });
+      updates.set(remote.id, { ...current, topic: remote.topic, ...pin });
       continue;
     }
     updates.set(remote.id, {
       ...current,
       topic: remote.topic,
+      ...pin,
       lastUpdate: Math.max(current.lastUpdate, remote.lastUpdate),
       lastUploadNumber:
         Math.max(current.lastUploadNumber || 0, remote.lastUploadNumber || 0) ||

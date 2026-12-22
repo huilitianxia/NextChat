@@ -18,6 +18,9 @@ function createDraft() {
     originals: new Map(),
   };
   let files = empty;
+  // Undefined means the tab has not finished loading this draft. Only a
+  // presence flag is exposed to the history list, never the student's text.
+  let hasText: boolean | undefined;
   const listeners = new Set<() => void>();
   function update(next: DraftFiles) {
     files = next;
@@ -33,6 +36,13 @@ function createDraft() {
       return () => listeners.delete(notify);
     },
     read: () => files,
+    pending: () => !!(files.images.length || files.documents.length) || hasText,
+    noteText(value: string) {
+      const next = !!value.trim();
+      if (hasText === next) return;
+      hasText = next;
+      listeners.forEach((notify) => notify());
+    },
     update(next: DraftFiles) {
       this.touched = true;
       update(next);

@@ -23,6 +23,18 @@ const serialize = (sessions: object[], currentSessionIndex = 0) =>
     state: { sessions, currentSessionIndex, _hasHydrated: true },
   });
 
+test("other tabs mirror pin changes without accepting unrelated settings or selecting a new chat", () => {
+  const first = row("one", "a") as ChatSession;
+  const second = row("two", "b") as ChatSession;
+  const pinned = { ...second, pinned: true, webSearch: true };
+  const current = followCommittedTurns([first, second], [pinned], () => false)!;
+  expect(current).toEqual([first, { ...second, pinned: true }]);
+  expect(current[1].messages).toBe(second.messages);
+  expect(followCommittedTurns(current, [second], () => false)?.[1].pinned).toBe(
+    false,
+  );
+});
+
 test("tabs follow a committed rename only for a matching conversation", () => {
   const local = row("a", "one") as ChatSession;
   const remote = {
