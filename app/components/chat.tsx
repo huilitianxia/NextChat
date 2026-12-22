@@ -199,6 +199,7 @@ import { assertSafePrompt } from "../utils/security-guard";
 import { currentIdentity, identityStorageKey } from "../utils/identity-storage";
 import { useChatDraft } from "../utils/chat-draft";
 import { useReadReplies } from "../utils/reply-activity";
+import { appendQuote } from "../utils/quoted-passage";
 import { composerDraft } from "../utils/composer-draft";
 import {
   CampusLauncher,
@@ -236,6 +237,7 @@ const ImageAnnotator = lazyModal(
 );
 const PhotoCapture = lazyModal(() => import("./photo-capture"), "拍照识题");
 const HandoffPreview = lazyModal(() => import("./chat-handoff"), "跨设备续聊");
+const QuotePicker = lazyModal(() => import("./quote-picker"), "引用追问");
 const DocumentRevision = lazyModal(
   () => import("./document-revision"),
   "修改并导出",
@@ -1263,6 +1265,10 @@ function _Chat() {
     "tools" | "header" | "theme" | "outline" | null
   >(null);
   const [messageMenu, setMessageMenu] = useState<string>();
+  const [quoteSource, setQuoteSource] = useState<{
+    id: string;
+    text: string;
+  }>();
   const [cameraOpen, setCameraOpen] = useState(false);
   const [attachmentsOpen, setAttachmentsOpen] = useState(false);
   const [studio, setStudio] = useState<
@@ -1436,6 +1442,26 @@ function _Chat() {
 
   const preparing = useRef(false);
   const lastTemplate = useRef("");
+  const [lastQuote, setLastQuote] = useState<ReturnType<typeof appendQuote>>();
+  useEffect(() => {
+    if (lastQuote && !userInput.startsWith(lastQuote.next))
+      setLastQuote(undefined);
+  }, [lastQuote, userInput]);
+  const insertQuote = (text: string) => {
+    const insertion = appendQuote(userInput, text);
+    if (!insertion) return showToast("请选择一段较短的文字再试。");
+    lastTemplate.current = "";
+    onInput(insertion.next);
+    setQuoteSource(undefined);
+    setLastQuote(insertion);
+    const field = inputRef.current;
+    requestAnimationFrame(() => {
+      if (!field?.isConnected || field.value !== insertion.next) return;
+      field.focus({ preventScroll: true });
+      field.setSelectionRange(field.value.length, field.value.length);
+      field.scrollTop = field.scrollHeight;
+    });
+  };
   const insertTemplate = (prompt: string) => {
     // Switching an untouched suggestion must not discard a student's own draft.
     const draft =
@@ -3166,7 +3192,20 @@ function _Chat() {
             />
           </CampusDialog>
         )}
-        <SelectionActions onPrompt={insertTemplate} />
+        <SelectionActions onPrompt={insertTemplate} onQuote={insertQuote} />
+        {quoteSource && (
+          <QuotePicker
+            content={quoteSource.text}
+            onClose={() => setQuoteSource(undefined)}
+            onPick={(text) => {
+              if (!session.messages.some((m) => m.id === quoteSource.id)) {
+                setQuoteSource(undefined);
+                return showToast("原回复已移除，草稿保持不变。");
+              }
+              insertQuote(text);
+            }}
+          />
+        )}
         {libraryOpen && (
           <ReferenceLibrary
             key={session.id}
@@ -3853,6 +3892,8 @@ function _Chat() {
                                     if (
                                       !isMobileScreen ||
                                       userInput.trim() ||
+                                      window.getSelection()?.isCollapsed ===
+                                        false ||
                                       message.streaming
                                     )
                                       return;
@@ -4071,6 +4112,23 @@ function _Chat() {
                                 >
                                   {isUser ? "重新发送" : "重新生成"}
                                 </button>
+                                {!isUser &&
+                                  !message.streaming &&
+                                  !message.isError &&
+                                  messageForReuse(message).trim() && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setMessageMenu(undefined);
+                                        setQuoteSource({
+                                          id: message.id,
+                                          text: messageForReuse(message),
+                                        });
+                                      }}
+                                    >
+                                      引用追问
+                                    </button>
+                                  )}
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -4174,6 +4232,30 @@ function _Chat() {
             >
               <CampusContextBar />
               <FeatureNotice />
+              {lastQuote && userInput.startsWith(lastQuote.next) && (
+                <div className={styles.quoteStatus} data-export-hide>
+                  <StudyIcon name="check" />
+                  <span role="status">引用已加入草稿</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const prior = lastQuote.undo(userInput);
+                      setLastQuote(undefined);
+                      if (prior !== undefined) onInput(prior);
+                      inputRef.current?.focus({ preventScroll: true });
+                    }}
+                  >
+                    撤回引用
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="隐藏引用提示"
+                    onClick={() => setLastQuote(undefined)}
+                  >
+                    <StudyIcon name="close" />
+                  </button>
+                </div>
+              )}
               {dragging && (
                 <div className={styles["drop-overlay"]} role="status">
                   松开即可添加图片、PDF、Word、PPTX、Excel、文本或代码文件

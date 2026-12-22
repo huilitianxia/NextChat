@@ -7,7 +7,10 @@ export function useMobileViewport(mobile: boolean) {
     const root = document.documentElement;
     const update = () => {
       if (viewport.scale !== 1) return;
-      const keyboard = window.innerHeight - viewport.height > 100;
+      // On a short landscape screen even a suggestion strip can cover the
+      // send button. Keep the normal threshold on tall portrait displays.
+      const threshold = Math.min(100, window.innerHeight * 0.15);
+      const keyboard = window.innerHeight - viewport.height > threshold;
       if (keyboard) {
         root.style.setProperty(
           "--mobile-viewport-height",

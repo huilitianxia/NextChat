@@ -592,6 +592,44 @@ async function findFlow(browser) {
   );
 }
 
+async function quoteFlow(browser) {
+  const { page, button, login, editor, prompts } = await device(browser, {
+    mobile: true,
+  });
+  await login();
+  await editor.fill("第一段材料\n\n需要推导的公式\n\n结论与误差");
+  await button("发送消息").click();
+  await page
+    .locator("[data-assistant-message] p")
+    .filter({ hasText: "结论与误差" })
+    .waitFor();
+  await editor.fill("我写的草稿");
+  await button("更多回复操作").click();
+  await button("引用追问").click();
+  const choices = page.getByRole("group", { name: "回复段落" });
+  await choices.getByText("结论与误差", { exact: true }).click();
+  await choices.getByText("答复第一段材料", { exact: true }).click();
+  await button("只看已选").click();
+  assert.equal(await choices.getByRole("button", { pressed: true }).count(), 2);
+  await button("加入草稿").click();
+  const undo = button("撤回引用");
+  await undo.waitFor();
+  const draft = await editor.inputValue();
+  assert.ok(draft.startsWith("我写的草稿"));
+  assert.ok(
+    draft.includes("> 答复第一段材料") && draft.includes("> 结论与误差"),
+  );
+  assert.ok(draft.indexOf("第一段") < draft.indexOf("结论"));
+  assert.ok(!draft.includes("需要推导的公式"));
+  await editor.fill(draft + "后来补充的问题");
+  await undo.click();
+  assert.equal(await editor.inputValue(), "我写的草稿\n\n后来补充的问题");
+  assert.equal(prompts.length, 1);
+  console.log(
+    "PASS quote by paragraph, preserve original order and undo only the inserted quote",
+  );
+}
+
 async function backgroundFlow(browser) {
   let complete;
   const replyGate = new Promise((resolve) => {
@@ -688,6 +726,7 @@ async function degradedFlow(browser) {
     await findFlow(browser);
     await degradedFlow(browser);
     await backgroundFlow(browser);
+    await quoteFlow(browser);
     await optInFlow(browser);
     assert.deepEqual(errors, []);
   } finally {

@@ -410,8 +410,9 @@
 .selectionPill {
   position: fixed;
   z-index: 11000;
-  width: min(470px, calc(100vw - 24px));
-  display: flex;
+  width: min(510px, calc(100vw - 24px));
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 3px;
   box-sizing: border-box;
   padding: 5px;
@@ -421,19 +422,27 @@
   backdrop-filter: blur(24px);
   box-shadow: var(--shadow-lift);
   button {
-    flex: 1;
-    padding: 8px 6px;
+    min-height: 36px;
+    padding: 7px 3px;
     border-radius: 9px;
     border: 0;
     background: transparent;
     color: var(--black);
     white-space: nowrap;
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     &:hover,
     &:focus-visible {
       color: var(--primary);
       background: var(--second);
+    }
+    &:first-child {
+      color: var(--on-primary);
+      background: var(--primary);
+      font-weight: 600;
+    }
+    &:active {
+      scale: 0.98;
     }
   }
 }
@@ -540,8 +549,10 @@
     display: block;
   }
   .selectionPill {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    button {
+      min-height: 39px;
+    }
   }
   .themeTrigger {
     padding: 6px 8px;
