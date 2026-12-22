@@ -1,0 +1,51 @@
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 4px 3px 12px;
+  margin: 0 0 6px;
+  max-width: 100%;
+  box-sizing: border-box;
+  border-radius: 14px;
+  color: var(--black);
+  background: var(--second);
+  font-size: 13px;
+  line-height: 1.45;
+  button {
+    flex: none;
+    margin-left: auto;
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary);
+    border: var(--border-in-light);
+    background: var(--white);
+    cursor: pointer;
+  }
+}
+.plain {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+  min-width: 0;
+  max-width: 100%;
+  details {
+    margin: 8px 0;
+    font-size: 14px;
+    background: var(--second);
+    border: var(--border-in-light);
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  [data-file-source] {
+    max-height: 38dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+}

@@ -59,7 +59,6 @@ import { createPortal } from "react-dom";
 import BrainIcon from "../icons/brain.svg";
 import { DEFAULT_CONFIG } from "../store/config";
 import { modelLabel } from "../utils/model-label";
-import LoadingIcon from "../icons/three-dots.svg";
 import LoadingButtonIcon from "../icons/loading.svg";
 import DeleteIcon from "../icons/clear.svg";
 import ConfirmIcon from "../icons/confirm.svg";
@@ -151,7 +150,12 @@ import {
 } from "../utils/attachment-policy";
 import { prepareImageAttachment } from "../utils/image-attachment";
 
-import dynamic from "next/dynamic";
+import {
+  chatFeature,
+  ChatFeatures,
+  FeatureNotice,
+  PlainMessage,
+} from "./chat-features";
 
 import { ChatControllerPool } from "../client/controller";
 import { ensurePromptCatalog, Prompt, usePromptStore } from "../store/prompt";
@@ -223,7 +227,7 @@ const StudyCollection = lazyModal(
 );
 const ImageStudio = lazyModal(() => import("./image-studio"), "画图改图");
 const SlidePlanner = lazyModal(() => import("./slide-planner"), "做 PPT");
-const LectureCheck = dynamic(() => import("./lecture-check"), { ssr: false });
+const LectureCheck = chatFeature("课件自测", () => import("./lecture-check"));
 const SourceReader = lazyModal(() => import("./source-reader"), "已选内容预览");
 const ImageAnnotator = lazyModal(
   () => import("./image-annotator"),
@@ -235,16 +239,26 @@ const DocumentRevision = lazyModal(
   () => import("./document-revision"),
   "修改并导出",
 );
-const ImageComparison = dynamic(() => import("./image-comparison"), {
-  ssr: false,
-});
-const ReportReply = dynamic(() => import("./report-reply"), { ssr: false });
-const AssistantExports = dynamic(() => import("./assistant-exports"), {
-  ssr: false,
-});
-const SourceCitations = dynamic(() => import("./source-citations"), {
-  ssr: false,
-});
+const ImageComparison = chatFeature(
+  "图片对比",
+  () => import("./image-comparison"),
+);
+const ReportReply = chatFeature(
+  "报告排版",
+  () => import("./report-reply"),
+  ({ report }) => (
+    <PlainMessage
+      content={[report.note, report.title, report.body]
+        .filter(Boolean)
+        .join("\n\n")}
+    />
+  ),
+);
+const AssistantExports = chatFeature(
+  "导出",
+  () => import("./assistant-exports"),
+);
+const SourceCitations = chatFeature("来源", () => import("./source-citations"));
 
 const ExportMessageModal = lazyModal(
   async () => ({ default: (await import("./exporter")).ExportMessageModal }),
@@ -257,9 +271,11 @@ const RealtimeChat = lazyModal(
 const loadSpeechText = lazyWithRetry(() => import("markdown-to-txt"));
 const loadEdgeVoice = lazyWithRetry(() => import("../utils/ms_edge_tts"));
 
-const Markdown = dynamic(async () => (await import("./markdown")).Markdown, {
-  loading: () => <LoadingIcon />,
-});
+const Markdown = chatFeature(
+  "排版",
+  async () => ({ default: (await import("./markdown")).Markdown }),
+  PlainMessage,
+);
 
 export const SessionConfigModel = lazyModal(
   async () => ({
@@ -1039,33 +1055,35 @@ export function ShortcutKeyModal(props: { onClose: () => void }) {
   );
 }
 
-const ReasoningEffortControl = dynamic(() => import("./reasoning-effort"), {
-  ssr: false,
-});
-const ReasoningCapsule = dynamic(() => import("./reasoning-capsule"), {
-  ssr: false,
-});
-const SelectionActions = dynamic(() => import("./selection-actions"), {
-  ssr: false,
-});
-const WorkspaceTheme = dynamic(() => import("./workspace-theme"), {
-  ssr: false,
-});
-const MessageActions = dynamic(() => import("./message-actions"), {
-  ssr: false,
-});
-const TocRail = dynamic(() => import("./toc-rail"), { ssr: false });
-const ContextCompactor = lazyModal(
-  () => import("./context-compactor"),
+const ReasoningEffortControl = chatFeature(
+  "思考深度",
+  () => import("./reasoning-effort"),
+);
+const ReasoningCapsule = chatFeature(
+  "思考过程",
+  () => import("./reasoning-capsule"),
+);
+const SelectionActions = chatFeature(
+  "选文操作",
+  () => import("./selection-actions"),
+);
+const WorkspaceTheme = lazyModal<{ onClose: () => void }>(
+  () => import("./workspace-theme"),
+  "外观设置",
+);
+const MessageActions = chatFeature(
+  "消息操作",
+  () => import("./message-actions"),
+);
+const TocRail = chatFeature("章节大纲", () => import("./toc-rail"));
+const ContextCompactor = chatFeature(
   "浓缩前文",
+  () => import("./context-compactor"),
 );
-const VoiceDictation = dynamic(() => import("./voice-dictation"), {
-  ssr: false,
-});
-const SlashAutocomplete = dynamic(
-  async () => (await import("./prompt-macros")).SlashAutocomplete,
-  { ssr: false },
-);
+const VoiceDictation = chatFeature("语音", () => import("./voice-dictation"));
+const SlashAutocomplete = chatFeature("快捷指令", async () => ({
+  default: (await import("./prompt-macros")).SlashAutocomplete,
+}));
 
 function _Chat() {
   type RenderMessage = ChatMessage & { preview?: boolean };
@@ -3850,11 +3868,16 @@ function _Chat() {
                             )}
                             {!isUser && !message.preview && (
                               <>
-                                <SourceCitations
-                                  sessionId={session.id}
-                                  sources={message.sources}
-                                  links={message.webSources}
-                                />
+                                {!!(
+                                  message.sources?.length ||
+                                  message.webSources?.length
+                                ) && (
+                                  <SourceCitations
+                                    sessionId={session.id}
+                                    sources={message.sources}
+                                    links={message.webSources}
+                                  />
+                                )}
                                 {message.libraryUnavailable &&
                                   !message.isError && (
                                     <p
@@ -4119,6 +4142,7 @@ function _Chat() {
               }}
             >
               <CampusContextBar />
+              <FeatureNotice />
               {dragging && (
                 <div className={styles["drop-overlay"]} role="status">
                   松开即可添加图片、PDF、Word、PPTX、Excel、文本或代码文件
@@ -4537,5 +4561,9 @@ function _Chat() {
 export function Chat() {
   const chatStore = useChatStore();
   const session = chatStore.currentSession();
-  return <_Chat key={session.id}></_Chat>;
+  return (
+    <ChatFeatures key={session.id}>
+      <_Chat />
+    </ChatFeatures>
+  );
 }

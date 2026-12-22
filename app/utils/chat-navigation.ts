@@ -127,7 +127,7 @@ export function revealTurn(
   let sizes: ResizeObserver | undefined;
   let hit: Range | undefined;
   let clearHighlight: (() => void) | undefined;
-  let openedFile = false;
+  let openedFile: HTMLDetailsElement | undefined;
   function show() {
     if (!active() || !item || !list.contains(item)) return;
     if (location.needle && !hit?.startContainer.isConnected) {
@@ -138,8 +138,8 @@ export function revealTurn(
           : message?.querySelectorAll<HTMLDetailsElement>(
               "details[data-sent-file]",
             )[location.fileIndex];
-      if (file && !openedFile) {
-        openedFile = true;
+      if (file && openedFile !== file) {
+        openedFile = file;
         file.open = true;
       }
       const body =
@@ -157,7 +157,13 @@ export function revealTurn(
             location.heading
           ]
         : item.querySelector(targets[location.kind]);
-    if (target && (!location.needle || hit)) mutations?.disconnect();
+    // A provisional text view can be replaced by typeset content at any time.
+    if (
+      target &&
+      (!location.needle || hit) &&
+      !item.querySelector("[data-plain-message]")
+    )
+      mutations?.disconnect();
     const section = target?.closest("section");
     const match = hit?.startContainer.parentElement;
     const highlight =

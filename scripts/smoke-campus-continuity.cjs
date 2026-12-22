@@ -65,7 +65,10 @@ function serveAsset(route, url) {
   });
 }
 
-async function device(browser, { mobile = false, canSync = false } = {}) {
+async function device(
+  browser,
+  { mobile = false, canSync = false, blockChunk } = {},
+) {
   const context = await browser.newContext({
     viewport: mobile
       ? { width: 390, height: 844 }
@@ -105,6 +108,16 @@ async function device(browser, { mobile = false, canSync = false } = {}) {
         });
       }
       if (url.origin !== origin) return await route.abort();
+      if (
+        key.startsWith("/_next/static/chunks/") &&
+        key.endsWith(".js") &&
+        blockChunk?.()
+      ) {
+        return await route.fulfill({
+          status: 503,
+          body: "fixture: asset unavailable",
+        });
+      }
       if (!key.startsWith("/api/")) return await serveAsset(route, url);
       if (key === "/api/config")
         return await route.fulfill({
@@ -578,6 +591,41 @@ async function findFlow(browser) {
   );
 }
 
+async function degradedFlow(browser) {
+  let blocked = false;
+  const phone = await device(browser, {
+    mobile: true,
+    blockChunk: () => blocked,
+  });
+  const { page, editor, button } = phone;
+  await phone.login();
+  await button("语音听写").waitFor();
+  blocked = true;
+  await phone.send("网络波动时答复仍然可读");
+  const notice = page
+    .locator('[role="status"]')
+    .filter({ hasText: "已显示原文" });
+  await notice.waitFor();
+  await page
+    .locator("[data-plain-message]")
+    .filter({ hasText: "答复网络波动" })
+    .waitFor();
+  await editor.fill("已经写好下一句");
+  blocked = false;
+  await notice.getByRole("button").click();
+  await page
+    .locator(".markdown-body p")
+    .filter({ hasText: "答复网络波动" })
+    .waitFor();
+  await notice.waitFor({ state: "hidden" });
+  await page.getByText("Word", { exact: false }).first().waitFor();
+  assert.equal(await editor.inputValue(), "已经写好下一句");
+  assert.equal(phone.prompts.length, 1);
+  console.log(
+    "PASS missing reply assets, readable text, local retry without resending or losing drafts",
+  );
+}
+
 (async () => {
   assert.ok(
     fs.existsSync(path.join(root, ".next/server/app/index.html")),
@@ -597,6 +645,7 @@ async function findFlow(browser) {
     await mobileRenameFlow(browser);
     await composerFlow(browser);
     await findFlow(browser);
+    await degradedFlow(browser);
     await optInFlow(browser);
     assert.deepEqual(errors, []);
   } finally {

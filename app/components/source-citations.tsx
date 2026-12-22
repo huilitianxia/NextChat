@@ -4,6 +4,31 @@ import type { SourceChunk, WebSource } from "../utils/campus-types";
 import { CampusDialog } from "./campus-dialog";
 import styles from "./campus.module.scss";
 import { useFinale } from "../store/finale";
+
+// A stale citation should not prevent reading the answer or its other links.
+export function citationLinks(links: WebSource[]) {
+  const result: WebSource[] = [];
+  const seen = new Set<string>();
+  if (!Array.isArray(links)) return result;
+  for (const link of links) {
+    if (typeof link?.url !== "string" || !/^https?:\/\//i.test(link.url))
+      continue;
+    try {
+      const url = new URL(link.url);
+      if (!url.hostname || url.username || url.password || seen.has(url.href))
+        continue;
+      seen.add(url.href);
+      result.push({
+        url: url.href,
+        title:
+          (typeof link.title === "string" && link.title.trim()) || url.hostname,
+      });
+    } catch {
+      // Ignore broken or truncated addresses in imported history.
+    }
+  }
+  return result;
+}
 export default function SourceCitations({
   sources = [],
   links = [],
@@ -41,18 +66,16 @@ export default function SourceCitations({
             {source.label}
           </button>
         ))}
-        {links
-          .filter((link) => /^https?:\/\//i.test(link.url))
-          .map((link, i) => (
-            <a
-              href={link.url}
-              key={link.url + i}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              ↗ {link.title || new URL(link.url).hostname}
-            </a>
-          ))}
+        {citationLinks(links).map((link) => (
+          <a
+            href={link.url}
+            key={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ↗ {link.title}
+          </a>
+        ))}
       </div>
       {selected && (
         <CampusDialog title={selected.label} onClose={() => setSelected(null)}>
