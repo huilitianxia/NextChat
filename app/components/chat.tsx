@@ -198,6 +198,7 @@ import campusStyles from "./campus.module.scss";
 import { assertSafePrompt } from "../utils/security-guard";
 import { currentIdentity, identityStorageKey } from "../utils/identity-storage";
 import { useChatDraft } from "../utils/chat-draft";
+import { useReadReplies } from "../utils/reply-activity";
 import { composerDraft } from "../utils/composer-draft";
 import {
   CampusLauncher,
@@ -620,12 +621,24 @@ function useScrollToBottom(
       return;
     }
     if (!list || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(pinLatest);
+    // WebKit may resolve fonts and late answer controls in the same delivery.
+    // Defer scroll measurements until layout has settled.
+    let queued: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (queued !== undefined) return;
+      queued = requestAnimationFrame(() => {
+        queued = undefined;
+        pinLatest();
+      });
+    });
     observer.observe(list);
     // Equations, tables and export controls can load after the final stream event.
     const last = document.getElementById(`turn-${lastTurn}`);
     if (last && list.contains(last)) observer.observe(last);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (queued !== undefined) cancelAnimationFrame(queued);
+    };
   }, [lastTurn, pinLatest, scrollRef]);
 
   return {
@@ -1127,7 +1140,12 @@ function _Chat() {
   const [userInput, setUserInput] = useChatDraft(session);
   const [handoff, setHandoff] = useState<File | string>();
   useStudioBridge(session.id, setUserInput);
-  const { active: withTools, sheet } = useCampusWorkspace();
+  const {
+    active: withTools,
+    sheet,
+    conversationVisible,
+  } = useCampusWorkspace();
+  useReadReplies(session, conversationVisible);
   const sheetSwipe = useSwipe("y", (down) =>
     down ? sheet?.dismiss() : sheet?.resize(true),
   );
@@ -1220,13 +1238,26 @@ function _Chat() {
   useEffect(() => {
     // The empty desktop chat shares its grid with the still-mounted composer.
     const pane = scrollRef.current?.parentElement;
-    if (!pane || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(([entry]) => {
-      setNarrowPane(entry.target.clientWidth < 778);
+    if (
+      isMobileScreen ||
+      withTools ||
+      !pane ||
+      typeof ResizeObserver === "undefined"
+    )
+      return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        setNarrowPane(pane.clientWidth < 778),
+      );
     });
     observer.observe(pane);
-    return () => observer.disconnect();
-  }, [session.id]);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [session.id, isMobileScreen, withTools]);
   const compactTools = isMobileScreen || narrowPane || withTools;
   const [mobilePanel, setMobilePanel] = useState<
     "tools" | "header" | "theme" | "outline" | null

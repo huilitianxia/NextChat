@@ -67,7 +67,7 @@ function serveAsset(route, url) {
 
 async function device(
   browser,
-  { mobile = false, canSync = false, blockChunk } = {},
+  { mobile = false, canSync = false, blockChunk, replyGate } = {},
 ) {
   const context = await browser.newContext({
     viewport: mobile
@@ -149,6 +149,7 @@ async function device(
             json: { choices: [{ message: { content: "题目笔记" } }] },
           });
         prompts.push(messages);
+        if (replyGate) await replyGate;
         const last = messages
           .filter((msg) => msg.role === "user")
           .at(-1).content;
@@ -591,6 +592,46 @@ async function findFlow(browser) {
   );
 }
 
+async function backgroundFlow(browser) {
+  let complete;
+  const replyGate = new Promise((resolve) => {
+    complete = resolve;
+  });
+  const { page, editor, button, login, history, text, prompts } = await device(
+    browser,
+    { mobile: true, replyGate },
+  );
+  try {
+    await login();
+    await editor.fill("背景中的提问");
+    await button("发送消息").click();
+    await button("停止生成").waitFor();
+    await history();
+    await button("新建对话").tap();
+    await editor.fill("另一段里的草稿");
+    await history();
+    await page.locator('[data-activity="writing"]').waitFor();
+    complete();
+    const ready = page.locator('[data-activity="ready"]');
+    await ready.waitFor();
+    assert.equal(await ready.count(), 1);
+    await ready.locator("button[aria-describedby]").first().tap();
+    await text("答复背景中的提问").waitFor();
+    await history();
+    const other = page.locator("[data-has-draft]");
+    await other.waitFor();
+    assert.equal(await ready.count(), 0);
+    await other.locator("button[aria-describedby]").first().tap();
+    await page.waitForFunction(
+      () => document.getElementById("chat-input")?.value === "另一段里的草稿",
+    );
+    assert.equal(prompts.length, 1);
+    console.log("PASS background reply, unread marker and second chat draft");
+  } finally {
+    complete();
+  }
+}
+
 async function degradedFlow(browser) {
   let blocked = false;
   const phone = await device(browser, {
@@ -646,6 +687,7 @@ async function degradedFlow(browser) {
     await composerFlow(browser);
     await findFlow(browser);
     await degradedFlow(browser);
+    await backgroundFlow(browser);
     await optInFlow(browser);
     assert.deepEqual(errors, []);
   } finally {

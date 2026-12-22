@@ -198,8 +198,15 @@ export function revealTurn(
     mutations = new MutationObserver(show);
     mutations.observe(item, { subtree: true, childList: true });
   }
+  let resizeFrame: number | undefined;
   if (typeof ResizeObserver !== "undefined") {
-    sizes = new ResizeObserver(show);
+    sizes = new ResizeObserver(() => {
+      if (resizeFrame !== undefined) return;
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = undefined;
+        show();
+      });
+    });
     sizes.observe(list);
     for (const turn of Array.from(list.querySelectorAll('[id^="turn-"]'))) {
       sizes.observe(turn);
@@ -210,6 +217,7 @@ export function revealTurn(
   return () => {
     mutations?.disconnect();
     sizes?.disconnect();
+    if (resizeFrame !== undefined) cancelAnimationFrame(resizeFrame);
     clearHighlight?.();
     marker?.removeAttribute("data-collected");
   };

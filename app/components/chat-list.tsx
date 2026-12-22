@@ -9,15 +9,17 @@ import {
 import { useChatStore, DEFAULT_TOPIC } from "../store";
 import type { ChatSession } from "../store/chat";
 import { usePendingDraft } from "../utils/chat-draft";
+import { useReplyActivity } from "../utils/reply-activity";
 import { conversationOrder, historyMove } from "../utils/conversation-order";
 import { conversationTitle } from "../utils/conversation-title";
+import { historySelector } from "../utils/history-view";
 import { currentIdentity, identityChanging } from "../utils/identity-storage";
 
 import Locale from "../locales";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Path } from "../constant";
 import { StudyIcon } from "./study-icon";
-import { useRef, useEffect, useState, type ReactNode } from "react";
+import { useRef, useEffect, useId, useState, type ReactNode } from "react";
 import { showConfirm, showToast } from "./ui-lib";
 import { useTitlePress } from "./mobile-gestures";
 import { ChatListDialog, type ChatListTarget } from "./chat-list-dialog";
@@ -43,6 +45,7 @@ function shortTime(timestamp: number) {
 
 function MobileTitle(props: {
   title: string;
+  statusId?: string;
   selected: boolean;
   open: () => void;
   rename: () => void;
@@ -55,6 +58,7 @@ function MobileTitle(props: {
       className={styles.chatOpen}
       aria-current={props.selected || undefined}
       aria-label={props.title}
+      aria-describedby={props.statusId}
       {...handlers}
     >
       {props.children}
@@ -80,6 +84,15 @@ export function ChatItem(props: {
 }) {
   const draggableRef = useRef<HTMLDivElement | null>(null);
   const pending = usePendingDraft(props.session);
+  const activity = useReplyActivity(props.session);
+  const badge = useId();
+  const update =
+    activity &&
+    {
+      writing: "回答中",
+      ready: "新回复",
+      interrupted: "未完成",
+    }[activity.state];
   const pinned = props.session.pinned === true;
   const pinLabel = pinned ? "取消置顶" : "置顶对话";
   const { revealPin, id } = props;
@@ -109,8 +122,21 @@ export function ChatItem(props: {
           ? "当前对话"
           : props.title}
       </span>
-      {pending && (!props.selected || props.mobile) ? (
-        <span className={styles.draftMark} title="有未发送的文字或附件">
+      {update && (!props.selected || props.mobile) ? (
+        <span
+          id={badge}
+          className={styles.draftMark}
+          data-reply-state={activity?.state}
+          title={pending ? update + "，有未发送的草稿" : update}
+        >
+          {update}
+        </span>
+      ) : pending && (!props.selected || props.mobile) ? (
+        <span
+          id={badge}
+          className={styles.draftMark}
+          title="有未发送的文字或附件"
+        >
           草稿
         </span>
       ) : (
@@ -140,6 +166,7 @@ export function ChatItem(props: {
           {...(props.mobile ? {} : provided.dragHandleProps)}
           data-pinned={pinned || undefined}
           data-has-draft={pending || undefined}
+          data-activity={activity?.state}
           aria-label={props.mobile ? undefined : props.title}
           title={`${props.title}\n${Locale.ChatItem.ChatItemCount(
             props.count,
@@ -157,6 +184,7 @@ export function ChatItem(props: {
               </span>
               <MobileTitle
                 title={props.title}
+                statusId={update || pending ? badge : undefined}
                 selected={props.selected}
                 open={props.onClick}
                 rename={() => props.onAction("rename")}
@@ -183,8 +211,12 @@ export function ChatItem(props: {
               ) : (
                 <StudyIcon name="reply" />
               )}
-              {props.count > 0 && (
-                <small>{props.count > 99 ? "99+" : props.count}</small>
+              {update && !props.selected ? (
+                <small>{update}</small>
+              ) : (
+                props.count > 0 && (
+                  <small>{props.count > 99 ? "99+" : props.count}</small>
+                )
               )}
             </div>
           ) : (
@@ -239,14 +271,9 @@ export function ChatItem(props: {
 }
 
 export function ChatList(props: { narrow?: boolean }) {
-  const [sessions, selectedIndex, selectSession, moveSession] = useChatStore(
-    (state) => [
-      state.sessions,
-      state.currentSessionIndex,
-      state.selectSession,
-      state.moveSession,
-    ],
-  );
+  const [selectHistory] = useState(() => historySelector(DEFAULT_TOPIC));
+  const sessions = useChatStore(selectHistory);
+  const selectedIndex = useChatStore((state) => state.currentSessionIndex);
   const navigate = useNavigate();
   const isMobileScreen = useMobileScreen();
   const [target, setTarget] = useState<ChatListTarget>();
@@ -298,7 +325,7 @@ export function ChatList(props: { narrow?: boolean }) {
     if (move === "boundary") {
       showToast("置顶和普通对话可分别排序");
     } else if (move) {
-      moveSession(move.from, move.to);
+      useChatStore.getState().moveSession(move.from, move.to);
     }
   };
 
@@ -328,8 +355,13 @@ export function ChatList(props: { narrow?: boolean }) {
                     index={visualIndex}
                     selected={i === selectedIndex}
                     onClick={() => {
+                      const store = useChatStore.getState();
+                      const index = store.sessions.findIndex(
+                        (s) => s.id === item.id,
+                      );
+                      if (index < 0) return;
                       navigate(Path.Chat);
-                      selectSession(i);
+                      store.selectSession(index);
                     }}
                     onPin={() => togglePin(item.id)}
                     onAction={(mode, pending) =>

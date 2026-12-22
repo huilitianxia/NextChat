@@ -7,6 +7,8 @@ import {
   useEffect,
   useRef,
   useState,
+  useId,
+  type RefObject,
   type ReactNode,
 } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -14,6 +16,9 @@ import { Path } from "../constant";
 import { useMobileScreen } from "../utils";
 import { useSwipe } from "./mobile-gestures";
 import { useChatStore } from "../store";
+import type { ChatSession } from "../store/chat";
+import { useReplyActivity } from "../utils/reply-activity";
+import { usePendingDraft } from "../utils/chat-draft";
 import { useFinale } from "../store/finale";
 import { useCampusUI } from "../store/campus";
 import {
@@ -51,6 +56,7 @@ const tabs = [
 ] as const;
 const Bench = createContext<{
   active: boolean;
+  conversationVisible: boolean;
   last?: CampusPage;
   sheet?: {
     full: boolean;
@@ -61,10 +67,107 @@ const Bench = createContext<{
   end: () => void;
 }>({
   active: false,
+  conversationVisible: true,
   ask: () => {},
   end: () => {},
 });
 export const useCampusWorkspace = () => useContext(Bench);
+
+function AskDock({
+  session,
+  trigger,
+  opened,
+  show,
+}: {
+  session: ChatSession;
+  trigger: RefObject<HTMLButtonElement>;
+  opened: boolean;
+  show: (focus: boolean) => void;
+}) {
+  const activity = useReplyActivity(session);
+  const pending = usePendingDraft(session);
+  const hint = useId();
+  const state = activity?.state ?? (pending ? "draft" : "idle");
+  const text = {
+    writing: "正在生成回答，点击查看",
+    ready: "回答已完成，点击查看",
+    interrupted: "回答未完成，查看详情",
+    draft: "有未发送的草稿，继续编辑",
+    idle: "带着当前课件或结果提问…",
+  }[state];
+  return (
+    <button
+      type="button"
+      ref={trigger}
+      aria-label="边做边问"
+      aria-describedby={hint}
+      aria-expanded={opened}
+      aria-haspopup="dialog"
+      data-reply-state={state}
+      onClick={() => {
+        // Opening a reply is a reading gesture. Reserve the keyboard for a
+        // deliberate tap to start or continue composing a question.
+        show(!activity);
+        if (
+          activity &&
+          activity.state !== "writing" &&
+          session.messages.some((m) => m.id === activity.id)
+        ) {
+          useCampusUI.getState().dispatch({
+            kind: "locate",
+            target: {
+              sessionId: session.id,
+              messageId: activity.id,
+              kind: "全文",
+            },
+          });
+        }
+      }}
+    >
+      <StudyIcon
+        name={
+          state === "ready" ? "check" : state === "draft" ? "compose" : "reply"
+        }
+      />
+      <span id={hint} aria-live="polite">
+        {text}
+      </span>
+      <StudyIcon name="down" />
+    </button>
+  );
+}
+
+function LayoutToggle({
+  session,
+  expanded,
+  toggle,
+}: {
+  session: ChatSession;
+  expanded: boolean;
+  toggle: () => void;
+}) {
+  const activity = useReplyActivity(session);
+  const alt =
+    expanded && activity
+      ? { writing: "正在回答", ready: "查看回复", interrupted: "查看中断" }[
+          activity.state
+        ]
+      : undefined;
+  const label = expanded ? "显示对话" : "展开工具";
+  return (
+    <button
+      type="button"
+      className={styles.toggle}
+      aria-label={label}
+      title={alt ? label + " · " + alt : label}
+      data-reply-state={expanded ? activity?.state : undefined}
+      onClick={toggle}
+    >
+      <StudyIcon name={expanded ? "reply" : "expand"} />
+      {alt || label}
+    </button>
+  );
+}
 
 export function CampusWorkspace({
   children,
@@ -75,9 +178,10 @@ export function CampusWorkspace({
   className: string;
   drawer: boolean;
 }) {
-  const session = useChatStore(
-    (state) => state.sessions[state.currentSessionIndex]?.id,
+  const current = useChatStore(
+    (state) => state.sessions[state.currentSessionIndex],
   );
+  const session = current?.id;
   const owner = currentIdentity();
   const navigate = useNavigate();
   const location = useLocation();
@@ -414,6 +518,7 @@ export function CampusWorkspace({
     <Bench.Provider
       value={{
         active,
+        conversationVisible: !drawer && (!active || split || sheetOpen),
         last: selected,
         ask,
         end,
@@ -520,15 +625,12 @@ export function CampusWorkspace({
                   </button>
                 ))}
               </div>
-              {!mobile && (
-                <button
-                  type="button"
-                  className={styles.toggle}
-                  onClick={() => setExpand(!expand)}
-                >
-                  <StudyIcon name={expand ? "reply" : "expand"} />
-                  {expand ? "显示对话" : "展开工具"}
-                </button>
+              {!mobile && current && (
+                <LayoutToggle
+                  session={current}
+                  expanded={expand}
+                  toggle={() => setExpand(!expand)}
+                />
               )}
               {!wide &&
                 !mobile &&
@@ -581,20 +683,15 @@ export function CampusWorkspace({
                 );
               })}
             </div>
-            {compact && (
+            {compact && current && (
               <div className={styles.dock} {...swipe}>
-                <button
-                  type="button"
-                  ref={dock}
-                  aria-label="边做边问"
-                  aria-expanded={sheetOpen}
-                  aria-haspopup="dialog"
-                  onClick={() => openSheet(true)}
-                >
-                  <StudyIcon name="reply" />
-                  <span>带着当前课件或结果提问…</span>
-                  <StudyIcon name="down" />
-                </button>
+                <AskDock
+                  key={session}
+                  session={current}
+                  trigger={dock}
+                  opened={sheetOpen}
+                  show={openSheet}
+                />
               </div>
             )}
           </section>

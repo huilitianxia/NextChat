@@ -11,6 +11,7 @@ import type {
 } from "../client/api";
 import { getClientApi } from "../client/api";
 import { ChatControllerPool } from "../client/controller";
+import { replyActivity } from "../utils/reply-activity";
 import {
   CHAT_INTERRUPTED_MESSAGE,
   ChatReplyError,
@@ -892,6 +893,7 @@ export const useChatStore = createPersistStore(
           if (!retry) session.messages.push(savedUserMessage, botMessage);
         });
 
+        const finishActivity = replyActivity(session).start(botMessage.id);
         let requestController: AbortController | undefined;
         const submittedAt = Date.now();
         let settled = false;
@@ -900,7 +902,7 @@ export const useChatStore = createPersistStore(
           settled = true;
           ticket.release();
           ChatControllerPool.remove(session.id, botMessage.id);
-          if (owner !== currentIdentity()) return;
+          if (owner !== currentIdentity()) return finishActivity("discard");
           botMessage.streaming = false;
           if (
             botMessage.reasoningStartedAt &&
@@ -920,12 +922,17 @@ export const useChatStore = createPersistStore(
               live.messages = live.messages.slice();
             });
             if (!replaced) {
+              finishActivity(
+                notice ? "interrupted" : "discard",
+                retry.answer?.id,
+              );
               if (!notice) showToast("原消息已改变，未覆盖新内容。");
               return;
             }
           }
           if (!notice) {
             get().onNewMessage(botMessage, session);
+            finishActivity("ready");
             return;
           }
           // Failed turns can be retried, but are neither exported as successful
@@ -939,6 +946,7 @@ export const useChatStore = createPersistStore(
             if (question) question.isError = true;
             target.messages = target.messages.concat();
           });
+          finishActivity("interrupted");
         };
         const stopped = "已停止生成。需要时可点击「重新生成」。";
         const chatOptions: ChatOptions = {
