@@ -14,6 +14,8 @@ import { currentIdentity } from "../utils/identity-storage";
 import { hideCredentials, privacyReview } from "../utils/local-privacy";
 import { assertSafePrompt } from "../utils/security-guard";
 import {
+  ART_PROMPT_LIMIT,
+  artPromptLength,
   ART_SIZES,
   ART_QUALITY,
   type ArtSize,
@@ -84,6 +86,8 @@ export default function ImageStudio({
   const abort = useRef<AbortController>(),
     picker = useRef<HTMLInputElement>(null);
   const [owner] = useState(currentIdentity);
+  const characters = artPromptLength(prompt);
+  const overLimit = characters > ART_PROMPT_LIMIT;
   useEffect(() => () => abort.current?.abort(), []);
   useEffect(() => {
     if (!busy) return;
@@ -121,7 +125,13 @@ export default function ImageStudio({
     }
   }
   async function generate() {
-    if (abort.current || !prompt.trim() || currentIdentity() !== owner) return;
+    if (
+      abort.current ||
+      !characters ||
+      overLimit ||
+      currentIdentity() !== owner
+    )
+      return;
     const controller = new AbortController();
     abort.current = controller;
     let ticket: SessionRequest | undefined;
@@ -239,16 +249,36 @@ export default function ImageStudio({
         ) : (
           <>
             <label className={styles.field}>
-              画面描述
+              <span className={styles.artCaption}>
+                画面描述
+                <small>
+                  {characters.toLocaleString("zh-CN")} /{" "}
+                  {ART_PROMPT_LIMIT.toLocaleString("zh-CN")}
+                </small>
+              </span>
               <textarea
                 aria-label="画面描述"
                 disabled={busy}
                 rows={4}
-                maxLength={4000}
+                aria-invalid={overLimit}
                 placeholder="想画什么？试试描述主体、场景、风格和用途"
                 value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
+                onChange={(e) => {
+                  setPrompt(e.target.value);
+                  setError("");
+                }}
               />
+              {overLimit && (
+                <span role="alert" className={styles.error}>
+                  已保留全文，请再精简 {characters - ART_PROMPT_LIMIT}{" "}
+                  字后生成。
+                </span>
+              )}
+              {!overLimit && characters > 4000 && (
+                <span className={styles.note}>
+                  将发送完整描述。需要沿用底图时，请切到「修改图片」上传原图。
+                </span>
+              )}
             </label>
             <div className={styles.presets} role="group" aria-label="试试示例">
               {examples.map(([label, example, aspect]) => (
@@ -259,7 +289,7 @@ export default function ImageStudio({
                     setPrompt((previous) =>
                       previous.trim() &&
                       !examples.some(([, value]) => value === previous)
-                        ? [previous.trim(), example].join("\n").slice(0, 4000)
+                        ? [previous.trim(), example].join("\n")
                         : example,
                     );
                     setSize(aspect);
@@ -321,7 +351,7 @@ export default function ImageStudio({
             ) : (
               <button
                 className={styles.primary}
-                disabled={!prompt.trim() || prompt.length > 4000}
+                disabled={!characters || overLimit}
                 onClick={generate}
               >
                 生成 1 张图片

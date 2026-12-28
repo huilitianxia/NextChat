@@ -15,13 +15,18 @@ export const ART_QUALITY = {
 export type ArtSize = keyof typeof ART_SIZES;
 export type ArtQuality = keyof typeof ART_QUALITY;
 export type ArtRequest = { prompt: string; size: ArtSize; quality: ArtQuality };
+// Count Unicode code points as characters, including supplementary CJK.
+export const ART_PROMPT_LIMIT = 32000;
+export function artPromptLength(prompt: string) {
+  return Array.from(prompt.trim()).length;
+}
 export function isArtRequest(value: unknown): value is ArtRequest {
   if (!value || typeof value !== "object") return false;
   const v = value as Record<string, unknown>;
   return (
     typeof v.prompt === "string" &&
     v.prompt.trim().length > 0 &&
-    v.prompt.length <= 4000 &&
+    artPromptLength(v.prompt) <= ART_PROMPT_LIMIT &&
     typeof v.size === "string" &&
     Object.prototype.hasOwnProperty.call(ART_SIZES, v.size) &&
     typeof v.quality === "string" &&
@@ -58,17 +63,23 @@ export async function readArtResult(
   }
   const reader = response.body.getReader(),
     decoder = new TextDecoder();
-  let line = "",
-    result: ImageRevision | undefined;
+  let line = "";
   try {
     while (true) {
       checkAbort(signal);
       const { value, done } = await reader.read();
+      // PNG data can span hundreds of chunks. Scan only newly arrived text.
+      const from = line.length;
       line += decoder.decode(value, { stream: !done });
       if (line.length > 24 * 1024 * 1024)
         throw new Error("图片过大，请降低画质后重试。");
-      let boundary;
-      while ((boundary = line.indexOf("\n")) >= 0 || (done && line.length)) {
+      let boundary,
+        start = from;
+      while (
+        (boundary = line.indexOf("\n", start)) >= 0 ||
+        (done && line.length)
+      ) {
+        start = 0;
         const raw = boundary < 0 ? line : line.slice(0, boundary);
         line = boundary < 0 ? "" : line.slice(boundary + 1);
         if (!raw.trim()) continue;
@@ -92,7 +103,10 @@ export async function readArtResult(
             )
           )
             throw new Error("图片格式异常，请稍后重试。");
-          result = {
+          // The result is terminal. A lost connection after it must not
+          // discard an already delivered image or prompt a second purchase.
+          checkAbort(signal);
+          return {
             before,
             after: event.image,
             model: String(event.model || "GPT Image"),
@@ -106,10 +120,8 @@ export async function readArtResult(
     void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
-  if (!result)
-    throw new Error("图片连接中断，已保留要求。重新生成可能会再次消耗额度。");
   checkAbort(signal);
-  return result;
+  throw new Error("图片连接中断，已保留要求。重新生成可能会再次消耗额度。");
 }
 
 export async function verifyArt(data: string) {

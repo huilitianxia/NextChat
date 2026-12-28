@@ -1,3 +1,16 @@
+.artCaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  small {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+    font-size: 12px;
+  }
+}
+
 .form,
 .reader {
   margin-inline: auto;

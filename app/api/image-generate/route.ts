@@ -5,9 +5,9 @@ import {
   failure,
   RequestError,
   upstreamHeaders,
-  upstreamUrl,
 } from "../campus-shared";
 import {
+  ART_PROMPT_LIMIT,
   ART_TIMEOUT,
   imageServiceMessage,
   isArtRequest,
@@ -16,7 +16,16 @@ import {
   checkSecurityPrompt,
   SECURITY_BLOCK_MESSAGE,
 } from "../../utils/security-guard";
-export const runtime = "edge";
+import {
+  generationEndpoint,
+  InvalidImagePayload,
+  isGeneratedPng,
+  networkReason,
+  readImagePayload,
+} from "./upstream";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
 export const dynamic = "force-dynamic";
 
 function unsupportedModel(data: any, status: number) {
@@ -40,7 +49,7 @@ export async function POST(req: NextRequest) {
     )
       throw new RequestError("请使用 JSON 提交绘图要求。", 415);
     const bytes = await boundedBody(req);
-    if (bytes.byteLength > 32 * 1024)
+    if (bytes.byteLength > 192 * 1024)
       throw new RequestError("请缩短画面描述。", 413);
     let request: unknown;
     try {
@@ -50,7 +59,9 @@ export async function POST(req: NextRequest) {
     }
     if (!isArtRequest(request))
       throw new RequestError(
-        "请填写 1–4,000 字的描述，并选择支持的画幅与画质。",
+        `请填写 1–${ART_PROMPT_LIMIT.toLocaleString(
+          "zh-CN",
+        )} 字的描述，并选择支持的画幅与画质。`,
       );
     const { prompt, size, quality } = request;
     if (!checkSecurityPrompt(prompt).allowed)
@@ -63,45 +74,87 @@ export async function POST(req: NextRequest) {
           "gpt-image-2.5-flare",
       ]),
     ];
+    // Next 14 can resolve req.headers through requestAsyncStorage. Once
+    // the response is being pulled that request context may be gone.
+    // Only capture the new, allowlisted upstream headers, never req itself.
+    const signal = req.signal;
+    const reference = crypto.randomUUID().slice(0, 8);
+    let endpoint: ReturnType<typeof generationEndpoint>;
+    let headers: Headers;
+    try {
+      endpoint = generationEndpoint();
+      headers = upstreamHeaders(req, true);
+      headers.set(
+        "Accept",
+        endpoint.streaming ? "text/event-stream" : "application/json",
+      );
+      headers.set("Cache-Control", "no-store");
+    } catch {
+      console.warn("[campus-image]", { reference, stage: "config" });
+      throw new RequestError(
+        "图片服务配置异常，请联系管理员。（编号 " + reference + "）",
+        502,
+      );
+    }
     const stop = new AbortController();
-    let closed = false,
-      timedOut = false;
+    const encoder = new TextEncoder();
+    const started = Date.now();
+    let closed = false;
+    let stage: "connect" | "read" | "send" = "connect";
+    let output: ReadableStreamDefaultController<Uint8Array>;
     let beat: ReturnType<typeof setInterval>,
       timer: ReturnType<typeof setTimeout>;
-    function cleanup() {
+
+    function send(item: object) {
+      if (!closed) output.enqueue(encoder.encode(JSON.stringify(item) + "\n"));
+    }
+    function finish(closeBody = true) {
+      if (closed) return;
+      closed = true;
       clearInterval(beat);
       clearTimeout(timer);
-      req.signal.removeEventListener("abort", abort);
+      signal.removeEventListener("abort", abort);
+      stop.abort();
+      if (closeBody) output.close();
     }
     function abort() {
-      stop.abort();
-      cleanup();
+      finish();
     }
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      async start(controller) {
-        function send(item: object) {
-          if (!closed)
-            controller.enqueue(encoder.encode(JSON.stringify(item) + "\n"));
-        }
+    function fail(reason: string, message: string) {
+      if (closed) return;
+      console.warn("[campus-image]", {
+        reference,
+        stage,
+        reason,
+        elapsedMs: Date.now() - started,
+      });
+      send({ type: "error", error: message + "（编号 " + reference + "）" });
+      finish();
+    }
+
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        output = controller;
+        if (signal.aborted) return finish();
+        signal.addEventListener("abort", abort, { once: true });
+        timer = setTimeout(() => fail("timeout", ART_TIMEOUT), 225000);
+        send({ type: "pending" });
+        beat = setInterval(() => {
+          if ((output.desiredSize ?? 0) > 0) send({ type: "pending" });
+        }, 12000);
+      },
+      async pull() {
+        if (closed) return;
         try {
-          if (req.signal.aborted) return;
-          req.signal.addEventListener("abort", abort, { once: true });
-          timer = setTimeout(() => {
-            timedOut = true;
-            stop.abort();
-          }, 225000);
-          send({ type: "pending" });
-          beat = setInterval(() => {
-            if (!stop.signal.aborted) send({ type: "pending" });
-          }, 12000);
+          const { url, streaming } = endpoint;
           for (const [index, model] of models.entries()) {
-            if (stop.signal.aborted) break;
-            const response = await fetch(upstreamUrl("images/generations"), {
+            if (closed) return;
+            stage = "connect";
+            const response = await fetch(url, {
               method: "POST",
               cache: "no-store",
-              redirect: "error",
-              headers: upstreamHeaders(req, true),
+              redirect: "manual",
+              headers,
               signal: stop.signal,
               body: JSON.stringify({
                 model,
@@ -110,34 +163,33 @@ export async function POST(req: NextRequest) {
                 quality,
                 n: 1,
                 output_format: "png",
+                ...(streaming ? { stream: true } : {}),
               }),
             });
-            const data = await response.json().catch(() => null);
+            if (closed || (response.status >= 300 && response.status < 400)) {
+              void response.body?.cancel().catch(() => {});
+              return fail(
+                "redirect",
+                "图片接口发生跳转，请联系管理员核对服务地址。",
+              );
+            }
+            stage = "read";
             if (!response.ok) {
+              const data = await readImagePayload(response).catch(() => null);
               if (
                 index + 1 < models.length &&
                 unsupportedModel(data, response.status)
               )
                 continue;
-              send({
-                type: "error",
-                error: imageServiceMessage(response.status),
-              });
-              return;
+              return fail(
+                "http_" + response.status,
+                imageServiceMessage(response.status),
+              );
             }
+            const data = await readImagePayload(response);
             const value = data?.data?.[0]?.b64_json;
-            if (
-              typeof value !== "string" ||
-              value.length > 20 * 1024 * 1024 ||
-              !value.startsWith("iVBOR") ||
-              !/^[a-z0-9+/]+=*$/i.test(value)
-            ) {
-              send({
-                type: "error",
-                error: "图片服务未返回可读取的 PNG，请稍后重试。",
-              });
-              return;
-            }
+            if (!isGeneratedPng(value)) throw new InvalidImagePayload();
+            stage = "send";
             send({
               type: "result",
               model,
@@ -145,26 +197,22 @@ export async function POST(req: NextRequest) {
             });
             return;
           }
-          if (timedOut) send({ type: "error", error: ART_TIMEOUT });
-        } catch {
-          if (!closed && !req.signal.aborted)
-            send({
-              type: "error",
-              error: timedOut
-                ? ART_TIMEOUT
-                : "图片服务连接中断，已保留你的要求。",
-            });
+        } catch (e) {
+          if (closed) return;
+          if (e instanceof InvalidImagePayload)
+            return fail(
+              "invalid_payload",
+              "未收到完整的 PNG 图片。已保留描述，重试可能再次计费。",
+            );
+          const hint =
+            stage === "connect" ? "暂时无法连接图片服务" : "图片传输中断";
+          fail(networkReason(e), hint + "。已保留画面描述，重试可能再次计费。");
         } finally {
-          cleanup();
-          if (!closed) {
-            closed = true;
-            controller.close();
-          }
+          finish();
         }
       },
       cancel() {
-        closed = true;
-        abort();
+        finish(false);
       },
     });
     return new Response(stream, {
