@@ -7,7 +7,7 @@ const names = {
   clinic: "临床",
 };
 
-const models = [
+const catalogue = [
   {
     key: "study",
     category: "pdf",
@@ -89,6 +89,38 @@ const models = [
       ["3DM 轴测与剖线", "space/views"],
       ["日影对照", "space/shade"],
     ],
+  },
+  {
+    key: "cad",
+    category: "space",
+    name: "CAD 读图",
+    app: "AutoCAD",
+    suffix: "DXF · DWG",
+    lead: "展开二维图纸，单独看墙体或家具。查找标注，放大局部再提问。",
+    url: "./cad/index.html",
+    filePath: "cad",
+    accept: "dxf dwg",
+    search: "autocad 建筑 制图 天正 平面图 工程图 图纸 图层 标注 量距 尺寸",
+    art: `<svg viewBox="0 0 460 200" role="img" aria-label="建筑平面图与活动图层">
+      <g transform="translate(90 16) rotate(-4 130 84)">
+       <rect x="13" y="10" width="253" height="161" rx="3" fill="#b7cfce"/>
+       <rect width="253" height="161" rx="3" fill="#fffefb" stroke="#9ab9bb"/>
+       <g fill="none" stroke="#3a676f"><path stroke-width="3.4" d="M93 136H28V29H104M135 29H224V136H118M152 30V93M152 117V136M152 83H224"/>
+        <path d="M104 29h31M93 136v-25a25 25 0 0125 25M152 93h24a24 24 0 01-24 24M47 52h33v15H47zM99 52h33v15H99zM47 92h33v15H47zM99 92h33v15H99zM166 41v31H177V41zM199 41v31h11V41z"/>
+        <path stroke-width=".6" d="M18 29V136M13 29h10m-10 107h10M28 18H224M28 13V23M224 13V23"/>
+        <g fill="#ccded9"><circle cx="56" cy="46" r="3.5"/><circle cx="71" cy="46" r="3.5"/><circle cx="107" cy="46" r="3.5"/><circle cx="122" cy="46" r="3.5"/><circle cx="56" cy="113" r="3.5"/><circle cx="71" cy="113" r="3.5"/><circle cx="107" cy="113" r="3.5"/><circle cx="122" cy="113" r="3.5"/></g>
+       </g>
+       <g stroke="#b2612f" fill="none" stroke-width="1.3"><circle cx="193" cy="109" r="13"/><path d="M171 109H215M193 87V131"/></g>
+       <g fill="#315c67" font-family="monospace" font-size="8.5"><text x="114" y="16">12000</text><text x="26" y="151">01 / PLAN</text></g></g>
+       <g transform="translate(294 101) rotate(5)"><rect width="85" height="61" rx="4" fill="#fff8e9" stroke="#c19b6c"/>
+       <path d="M10 15h12m-12 11h12m-12 11h12m-12 11h12" stroke="#c87e33" stroke-width="2"/>
+       <path d="M29 15H68m-39 11H56m-27 11H70m-41 11H61" stroke="#8d633a" stroke-width="1.2"/></g></svg>`,
+    steps: [
+      "先用阅览小亭样例试试拖动、滚轮缩放或双指缩放。",
+      "点「打开图纸」选本机 DWG 或 DXF。点图层旁的「仅看」，或在「文字与标注」中定位文字。",
+      "点「引用图纸到对话」确认摘要，再自行发送。要看局部细节，保存 PNG 后添加到对话。",
+    ],
+    boundary: "每份最多 32 MB，显示模型空间的二维示意。量距为估算。三维实体、外部参照、专有对象、加密和复杂图纸可能无法完整显示，请用原软件核对。",
   },
   {
     key: "curve",
@@ -202,6 +234,7 @@ const open = icon("M5 12h14m-6-6 6 6-6 6");
 const themes = {
   study: ["#e1ede4", "#116050"],
   model: ["#f4e8d9", "#925022"],
+  cad: ["#e3efee","#2c5e69"],
   circuit: ["#e3eaf5", "#385e89"],
   molecule: ["#e0efe7", "#136251"],
   curve: ["#e0eff1", "#236575"],
@@ -278,7 +311,9 @@ function render(item, i) {
   </article>`;
 }
 
-module.exports = `<section id="models" aria-labelledby="modelTitle">
+module.exports = (web) => {
+  const models = catalogue.filter((item) => web || item.key !== "cad");
+  return `<section id="models" aria-labelledby="modelTitle">
     <div class="modelHeading">
       <div><h2 id="modelTitle">课件与模型</h2><p>选一个工具试用样例，或按你手里的文件找入口。@@chatModels</p></div>
       <div class="modelButtons">
@@ -288,7 +323,7 @@ module.exports = `<section id="models" aria-labelledby="modelTitle">
         <button type="button" id="openMaterial" hidden>${icon(
           "M2 6v13h16l4-10H8L4 19M2 6h8l2 3M13 3h7v6",
         )}打开文件</button>
-        <input id="myMaterial" type="file" hidden accept=".pdf,.3dm,.cir,.ms14,.mol,.sdf,.xyz,.vcd,.csv,.tsv,.xlsx,.txt,.pptx,.jpg,.jpeg,.png">
+        <input id="myMaterial" type="file" hidden accept=".pdf,.3dm,.dxf,.dwg,.cir,.ms14,.mol,.sdf,.xyz,.vcd,.csv,.tsv,.xlsx,.txt,.pptx,.jpg,.jpeg,.png">
       </div>
     </div>
     <div id="modelSelector" role="group" aria-label="按专业筛选">
@@ -316,3 +351,4 @@ module.exports = `<section id="models" aria-labelledby="modelTitle">
       20,
     )}</button><div id="modelBody"></div></dialog>
   </section>`;
+};

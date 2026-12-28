@@ -19,7 +19,6 @@
     qpf: "请在 Quartus 工程中完成编译和仿真，再带回课堂参考表和 VCD 波形。",
     v: "网页不运行 Verilog。请带回仿真器导出的 VCD 和对应的参考表。",
     jl: "网页不运行脚本。用 MWORKS.Syslab 运行后，带回时间和输出两列 CSV。",
-    dwg: "请在建模软件中先另存为 3DM，再核对单位和图层。",
     ppt: "请用 PowerPoint 或 WPS 另存为 PPTX 或 PDF，再用「课件研读」。",
     pptm: "请把课件另存为无宏的 PPTX 或 PDF，网页只读取课件内容。",
     dcm: "这里不读取 DICOM 文件。请勿使用个人资料、真实病历或患者影像。",
@@ -194,7 +193,7 @@
     if (!file) return;
     reset();
     const ext = (/\.([a-zA-Z0-9]+)$/.exec(file.name)?.[1] || "").toLowerCase();
-    const limit = { pdf: 100, "3dm": 48, pptx: 100, vcd: 5 }[ext] || 8;
+    const limit = { pdf: 100, "3dm": 48, dxf: 32, dwg: 32, pptx: 100, vcd: 5 }[ext] || 8;
     const choices = cards.filter(
       (card) =>
         card.dataset.accept.split(" ").includes(ext) &&
@@ -283,6 +282,7 @@
       study:
         ext === "pptx" ? "按顺序提取正文与表格，单独查看讲者备注。" : "逐页识别 PDF，按章节整理。",
       model: "看几何、图层和单位，先检查再替换当前模型。",
+      cad: "在本机打开二维模型空间，查看图层、文字和标注。",
       circuit:
         ext === "ms14" ? "仅能核对本站未改动的初始工程。" : "只读课堂接线模板。确认参数后重算。",
       molecule: "仅支持单分子，文件不超过 250 KB。",

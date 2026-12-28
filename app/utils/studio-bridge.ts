@@ -20,6 +20,7 @@ export function modelPriority(major?: Major) {
 const shelfTopics = new Set([
   "study",
   "model",
+  "cad",
   "power/filter",
   "power/syslab",
   "power/logic",
@@ -49,7 +50,7 @@ export function isUtility(key: unknown): key is Utility {
 }
 export function utilityFromSearch(search: string) {
   const key = new URLSearchParams(search).get("tool");
-  return isUtility(key) || key === "models" ? key : undefined;
+  return isUtility(key) || key === "models" || key === "cad" ? key : undefined;
 }
 
 export const campusTitles = {
@@ -58,6 +59,7 @@ export const campusTitles = {
   studio: "专业工作室",
   study: "课件研读",
   model: "犀牛模型台",
+  cad: "CAD 读图",
   models: "课件与模型",
   guide: "五专业上手卡",
   offline: "离线包",
@@ -89,7 +91,7 @@ export function campusLink(
     return;
   if (url.pathname === "/" && url.hash.startsWith("#/chat?tool=")) {
     const key = url.hash.slice("#/chat?tool=".length);
-    if (isUtility(key)) return { page: key };
+    if (isUtility(key) || key === "cad") return { page: key };
   }
   const page = (Object.keys(campusTitles) as CampusPage[]).find(
     (key) => campusUrl(key) === url.pathname,
@@ -159,6 +161,7 @@ export function useStudioBridge(
 const materialRoutes: Record<string, readonly string[]> = {
   study: ["pdf", "pptx"],
   model: ["3dm"],
+  cad: ["dxf", "dwg"],
   "power/filter": ["cir", "ms14", "xlsx", "csv", "tsv", "txt"],
   "power/syslab": ["xlsx", "csv", "tsv", "txt"],
   "power/trace": ["vcd", "csv"],
@@ -186,6 +189,8 @@ export function materialTarget(
   const mb: Record<string, number> = {
     pdf: 100,
     "3dm": 48,
+    dxf: 32,
+    dwg: 32,
     pptx: route === "study" ? 100 : 16,
     vcd: 5,
   };
@@ -195,7 +200,7 @@ export function materialTarget(
     size > (mb[suffix] || 8) * 1024 * 1024
   )
     return;
-  return route === "study" || route === "model"
+  return route === "study" || route === "model" || route === "cad"
     ? { page: route }
     : { page: "studio", topic: route };
 }

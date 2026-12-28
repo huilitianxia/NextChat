@@ -10,7 +10,7 @@ export function AuthPage() {
   const navigate = useNavigate();
   const { tool, handoff } = useLocation().state ?? {};
   const destination =
-    isUtility(tool) || tool === "models"
+    isUtility(tool) || tool === "models" || tool === "cad"
       ? Path.Chat + "?tool=" + tool
       : Path.Chat;
   const verifyAccessCode = useAccessStore((state) => state.verifyAccessCode);

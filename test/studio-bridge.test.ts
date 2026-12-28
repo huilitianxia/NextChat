@@ -74,6 +74,7 @@ describe("校园工作台导航", () => {
     "study",
     "model",
     "models",
+    "cad",
     "guide",
     "offline",
     "encoder",
@@ -159,11 +160,24 @@ describe("课件与模型的本机文件交接", () => {
       materialTarget("clinic/slide", "课件.pptx", 37 * 1024 * 1024),
     ).toBeUndefined();
     expect(utilityFromSearch("?tool=models")).toBe("models");
+    expect(utilityFromSearch("?tool=cad")).toBe("cad");
+    expect(materialTarget("cad", "平面.DXF", 32 * 1024 * 1024)).toEqual({
+      page: "cad",
+    });
+    expect(materialTarget("cad", "总图.DwG", 100)).toEqual({ page: "cad" });
+    expect(modelTrail(["model", "study"], "cad")).toEqual([
+      "cad",
+      "model",
+      "study",
+    ]);
   });
   test.each<[string, string, number]>([
     ["study", "bad.pdf.exe", 4],
     ["study", "large.pdf", 101 * 1024 * 1024],
     ["model", "sheet.csv", 8],
+    ["cad", "超大图.dwg", 32 * 1024 * 1024 + 1],
+    ["cad", "伪装.dxf.pdf", 10],
+    ["cad", "模型.3dm", 1024],
     ["topics", "a.xlsm", 5],
     ["inspect", "private.js", 10],
     ["power/filter", "bad.cir", 0],

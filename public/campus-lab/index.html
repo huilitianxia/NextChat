@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-19JWUTGSsVdSxCVU5pRr28VwsB6SEWibXsyn3N5BvjI=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'sha256-WMFpanb22ZweRGzH6nmsPWJUyY3T/RiTmReGwFpGSj8=';style-src 'unsafe-inline';img-src data:;base-uri 'none';form-action 'none'"><meta name="theme-color" content="#f6f6ee">
 <title>校园工作台 · 专业练习、课件与模型</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f6ef;color:#183c36;font:15px/1.7 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;--line:#d6ded5;--main:#126356;--dark:#173a35;min-height:100vh}
@@ -1000,12 +1000,12 @@ html[data-handheld] #models .computerHint{margin-left:auto}
       <div class="modelButtons">
         <label class="modelFilter"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M10 3a7 7 0 1 1 0 14 7 7 0 1 1 0-14m5 12 6 6"/></svg><input type="search" aria-label="搜索软件或文件格式" autocomplete="off" placeholder="软件名或后缀，如 .mol" id="modelFilter" maxlength="90"></label>
         <button type="button" id="openMaterial" hidden><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M2 6v13h16l4-10H8L4 19M2 6h8l2 3M13 3h7v6"/></svg>打开文件</button>
-        <input id="myMaterial" type="file" hidden accept=".pdf,.3dm,.cir,.ms14,.mol,.sdf,.xyz,.vcd,.csv,.tsv,.xlsx,.txt,.pptx,.jpg,.jpeg,.png">
+        <input id="myMaterial" type="file" hidden accept=".pdf,.3dm,.dxf,.dwg,.cir,.ms14,.mol,.sdf,.xyz,.vcd,.csv,.tsv,.xlsx,.txt,.pptx,.jpg,.jpeg,.png">
       </div>
     </div>
     <div id="modelSelector" role="group" aria-label="按专业筛选">
-      <button type="button" data-filter="all" aria-pressed="true">全部 <span>9</span></button>
-      <button type="button" data-filter="space" aria-pressed="false">建筑 <span>1</span></button><button type="button" data-filter="power" aria-pressed="false">电气 <span>3</span></button><button type="button" data-filter="chem" aria-pressed="false">化学 <span>2</span></button><button type="button" data-filter="pharm" aria-pressed="false">药学 <span>1</span></button><button type="button" data-filter="clinic" aria-pressed="false">临床 <span>1</span></button><button type="button" data-filter="pdf" aria-pressed="false">通用课件 <span>1</span></button>
+      <button type="button" data-filter="all" aria-pressed="true">全部 <span>10</span></button>
+      <button type="button" data-filter="space" aria-pressed="false">建筑 <span>2</span></button><button type="button" data-filter="power" aria-pressed="false">电气 <span>3</span></button><button type="button" data-filter="chem" aria-pressed="false">化学 <span>2</span></button><button type="button" data-filter="pharm" aria-pressed="false">药学 <span>1</span></button><button type="button" data-filter="clinic" aria-pressed="false">临床 <span>1</span></button><button type="button" data-filter="pdf" aria-pressed="false">通用课件 <span>1</span></button>
       <a class="lessonPack" href="./examples/lesson-pack.zip" download="课堂样例包.zip" aria-label="下载五专业课堂样例包，含 52 页 PDF、工程、表格和识图 PPTX" title="下载五专业课堂样例包，解压后先看使用说明"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>样例包</span></a>
     </div>
     <nav id="modelRecent" aria-label="本次对话中最近打开的工具" hidden></nav>
@@ -1097,6 +1097,39 @@ html[data-handheld] #models .computerHint{margin-left:auto}
       <p>下方的模型样例可以直接下载。</p>
       <nav aria-label="相关练习" class="alsoTry"><a href="./studio/index.html#space/views">3DM 轴测与剖线<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a><a href="./studio/index.html#space/shade">日影对照<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a></nav>
       <a href="./model/index.html" class="launchModel">打开犀牛模型台<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+    </template>
+  </article>
+<article class="modelCard" data-model="cad" data-major="space" data-accept="dxf dwg" data-words="autocad 建筑 制图 天正 平面图 工程图 图纸 图层 标注 量距 尺寸" data-transfer="cad" aria-labelledby="model-cad" style="--wash:#e3efee;--hue:#2c5e69">
+    <a id="cad" class="enterModel" href="./cad/index.html" aria-label="打开CAD 读图">
+      <div class="modelArt"><svg viewBox="0 0 460 200" role="img" aria-label="建筑平面图与活动图层">
+      <g transform="translate(90 16) rotate(-4 130 84)">
+       <rect x="13" y="10" width="253" height="161" rx="3" fill="#b7cfce"/>
+       <rect width="253" height="161" rx="3" fill="#fffefb" stroke="#9ab9bb"/>
+       <g fill="none" stroke="#3a676f"><path stroke-width="3.4" d="M93 136H28V29H104M135 29H224V136H118M152 30V93M152 117V136M152 83H224"/>
+        <path d="M104 29h31M93 136v-25a25 25 0 0125 25M152 93h24a24 24 0 01-24 24M47 52h33v15H47zM99 52h33v15H99zM47 92h33v15H47zM99 92h33v15H99zM166 41v31H177V41zM199 41v31h11V41z"/>
+        <path stroke-width=".6" d="M18 29V136M13 29h10m-10 107h10M28 18H224M28 13V23M224 13V23"/>
+        <g fill="#ccded9"><circle cx="56" cy="46" r="3.5"/><circle cx="71" cy="46" r="3.5"/><circle cx="107" cy="46" r="3.5"/><circle cx="122" cy="46" r="3.5"/><circle cx="56" cy="113" r="3.5"/><circle cx="71" cy="113" r="3.5"/><circle cx="107" cy="113" r="3.5"/><circle cx="122" cy="113" r="3.5"/></g>
+       </g>
+       <g stroke="#b2612f" fill="none" stroke-width="1.3"><circle cx="193" cy="109" r="13"/><path d="M171 109H215M193 87V131"/></g>
+       <g fill="#315c67" font-family="monospace" font-size="8.5"><text x="114" y="16">12000</text><text x="26" y="151">01 / PLAN</text></g></g>
+       <g transform="translate(294 101) rotate(5)"><rect width="85" height="61" rx="4" fill="#fff8e9" stroke="#c19b6c"/>
+       <path d="M10 15h12m-12 11h12m-12 11h12m-12 11h12" stroke="#c87e33" stroke-width="2"/>
+       <path d="M29 15H68m-39 11H56m-27 11H70m-41 11H61" stroke="#8d633a" stroke-width="1.2"/></g></svg></div>
+      <div class="modelCopy">
+        <div class="modelTags"><span>建筑 · AutoCAD</span><small>DXF · DWG</small></div>
+        <h3 id="model-cad">CAD 读图<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></h3>
+        <p>展开二维图纸，单独看墙体或家具。查找标注，放大局部再提问。</p>
+      </div>
+    </a>
+    <div class="modelOps"><a class="useModel" href="./cad/index.html">打开工具</a><button type="button" data-instructions="cad" aria-haspopup="dialog"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M3 5q4-2 9 1v14q-5-3-9-1zM21 5q-4-2-9 1v14q5-3 9-1z"/></svg>样例与用法</button></div>
+    <template><div class="modelStrip" style="--wash:#e3efee;--hue:#2c5e69">建筑 · AutoCAD　/　DXF · DWG</div>
+      <h2 id="howTitle">CAD 读图</h2>
+      <ol><li>先用阅览小亭样例试试拖动、滚轮缩放或双指缩放。</li><li>点「打开图纸」选本机 DWG 或 DXF。点图层旁的「仅看」，或在「文字与标注」中定位文字。</li><li>点「引用图纸到对话」确认摘要，再自行发送。要看局部细节，保存 PNG 后添加到对话。</li></ol>
+      <p class="finePrint">每份最多 32 MB，显示模型空间的二维示意。量距为估算。三维实体、外部参照、专有对象、加密和复杂图纸可能无法完整显示，请用原软件核对。</p>
+      
+      
+      
+      <a href="./cad/index.html" class="launchModel">打开CAD 读图<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
     </template>
   </article>
 <article class="modelCard" data-model="curve" data-major="pharm" data-accept="xlsx csv tsv txt" data-words="药动学 药时 曲线 药学 浓度 峰值 auc nca 剂型" data-transfer="" aria-labelledby="model-curve" style="--wash:#e0eff1;--hue:#236575">
@@ -1229,7 +1262,6 @@ html[data-handheld] #models .computerHint{margin-left:auto}
     qpf: "请在 Quartus 工程中完成编译和仿真，再带回课堂参考表和 VCD 波形。",
     v: "网页不运行 Verilog。请带回仿真器导出的 VCD 和对应的参考表。",
     jl: "网页不运行脚本。用 MWORKS.Syslab 运行后，带回时间和输出两列 CSV。",
-    dwg: "请在建模软件中先另存为 3DM，再核对单位和图层。",
     ppt: "请用 PowerPoint 或 WPS 另存为 PPTX 或 PDF，再用「课件研读」。",
     pptm: "请把课件另存为无宏的 PPTX 或 PDF，网页只读取课件内容。",
     dcm: "这里不读取 DICOM 文件。请勿使用个人资料、真实病历或患者影像。",
@@ -1404,7 +1436,7 @@ html[data-handheld] #models .computerHint{margin-left:auto}
     if (!file) return;
     reset();
     const ext = (/\.([a-zA-Z0-9]+)$/.exec(file.name)?.[1] || "").toLowerCase();
-    const limit = { pdf: 100, "3dm": 48, pptx: 100, vcd: 5 }[ext] || 8;
+    const limit = { pdf: 100, "3dm": 48, dxf: 32, dwg: 32, pptx: 100, vcd: 5 }[ext] || 8;
     const choices = cards.filter(
       (card) =>
         card.dataset.accept.split(" ").includes(ext) &&
@@ -1493,6 +1525,7 @@ html[data-handheld] #models .computerHint{margin-left:auto}
       study:
         ext === "pptx" ? "按顺序提取正文与表格，单独查看讲者备注。" : "逐页识别 PDF，按章节整理。",
       model: "看几何、图层和单位，先检查再替换当前模型。",
+      cad: "在本机打开二维模型空间，查看图层、文字和标注。",
       circuit:
         ext === "ms14" ? "仅能核对本站未改动的初始工程。" : "只读课堂接线模板。确认参数后重算。",
       molecule: "仅支持单分子，文件不超过 250 KB。",

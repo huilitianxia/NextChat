@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f7f7f1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>CAD 读图 · 校园工作台</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="/icons/campus-192.png" />
+  </head>
+  <body>
+    <header>
+      <nav data-campus-nav="cad"><a href="/#/chat">← 返回对话</a></nav>
+      <a id="back" href="../index.html#models">‹ 课件与模型</a>
+      <h1>CAD 读图</h1>
+      <span class="local">本机解析</span>
+      <button id="open" class="strong" type="button">打开图纸</button>
+      <input type="file" id="file" hidden accept=".dwg,.dxf" />
+    </header>
+    <main>
+      <section class="heading">
+        <div>
+          <p id="eyebrow">CAD　/　DWG · DXF</p>
+          <h2 id="filename">查看图纸与图层</h2>
+        </div>
+        <button id="example">打开样例</button>
+        <a href="example.dxf" download="阅览小亭.dxf">下载样例</a>
+      </section>
+      <div id="notice" role="status" aria-live="polite">
+        可直接拖入 DXF、DWG，每份最多 32 MB。
+      </div>
+      <div class="desk">
+        <section class="viewer" aria-label="二维模型空间">
+          <div id="tools" role="group" aria-label="视图工具">
+            <button id="fit" title="显示当前可见内容" disabled>全图</button>
+            <button id="minus" aria-label="缩小" disabled>−</button>
+            <span id="zoom">100%</span>
+            <button id="plus" aria-label="放大" disabled>＋</button>
+            <button id="ruler" aria-pressed="false" disabled>量距</button>
+            <button id="save" disabled>保存 PNG</button>
+          </div>
+          <div class="stage">
+            <canvas
+              id="plan"
+              tabindex="0"
+              aria-label="图纸预览，可拖动和缩放。量距模式请点选两个位置。"
+            ></canvas>
+            <div id="empty">打开一份图纸或试用样例</div>
+            <div id="busy" hidden>
+              <span>正在本机读图…</span><button id="cancel">取消</button>
+            </div>
+          </div>
+          <div class="strip">
+            <span id="measure">拖动平移，滚轮或双指缩放</span
+            ><span id="coord"></span>
+          </div>
+        </section>
+        <aside>
+          <div class="tabs">
+            <button data-mode="layers" aria-pressed="true">图层</button>
+            <button data-mode="words" aria-pressed="false">文字与标注</button>
+          </div>
+          <input
+            type="search"
+            id="filter"
+            placeholder="搜索图层"
+            aria-label="查找图层、文字或标注"
+            maxlength="100"
+            autocomplete="off"
+          />
+          <div id="toggles">
+            <button id="original">原始显示</button><button id="all">全选</button
+            ><button id="none">清空</button>
+          </div>
+          <div id="list"></div>
+          <button id="summary" disabled>保存读图摘要</button>
+          <button id="ask" class="strong" disabled>引用图纸到对话</button>
+        </aside>
+      </div>
+      <p class="caption" id="extent"></p>
+      <details>
+        <summary>读图范围与比例说明</summary>
+        <p>
+          直接打开或拖入一份
+          DWG、DXF。用图层开关隔离墙体或家具，在「文字与标注」中点一行定位到图上。打开样例会替换当前视图，原文件始终保持不变。
+        </p>
+        <p>
+          按模型空间的 XY
+          坐标绘制二维示意，文字位置、曲线、线宽和填充可能有差异。量距为点选估算，不会把图签上的比例自动乘到坐标上。图面过小时先点「原始显示」，或仅看某一图层。
+        </p>
+        <p>
+          图纸仅有布局、代理实体、外部参照、三维实体、加密或较复杂时，可能缺少可预览的内容。请先在原软件绑定外部参照，另存标准二维
+          DXF。出图与工程尺寸请核对原图。
+        </p>
+        <p>
+          工作台只在你确认后把文字摘要加入对话草稿。需要让模型看局部图形时，先保存当前视图的
+          PNG，再用对话的「添加文件」。<a
+            href="/toolkit/acad-LICENSE.txt"
+            target="_blank"
+            rel="noopener"
+            >解析器许可</a
+          >
+        </p>
+      </details>
+    </main>
+    <dialog id="review">
+      <h2>引用图纸到对话</h2>
+      <p>
+        可以编辑下面的摘要。确认后只加入草稿，不会发送图纸原件。请先移除姓名和敏感信息。
+      </p>
+      <textarea
+        id="draft"
+        aria-label="图纸摘要"
+        rows="11"
+        maxlength="8000"
+      ></textarea>
+      <p id="reviewNote" role="status"></p>
+      <div>
+        <button id="cancelAsk">取消</button
+        ><button id="confirm" class="strong">加入草稿</button>
+      </div>
+    </dialog>
+    <script type="module" src="page.mjs"></script>
+  </body>
+</html>

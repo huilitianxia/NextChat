@@ -16,6 +16,7 @@ import {
   type CampusRequest,
 } from "../utils/studio-bridge";
 import { currentIdentity, identityChanging } from "../utils/identity-storage";
+import { hideCredentials } from "../utils/local-privacy";
 import { rememberTool, findTool } from "../utils/tool-history";
 import { StudyIcon } from "./study-icon";
 import styles from "./campus-workspace.module.scss";
@@ -24,6 +25,7 @@ export const citeLabel: Partial<Record<CampusPage, string>> = {
   studio: "引用练习结果",
   study: "引用当前页",
   model: "引用模型参数",
+  cad: "引用图纸",
 };
 export type Slot = {
   session: string;
@@ -250,7 +252,11 @@ export function ToolFrame({
       if (!text || !citeLabel[page]) return;
       const append = new CustomEvent(draftRequest, {
         cancelable: true,
-        detail: { session, text, type: "draft" },
+        detail: {
+          session,
+          text: page === "cad" ? hideCredentials(text) : text,
+          type: "draft",
+        },
       });
       if (window.dispatchEvent(append)) return;
       e.preventDefault();

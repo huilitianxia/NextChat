@@ -28,6 +28,7 @@ assert(home.includes("script-src 'sha256-" + digest + "'"), "shelf script must m
 for (const key of [
   "study",
   "model",
+  "cad",
   "circuit",
   "molecule",
   "curve",
@@ -42,6 +43,10 @@ for (const key of [
   );
 }
 assert.equal((home.match(/data-filename="/g) || []).length, 10);
+assert(home.includes('href="./cad/index.html"') && home.includes('data-accept="dxf dwg"'));
+const cad = fs.readFileSync(path.join(pub,"cad/index.html"),"utf8");
+assert(cad.includes('data-campus-nav="cad"') && cad.includes('href="/#/chat"'));
+assert(cad.includes('accept=".dwg,.dxf"') && cad.includes('worker-src \'self\''));
 assert(!home.includes('data-content="dW5kZWZpbmVk"'));
 for (const name of ["study", "model"]) {
   assert(home.includes('href="./' + name + '/index.html"'));
@@ -169,6 +174,7 @@ for (const item of manifest.output) {
       .join("");
     assert.equal(hash(built), item.sha, item.name);
     assert(!built.includes('href="./offline/index.html"'));
+    assert(!built.includes('href="./cad/index.html"'));
     assert(!built.includes('href="/#/chat'), item.name + " should not navigate to the server");
     if (item.name.endsWith(".html") && item.name !== "开始试用.html")
       assert(built.includes('href="./开始试用.html"'), item.name + " returns to the offline hub");

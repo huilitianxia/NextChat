@@ -1,0 +1,497 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #f7f7f1;
+  --ink: #183b35;
+  --muted: #536c65;
+  --accent: #126b5c;
+  --soft: #e7f1eb;
+  --line: #d4dfd6;
+  --warm: #a2511c;
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    14px/1.6 "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei UI",
+    system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 560;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 10px;
+  min-height: 38px;
+  padding: 6px 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+button:enabled:active {
+  transform: scale(0.98);
+}
+button:hover:not(:disabled),
+button[aria-pressed="true"] {
+  background: var(--soft);
+  border-color: #8fbeb1;
+  color: var(--accent);
+}
+button.strong {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.strong:hover:not(:disabled) {
+  background: #11574d;
+  color: white;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+[hidden],
+html[data-hosted] [data-campus-nav],
+html:not([data-hosted]) #ask {
+  display: none !important;
+}
+header,
+.heading,
+#tools,
+.strip,
+#toggles,
+.tabs,
+dialog > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  padding: max(env(safe-area-inset-top), 12px) 4% 12px;
+  background: #fffefa;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: 18px;
+  letter-spacing: 0.01em;
+}
+#back {
+  padding-right: 14px;
+  border-right: 1px solid var(--line);
+}
+.local {
+  font-size: 12px;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.local:before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #338876;
+  margin: 0 6px 2px 0;
+}
+#open {
+  margin-left: auto;
+  padding-inline: 18px;
+}
+main {
+  width: min(94%, 1540px);
+  margin: 0 auto;
+  padding: clamp(16px, 3vh, 32px) 0 calc(30px + env(safe-area-inset-bottom));
+}
+.heading > div {
+  flex: 1;
+  min-width: 0;
+}
+.heading a {
+  font-size: 13px;
+}
+#eyebrow,
+#coord,
+#zoom {
+  font:
+    12px/1.5 ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: 0.025em;
+  color: var(--muted);
+}
+h2 {
+  font-size: clamp(21px, 2.1vw, 29px);
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
+}
+#notice,
+.caption,
+details {
+  color: var(--muted);
+  font-size: 13px;
+}
+#notice {
+  margin: 8px 0 15px;
+  overflow-wrap: anywhere;
+}
+#notice.warn,
+#reviewNote {
+  color: #96451e;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(272px, 23%);
+  gap: 15px;
+}
+.viewer,
+aside {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: clamp(456px, 66vh, 930px);
+  height: clamp(456px, 66dvh, 930px);
+  background: #fff;
+}
+#tools {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#tools button {
+  padding: 5px 11px;
+  font-size: 13px;
+}
+#minus,
+#plus {
+  font-size: 18px !important;
+  width: 38px;
+  padding: 0 !important;
+}
+#zoom {
+  text-align: center;
+  min-width: 42px;
+}
+#save {
+  margin-left: auto;
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+}
+#empty,
+#busy {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  gap: 18px;
+  background: #fbfdfbec;
+}
+#empty {
+  pointer-events: none;
+}
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+canvas:active {
+  cursor: grabbing;
+}
+canvas.measuring {
+  cursor: crosshair;
+}
+.strip {
+  min-height: 40px;
+  padding: 7px 14px;
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+#measure.live {
+  color: var(--warm);
+  font-weight: 650;
+}
+aside {
+  padding: 13px;
+  gap: 9px;
+}
+.tabs {
+  border-radius: 10px;
+  gap: 4px;
+  background: #f0f4ef;
+  padding: 3px;
+}
+.tabs button {
+  flex: 1;
+  background: none;
+  border: none;
+  color: var(--muted);
+}
+.tabs button[aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 1px 4px #123f3010;
+}
+input[type="search"],
+textarea {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  background: #fbfcfa;
+  font-size: 16px;
+  min-width: 0;
+}
+#toggles {
+  gap: 4px;
+}
+#toggles button {
+  flex: auto;
+  padding: 4px 6px;
+  font-size: 12px;
+  min-height: 32px;
+}
+#list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+#list > div {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #edf1ed;
+  gap: 4px;
+  min-height: 42px;
+}
+#list label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  cursor: pointer;
+  align-self: stretch;
+}
+#list label span {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#list input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  margin: 2px 0;
+}
+#list button {
+  border: none;
+  padding: 6px;
+  color: var(--accent);
+  font-size: 12px;
+  min-height: 34px;
+}
+#list button.word {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+#list button.word small,
+#list small,
+#list p {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+#list button.word:hover {
+  background: var(--soft);
+}
+#list p {
+  padding: 8px;
+}
+.caption {
+  margin: 12px 0 16px;
+  font-variant-numeric: tabular-nums;
+}
+details {
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+details p {
+  max-width: 810px;
+  margin: 8px 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+dialog {
+  max-width: min(94vw, 620px);
+  max-height: 88dvh;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #0b292953;
+}
+dialog > div {
+  justify-content: flex-end;
+}
+dialog h2 {
+  font-size: 21px;
+}
+dialog p {
+  margin: 9px 0;
+}
+dialog textarea {
+  max-height: 46dvh;
+}
+body.drag .stage:after {
+  content: "松开打开 CAD 图纸";
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  background: #e6f5edf2;
+  color: var(--accent);
+  font-size: 18px;
+  pointer-events: none;
+}
+@media (max-width: 850px) {
+  .desk {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  aside {
+    height: 450px;
+  }
+  .viewer {
+    height: clamp(340px, 60dvh, 650px);
+  }
+  #list label,
+  #list button {
+    min-height: 44px;
+  }
+  .local,
+  #coord {
+    display: none;
+  }
+  header {
+    padding-inline: 3%;
+    gap: 8px;
+  }
+  .heading {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .heading > div {
+    flex-basis: 100%;
+  }
+  h2 {
+    font-size: 20px;
+  }
+  #tools {
+    gap: 4px;
+    padding: 7px;
+  }
+  #tools button {
+    padding: 5px 8px;
+    min-height: 42px;
+  }
+  #tools #minus,
+  #tools #plus {
+    width: 35px;
+  }
+  #zoom {
+    min-width: 34px;
+    font-size: 11px;
+  }
+  #save {
+    margin-left: 0;
+  }
+  button,
+  #open {
+    padding-inline: 11px;
+    min-height: 42px;
+  }
+  header h1 {
+    font-size: 16px;
+  }
+  #back {
+    padding-right: 8px;
+  }
+}
+@media (max-width: 465px) {
+  html:not([data-hosted]) header h1 {
+    display: none;
+  }
+  header a {
+    font-size: 13px;
+  }
+  #tools #save {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  #tools #zoom {
+    display: none;
+  }
+  #tools button {
+    padding: 5px 6px;
+  }
+  #tools #minus,
+  #tools #plus {
+    width: 30px;
+  }
+}

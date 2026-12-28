@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { mkdir, cp } from "node:fs/promises";
 const require = createRequire(import.meta.url);
@@ -36,4 +37,11 @@ await cp(
   join(dirname(require.resolve("markmap-view")), "browser", "index.js"),
   join(destination, "markmap-view.js"),
 );
+// A self-contained ESM build for the isolated CAD worker. Never load a
+// drawing parser or its dependencies from a third-party URL at runtime.
+const cad = dirname(
+  fileURLToPath(import.meta.resolve("@node-projects/acad-ts")),
+);
+await cp(join(cad, "index-min.js"), join(destination, "acad-3.11.0.mjs"));
+await cp(join(cad, "..", "LICENSE"), join(destination, "acad-LICENSE.txt"));
 console.log("Client toolkit assets prepared locally.");

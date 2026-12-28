@@ -1966,6 +1966,11 @@
   dependencies:
     third-party-capital "1.0.20"
 
+"@node-projects/acad-ts@3.11.0":
+  version "3.11.0"
+  resolved "https://registry.npmjs.org/@node-projects/acad-ts/-/acad-ts-3.11.0.tgz#96d13b7873128ebabfaacbe536ce38b1ce5f8422"
+  integrity sha512-kevCWdmY5qws0iGpMrxH7tyr6jyYbYkhLabtN3qlcJ5vgG67PojiamKUgKTJZIqJn4EtPvs+HAY1YC4IHoa8Ew==
+
 "@nodelib/fs.scandir@2.1.5":
   version "2.1.5"
   resolved "https://registry.npmjs.org/@nodelib/fs.scandir/-/fs.scandir-2.1.5.tgz#7619c2eb21b25483f6d167548b4cfd5a7488c3d5"

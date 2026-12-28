@@ -15,7 +15,8 @@ function recipe(source, target, assets) {
     let literal = "",
       i = 0;
     while (i < gap.length) {
-      let offset = i + 32 <= gap.length ? source.indexOf(gap.slice(i, i + 32)) : -1;
+      let offset =
+        i + 32 <= gap.length ? source.indexOf(gap.slice(i, i + 32)) : -1;
       if (offset === -1) {
         literal += gap[i++];
         assert(
@@ -133,18 +134,58 @@ module.exports = function offline(site, out, models) {
   assert(licenses.includes("JSZip") && licenses.includes("pako"));
   const html = fs
     .readFileSync(path.join(__dirname, "offline.html"), "utf8")
-    .replace("<!--size-->", () => (files.reduce((n, x) => n + x.size, 0) / 1e6).toFixed(1))
+    .replace("<!--size-->", () =>
+      (files.reduce((n, x) => n + x.size, 0) / 1e6).toFixed(1),
+    )
     .replace("<!--manifest-->", () => json)
     .replace("<!--notices-->", () => licenses)
     .replace("/*packer*/", () => bundle("offline-worker.js"))
     .replace("/*client*/", () => bundle("offline.js"));
   fs.mkdirSync(path.join(site, "offline"), { recursive: true });
-  fs.writeFileSync(path.join(site, "offline/index.html"), require("./navigation.cjs")(html, "offline", true));
+  fs.writeFileSync(
+    path.join(site, "offline/index.html"),
+    require("./navigation.cjs")(html, "offline", true),
+  );
   console.log(
     "Offline download",
     Buffer.byteLength(html),
     "bytes, using",
     files.length,
     "verified public files.",
+  );
+};
+
+// Rebuild both sides of the portal diff without repacking unrelated OCR,
+// 3DM and classroom resources. The standalone kit has no hosted CAD worker.
+module.exports.refreshPortal = (site, web, offline) => {
+  const kit = path.join(site, "offline/index.html");
+  const html = fs.readFileSync(kit, "utf8");
+  const previous = html.match(
+    /<script type="application\/json" id="kit">([^<]+)<\/script>/,
+  )[1];
+  const { files, output } = JSON.parse(previous);
+  const file = files.find((o) => o.name === "index.html");
+  const page = output.find((o) => o.web === "index.html");
+  file.size = Buffer.byteLength(web);
+  file.sha = sha(web);
+  page.steps = recipe(web, offline, new Map());
+  page.sha = sha(offline);
+  assert.equal(
+    sha(
+      page.steps
+        .map((s) => (typeof s === "string" ? s : web.slice(s[0], s[0] + s[1])))
+        .join(""),
+    ),
+    page.sha,
+  );
+  const json = JSON.stringify({ files, output }).replaceAll("<", "\\u003c");
+  assert(Buffer.byteLength(json) < 32768);
+  const size = (files.reduce((n, x) => n + x.size, 0) / 1e6).toFixed(1);
+  fs.writeFileSync(path.join(site, "index.html"), web);
+  fs.writeFileSync(
+    kit,
+    html
+      .replace(previous, () => json)
+      .replace(/联网读取约 [\d.]+ MB/, "联网读取约 " + size + " MB"),
   );
 };

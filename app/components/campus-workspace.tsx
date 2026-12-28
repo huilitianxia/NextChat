@@ -604,7 +604,8 @@ export function CampusWorkspace({
                     type="button"
                     aria-current={
                       selected === key ||
-                      (key === "models" && selected === "model") ||
+                      (key === "models" &&
+                        (selected === "model" || selected === "cad")) ||
                       (key === "toolbox" && isUtility(selected))
                         ? "page"
                         : undefined

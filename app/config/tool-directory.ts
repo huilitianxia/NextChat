@@ -97,6 +97,12 @@ const pages: [CampusPage, Group, string, string][] = [
     "Rhino 犀牛 3dm 参数化 曲面",
   ],
   ["vault", "通用", "回看收藏，整理知识点", "笔记 Anki 收藏 卡片"],
+  [
+    "cad",
+    "建筑",
+    "打开 DWG 或 DXF，查看图层、文字和标注",
+    "AutoCAD CAD DWG DXF 制图 建筑 平面图 图纸 图层 量距",
+  ],
   ["citations", "通用", "整理参考文献和引用格式", "论文 文献 DOI APA arXiv"],
   ["toolbox", "通用", "打开专业计算与实用小工具", "计算器 百宝箱"],
   ["macros", "通用", "保存自己常用的提问方式", "自定义 指令 模板 提示词"],
@@ -145,7 +151,7 @@ const starters = [
 ];
 const courseFirst: Partial<Record<Major, string[]>> = {
   ee: ["power/filter", "power/logic", "power/syslab"],
-  architecture: ["model", "space/board", "space/sound"],
+  architecture: ["model", "cad", "space/board", "space/sound"],
   chemistry: ["chem/plot", "chem/rate", "chem/vapor"],
   medicine: ["clinic/slide", "pharm/curve", "clinic/consult"],
 };

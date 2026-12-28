@@ -1003,7 +1003,7 @@ export function ChatActions(props: {
         }
         text={props.uploading ? "正在读取…" : "添加文件"}
         aria="添加图片、PDF、Word 或文本文件"
-        title={`图片、PDF、Word、PPTX、Excel、文本及代码；文档最多 100 MB。${attachmentLimitLabel(
+        title={`图片、PDF、Word、PPTX、Excel、文本及代码最多 100 MB。DXF、DWG 最多 32 MB。${attachmentLimitLabel(
           attachmentBudget(currentModel, session.contextWindow),
         )}`}
         onClick={props.uploadImage}
@@ -2428,6 +2428,7 @@ function _Chat() {
               ...(!protectedSource && /\.(csv|xlsx)$/i.test(file.name)
                 ? { labFile: file }
                 : {}),
+              ...(!protectedSource && kind === "cad" ? { cadFile: file } : {}),
               imageUrls: images.length ? images : undefined,
               notice,
             });
@@ -2520,7 +2521,12 @@ function _Chat() {
       const pages = sources
         .filter((item) => item?.documentId === source.documentId)
         .map((item) => item!.page);
-      const adjustment = pages.length
+      const isCad = documents.some(
+        (item) => item.id === source.documentId && item.cadFile,
+      );
+      const adjustment = isCad
+        ? "手动调整：已移除图纸预览，仅附 CAD 文字摘要。"
+        : pages.length
         ? `手动调整：现在仅附第 ${pages.join(
             "、",
           )} 页的图片，其他页面图片已移除。`
@@ -2530,7 +2536,12 @@ function _Chat() {
           ? {
               ...item,
               imageUrls: item.imageUrls?.filter((_, i) => i !== pageIndex),
-              notice: [item.notice?.split("\n手动调整：")[0], adjustment]
+              notice: [
+                isCad
+                  ? "原图仍可在本机查看。"
+                  : item.notice?.split("\n手动调整：")[0],
+                adjustment,
+              ]
                 .filter(Boolean)
                 .join("\n"),
               text:
@@ -4299,7 +4310,7 @@ function _Chat() {
               )}
               {dragging && (
                 <div className={styles["drop-overlay"]} role="status">
-                  松开即可添加图片、PDF、Word、PPTX、Excel、文本或代码文件
+                  松开可添加图片、文档、DXF、DWG、表格或代码文件
                 </div>
               )}
               {offline && (
@@ -4401,32 +4412,46 @@ function _Chat() {
                           inputRef.current?.focus();
                         }}
                       >
-                        问这份文档
+                        {document.cadFile ? "问这张图" : "问这份文档"}
                       </button>
-                      <button
-                        type="button"
-                        className={styles["document-action"]}
-                        onClick={() => {
-                          const prompt = studyPrompt(document.name);
-                          setUserInput((draft) =>
-                            draft.includes(prompt)
-                              ? draft
-                              : [draft.trim(), prompt]
-                                  .filter(Boolean)
-                                  .join("\n\n"),
-                          );
-                          inputRef.current?.focus();
-                        }}
-                      >
-                        生成考点自测
-                      </button>
-                      <button
-                        type="button"
-                        className={styles["document-action"]}
-                        onClick={() => setRevisionId(document.id)}
-                      >
-                        修改并导出
-                      </button>
+                      {document.cadFile ? (
+                        <button
+                          type="button"
+                          className={styles["document-lab"]}
+                          onClick={() =>
+                            openCampus({ page: "cad", file: document.cadFile })
+                          }
+                        >
+                          查看图层
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className={styles["document-action"]}
+                            onClick={() => {
+                              const prompt = studyPrompt(document.name);
+                              setUserInput((draft) =>
+                                draft.includes(prompt)
+                                  ? draft
+                                  : [draft.trim(), prompt]
+                                      .filter(Boolean)
+                                      .join("\n\n"),
+                              );
+                              inputRef.current?.focus();
+                            }}
+                          >
+                            生成考点自测
+                          </button>
+                          <button
+                            type="button"
+                            className={styles["document-action"]}
+                            onClick={() => setRevisionId(document.id)}
+                          >
+                            修改并导出
+                          </button>
+                        </>
+                      )}
                       {document.labFile && (
                         <button
                           type="button"
@@ -4555,8 +4580,13 @@ function _Chat() {
                       const document =
                         source &&
                         documents.find((item) => item.id === source.documentId);
+                      const imageLabel = document?.cadFile
+                        ? "图纸预览"
+                        : source
+                        ? `第 ${source.page} 页`
+                        : String(index + 1);
                       const description = document
-                        ? `${document.name}，第 ${source!.page} 页`
+                        ? `${document.name}，${imageLabel}`
                         : `第 ${index + 1} 张图片`;
                       return (
                         <div
@@ -4578,7 +4608,7 @@ function _Chat() {
                             }
                           />
                           <span className={styles["attach-image-label"]}>
-                            {source ? `第 ${source.page} 页` : index + 1}
+                            {imageLabel}
                           </span>
                           <div className={styles["attach-image-mask"]}>
                             <DeleteImageButton

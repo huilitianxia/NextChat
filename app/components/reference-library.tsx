@@ -131,7 +131,7 @@ export default function ReferenceLibrary({
           type="file"
           multiple
           disabled={busy}
-          accept=".pdf,.pptx,.docx,.doc,.xlsx,.xls,.csv,.txt,.md"
+          accept=".pdf,.pptx,.docx,.doc,.xlsx,.xls,.csv,.txt,.md,.dwg,.dxf"
           aria-label="添加资料库文件"
           onChange={(e) => {
             void add([...(e.target.files ?? [])]);
@@ -140,8 +140,8 @@ export default function ReferenceLibrary({
         />
       </label>
       <p className={styles.muted}>
-        PDF、PPTX、Word、Excel、CSV 和文本。每份最多 25 MB、6 万字符，PDF 最多
-        100 页。
+        PDF、PPTX、Word、Excel、CSV、文本和 DXF / DWG 摘要。每份最多 25 MB、6
+        万字符，PDF 最多 100 页。
       </p>
       {busy && <p role="status">正在本地解析与索引…</p>}
       {error && (

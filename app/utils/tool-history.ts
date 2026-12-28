@@ -7,7 +7,7 @@ const history = new WeakMap<ChatSession, string[]>();
 export function rememberTool(session: ChatSession, route: string) {
   if (
     !isUtility(route) &&
-    !/^(?:study|model|models|guide|offline|(?:chem|power|clinic|pharm|space)\/[a-z]{1,24})$/.test(
+    !/^(?:study|model|cad|models|guide|offline|(?:chem|power|clinic|pharm|space)\/[a-z]{1,24})$/.test(
       route,
     )
   )

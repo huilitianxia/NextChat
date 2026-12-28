@@ -27,6 +27,7 @@ export type TextAttachment = {
   pageCount?: number;
   notice?: string;
   labFile?: File;
+  cadFile?: File;
   revision?: {
     isPdf: boolean;
     pageCount?: number;
@@ -211,12 +212,14 @@ export function attachmentLanguage(filename: string) {
 }
 
 export const ATTACHMENT_ACCEPT =
+  ".dwg,.dxf," +
   `image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif,.png,.jpg,.jpeg,.webp,.gif,.heif,.heic,.avif,application/pdf,.pdf,.docx,.doc,.xlsx,.xls,.pptx,.ppt,${SHEET_MIME},${SLIDES_MIME},${WORD_MIME},application/msword,application/vnd.ms-powerpoint,application/vnd.ms-excel,text/plain,text/markdown,text/csv,application/json,` +
   Array.from(TEXT_EXTENSIONS, (extension) => `.${extension}`).join(",");
 
 export function attachmentKind(file: Pick<File, "name" | "type" | "size">) {
   if (!file.size) throw new Error("文件为空，无法读取。");
   const extension = file.name.split(".").at(-1)?.toLowerCase() ?? "";
+  if (extension === "dxf" || extension === "dwg") return "cad" as const;
   if (
     /^image\/(png|jpeg|webp|gif|avif|heif|heic)$/.test(file.type) ||
     /^(png|jpe?g|webp|gif|avif|heif|heic)$/.test(extension)
@@ -245,7 +248,9 @@ export function attachmentKind(file: Pick<File, "name" | "type" | "size">) {
   if (TEXT_EXTENSIONS.has(extension) || file.type.startsWith("text/")) {
     return "text" as const;
   }
-  throw new Error("请选择图片、PDF、Word、PPTX、Excel、文本或代码文件。");
+  throw new Error(
+    "请选择图片、PDF、Word、PPTX、Excel、DXF、DWG、文本或代码文件。",
+  );
 }
 
 export function validateAttachmentText(text: string) {
@@ -420,6 +425,10 @@ export async function readDocumentAttachment(
     throw new Error("旧版 .ppt 请另存为 .pptx 或 PDF 后添加。");
   checkAbort(options.signal);
   if (kind === "pdf") return readPdfAttachment(file, options);
+  if (kind === "cad") {
+    const { readCadAttachment } = await import("./cad-attachment");
+    return readCadAttachment(file, options);
+  }
   const classroom =
     kind === "text" &&
     /\.(ipynb|srt|vtt)$/i.exec(file.name)?.[1]?.toLowerCase();

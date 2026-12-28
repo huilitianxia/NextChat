@@ -52,6 +52,9 @@ test("software aliases, everyday tasks and shared courses are discoverable", () 
   expect(search("MWORKS")).toBe("power/syslab");
   expect(search("真值表")).toBe("power/logic");
   expect(search("混响时间")).toBe("space/sound");
+  expect(search("AutoCAD")).toBe("cad");
+  expect(search("dwg")).toBe("cad");
+  expect(search("DXF")).toBe("cad");
   expect(search("药理自测")).toBe("pharm/cards");
   expect(search("药学 实验作图")).toBe("pharm/plot");
   expect(search("电气复习卡片")).toBe("power/cards");
